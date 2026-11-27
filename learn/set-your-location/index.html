@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Setting, refining and understanding your location | Noctography</title>
+<meta name="description" content="How to set where you're shooting in Noctography, pin the exact spot on satellite imagery, and read its light pollution and real skyline.">
+<link rel="canonical" href="https://www.noctography.net/learn/set-your-location/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Paul Haworth">
+<meta name="theme-color" content="#0A0A0B">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Noctography">
+<meta property="og:title" content="Setting, refining and understanding your location">
+<meta property="og:description" content="How to set where you're shooting in Noctography, pin the exact spot on satellite imagery, and read its light pollution and real skyline.">
+<meta property="og:url" content="https://www.noctography.net/learn/set-your-location/">
+<meta property="og:locale" content="en_GB">
+<meta property="og:image" content="https://www.noctography.net/learn/img/set-your-location/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Setting, refining and understanding your location">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Setting, refining and understanding your location">
+<meta name="twitter:description" content="How to set where you're shooting in Noctography, pin the exact spot on satellite imagery, and read its light pollution and real skyline.">
+<meta name="twitter:image" content="https://www.noctography.net/learn/img/set-your-location/share.png">
+<link rel="icon" type="image/png" href="../../favicon.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Article",
+   "@id": "https://www.noctography.net/learn/set-your-location/#article",
+   "headline": "Setting, refining and understanding your location",
+   "description": "How to set where you're shooting in Noctography, pin the exact spot on satellite imagery, and read its light pollution and real skyline.",
+   "inLanguage": "en-GB",
+   "datePublished": "2026-11-22",
+   "dateModified": "2026-11-22",
+   "mainEntityOfPage": "https://www.noctography.net/learn/set-your-location/",
+   "image": "https://www.noctography.net/learn/img/set-your-location/share.png",
+   "author": {
+    "@type": "Person",
+    "name": "Paul Haworth",
+    "url": "https://www.paulhaworthnightscapes.com"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Noctography",
+    "url": "https://www.noctography.net/"
+   },
+   "about": {
+    "@type": "WebApplication",
+    "name": "Noctography",
+    "url": "https://www.noctography.net/app/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Noctography",
+     "item": "https://www.noctography.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Learn",
+     "item": "https://www.noctography.net/learn/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Setting, refining and understanding your location",
+     "item": "https://www.noctography.net/learn/set-your-location/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://www.noctography.net/learn/set-your-location/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Who gets to know where I am?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Not me, and I haven't built anything that could tell me. Noctography has no account and no server of its own. Your coordinates do go to the forecast, place search and terrain services, because there's no way to ask for the weather where you're standing without saying where that is. The map services see roughly which patch of ground you're looking at. Your saved places and skylines stay in your browser. The full statement is in More, under Credits and privacy."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Use GPS doesn't do anything. Why?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Your browser has to agree to share your position. Check that location is switched on for your browser and allowed for noctography.net, then try again. A place name or coordinates will always work in the meantime."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can I plan for somewhere I've never been?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Search for it or paste its coordinates, refine the pin, and the forecast, the darkness and the skyline are all for that spot."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Where does Noctography work?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Anywhere in the world, in either hemisphere. Tide times only cover the UK and Irish coast."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Why has my place changed its name?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "You've dragged the pin more than about 250 m from the place you searched for, so it's now named by its distance and direction from there. Save it as a favourite under a name of your own and it'll use that whenever you jump back to it."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Will my places be on my other phone?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Not by themselves. Everything is kept on the device you're using. Sync links your devices, and a backup gives you a file to keep."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../learn.css?v=3.2.0">
+<script>if(/[?&]embed=1/.test(location.search)){var h=document.documentElement;h.className+=" embed";try{if(localStorage.getItem("noctography.nv")==="on")h.className+=" nv";var p=localStorage.getItem("noctography.palette");if(p&&/^[a-z]+$/.test(p))h.setAttribute("data-palette",p)}catch(e){}}</script>
+</head>
+<body>
+<header class="sitebar"><div class="wrap"><a class="brand" href="../../"><img src="../../assets/noctography-icon-128.png" width="128" height="128" alt=""><span>Noctography</span><i>Learn</i></a><a class="btn solid" href="https://www.noctography.net/app/">Open the app</a></div></header>
+<main class="wrap col">
+<article class="guide" data-guide="set-your-location"><header class="g-head">
+  <p class="eyebrow"><a href="../">Learn</a><span class="sep">/</span><span class="quiet">Start here</span></p>
+  <h1>Setting, refining and understanding your location</h1>
+  <p class="standfirst">Everything Noctography tells you is worked out for one spot: the forecast, the dark hours, the light pollution, even the moment the moon clears the hill. So the first job is telling it where you'll be standing. It takes a couple of minutes, and you do it once for each place.</p>
+  <div class="g-meta">
+    <ul class="g-facts">
+      <li>6 min read</li>
+      <li>Updated 22 November 2026</li>
+    </ul>
+    <div class="share"><button type="button" class="btn" data-share="https://www.noctography.net/learn/set-your-location/" data-title="Setting, refining and understanding your location · Noctography"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg>Share this guide</button><span class="share-note" role="status" hidden></span></div>
+  </div>
+</header>
+
+<section class="short" aria-labelledby="short-h">
+  <h2 class="eyebrow" id="short-h">In short</h2>
+  <ol>
+    <li>Tap the pin at the top of the screen and choose a place: GPS, a name or coordinates.</li>
+    <li>Open Place and drag the map until the crosshair sits where your tripod will.</li>
+    <li>Read what that spot gives you: how dark it is, and the horizon you'll actually have.</li>
+  </ol>
+</section>
+<p class="about-shots">The screenshots follow one place all the way through: Red Tarn, under Helvellyn in the English Lake District, on the night of 22 November 2026.</p>
+
+
+
+<div class="steps">
+
+<section class="step" id="set-it">
+  <header class="step-head">
+    <p class="step-label"><span class="num">01</span><span class="eyebrow">Set it</span></p>
+    <h2>Tell it where you're shooting</h2>
+  </header>
+  <div class="row">
+    <div class="step-text">
+      <p>The first time you open Noctography it makes a rough guess from your time zone, then your browser asks whether it may share your position. Say yes and the app uses it. Say no and it stays on the guess until you pick somewhere yourself.</p>
+      <p>To change it, tap the <b>pin</b> at the top of the screen. On a wider screen the same button shows the name of the place. A sheet opens, headed <b>Where are you shooting</b>, with three ways in.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot"><div class="phone crop"><span class="screen"><img src="../img/set-your-location/01-pin.webp" width="780" height="900" alt="The top of the Tonight screen in Noctography. The pin button in the header is ringed in gold." decoding="async"><i class="ring" style="--x:63.8%;--y:8.9%;--w:13.4%;--h:11.6%"></i></span></div><figcaption>The pin is in the header, whichever tab you're on.</figcaption></figure>
+    </div>
+  </div>
+  <div class="row">
+    <div class="step-text">
+      <ol class="acts">
+        <li><span><b>Use GPS</b> takes where you're standing right now. It shows as My location.</span></li>
+        <li><span><b>A place name.</b> Type two letters or more and pick from the list. Each result says what it is, where it is and how far it is from your last place, so you can deal with popular or repeated place names like “Newton”.</span></li>
+        <li><span><b>Coordinates.</b> Type or paste them, then tap <b>Go to these coordinates</b>. Decimals such as <code>52.9581, 0.5732</code> work, and so do degrees, minutes and seconds.</span></li>
+      </ol>
+      <p>The sheet stays open after you choose. Tap <b>Close</b> when you're done.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot"><div class="phone crop"><span class="screen"><img src="../img/set-your-location/02-search.webp" width="780" height="900" alt="The Where are you shooting sheet with Helvellyn typed in the search box. Matching places are listed underneath, each with what it is, where it is and how far away." loading="lazy" decoding="async"><span class="pin" style="--x:92.6%;--y:36.7%" aria-hidden="true">1</span><span class="pin" style="--x:7.4%;--y:36.7%" aria-hidden="true">2</span></span></div><figcaption>Type a name and the matches appear underneath.</figcaption></figure>
+      <figure class="shot"><div class="detail"><img src="../img/set-your-location/02b-coords.webp" width="716" height="288" alt="Coordinates typed into the search box, with a row underneath reading Go to these coordinates, 11 km away." loading="lazy" decoding="async"><span class="pin" style="--x:4.2%;--y:48.6%" aria-hidden="true">3</span></div><figcaption>Type coordinates, then tap the row that appears.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="save-it">
+  <header class="step-head">
+    <p class="step-label"><span class="num">02</span><span class="eyebrow">Save it</span></p>
+    <h2>Keep the places you go back to</h2>
+  </header>
+  <div class="row">
+    <div class="step-text">
+      <p>Under <b>Favourites</b>, give the place a name you'll recognise at midnight, then tap <b>Save</b>. “Lone tree on local lake” beats a row of numbers. From then on it's in the list, one tap away. While you're on a saved place the button reads <b>Remove</b>.</p>
+      <p>Favourites are kept in your browser, on that device. Sync carries them to your other devices, and they're in the backup file too.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot"><div class="detail"><img src="../img/set-your-location/03-favourite.webp" width="716" height="288" alt="The Favourites part of the sheet: the list of saved places, a box holding the name Helvellyn summit, and a Save button." loading="lazy" decoding="async"></div><figcaption>Name it, then Save.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="refine-it">
+  <header class="step-head">
+    <p class="step-label"><span class="num">03</span><span class="eyebrow">Refine it</span></p>
+    <h2>Put the pin where your tripod goes</h2>
+  </header>
+  <div class="row">
+    <div class="step-text">
+      <p class="lead">The first search gets you to the right general area; you then refine this to the exact spot you'll be in <b>Place</b>.</p>
+      <p>Open the <b>Place</b> tab. Under <b>Refine location</b> is your spot on satellite imagery, with a gold crosshair in the middle.</p>
+      <ol class="acts">
+        <li><span><b>Drag the map</b>, not the crosshair, until the crosshair sits where you'll stand. Pinch to zoom. Then stop for a second. The app takes the new spot by itself, and works out the forecast, the skyline and everything else again from there.</span></li>
+        <li><span><b>Check the text under the map:</b> your coordinates, and your height above sea level.</span></li>
+      </ol>
+    </div>
+    <div class="shots">
+      <figure class="shot"><div class="phone crop"><span class="screen"><img src="../img/set-your-location/04-refine.webp" width="780" height="1500" alt="The Place tab. A satellite photograph of Red Tarn with a gold crosshair on its east shore. Underneath: the coordinates, 719 m above sea level, and the Satellite and Detail buttons." loading="lazy" decoding="async"><span class="pin" style="--x:56.4%;--y:49.9%" aria-hidden="true">1</span><span class="pin" style="--x:94.2%;--y:80.6%" aria-hidden="true">2</span></span></div><figcaption>The crosshair stays put. The map moves under it.</figcaption></figure>
+    </div>
+  </div>
+  <div class="row">
+    <div class="step-text">
+      <p>Drag more than about <code>250 m</code> from the place you searched for and its name changes to match. Here it became <code>800 m E of Helvellyn, GB</code>.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot"><div class="detail"><img src="../img/set-your-location/04b-renamed.webp" width="780" height="338" alt="The Tonight screen, now reading: Tonight's looking optimistic at best for some astrophotography at 800 m E of Helvellyn, GB." loading="lazy" decoding="async"></div><figcaption>The new name, as shown on Tonight.</figcaption></figure>
+    </div>
+  </div>
+  <div class="row">
+    <div class="step-text">
+      <p><b>Detail</b> swaps the photograph for a map of lanes, tracks and footpaths. It's the one that shows where you can park and walk in. <b>Satellite</b> brings the photograph back.</p>
+      <div class="note">
+        <p class="eyebrow">On a computer</p>
+        <p>Hold Ctrl and scroll to zoom the map, or ⌘ on a Mac. Clicking the map first works too.</p>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><div class="detail"><img src="../img/set-your-location/04c-detail.webp" width="716" height="1000" alt="The same spot on the Detail map, showing Red Tarn, the footpaths round it, Striding Edge and Catstycam." loading="lazy" decoding="async"></div><figcaption>Detail, same spot: the paths in to Red Tarn.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="how-dark">
+  <header class="step-head">
+    <p class="step-label"><span class="num">04</span><span class="eyebrow">Read the dark</span></p>
+    <h2>See how dark it is</h2>
+  </header>
+  <div class="row">
+    <div class="step-text">
+      <p>Under the map are three layers, each of which can be switched on separately. While a layer is on, dragging the map doesn't move your pin.</p>
+      <ol class="acts plain">
+        <li><span><b>Sky brightness</b> shades the map from the light pollution atlas, and reads out the Bortle class and sky brightness under the crosshair. Zoom out, drag over to the next valley, and see whether it's worth the drive.</span></li>
+        <li><span><b>Real-world Bortle</b> is the same shading with tonight's moon and haze counted in. A bright moon can swamp the difference between places with different Bortle classes, so this helps you to work out what the sky will actually be like that night.</span></li>
+        <li><span><b>Cloud</b> lays the forecast over the map. There's more on that in the weather guides.</span></li>
+      </ol>
+      <p>Switch them all off and the map goes back to your pin.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot"><div class="detail"><img src="../img/set-your-location/05-brightness.webp" width="716" height="1524" alt="The map zoomed out with Sky brightness switched on. The central Lake District is shaded dark blue-green, with yellow patches at Penrith and Kendal. Underneath: Bortle 3, 21.70 mag per square arcsecond, at the crosshair." loading="lazy" decoding="async"></div><figcaption>Sky brightness on. The bluer, the darker. The yellow patches are Penrith and Kendal.</figcaption></figure>
+    </div>
+  </div>
+  <div class="row">
+    <div class="step-text">
+      <p>On the night of these screenshots a 96% moon was up all night. Red Tarn is Bortle 3 on paper. That night it was Bortle 8, and so was nearly everywhere else on the map.</p>
+      <div class="note">
+        <p class="eyebrow">New to Bortle?</p>
+        <p>It's a scale of sky darkness from 1 to 9. Class 1 is as dark as the sky gets. Class 9 is a city centre. The figure beside it, in <code>mag/arcsec²</code>, is the same thing measured: bigger is darker.</p>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><div class="detail"><img src="../img/set-your-location/05b-realworld.webp" width="716" height="1084" alt="The same map with Real-world Bortle switched on, shaded red all over. Underneath: Bortle 8, 18.52 mag per square arcsecond, and a line saying tonight costs 3.2 mag everywhere, so the drive buys you very little." loading="lazy" decoding="async"></div><figcaption>The same map under a 96% moon.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="skyline">
+  <header class="step-head">
+    <p class="step-label"><span class="num">05</span><span class="eyebrow">Read the skyline</span></p>
+    <h2>The horizon you actually have</h2>
+  </header>
+  <div class="row">
+    <div class="step-text">
+      <p>Further down Place is <b>Your skyline</b>. Noctography reads the ground around your pin, out to <code>150 km</code>, and draws the horizon as you'd see it: north on the left, round through east, south and west, and back to north.</p>
+      <ol class="acts plain">
+        <li><span><b>Glow on</b> shows the light pollution in each direction, as it would be on a clear, moonless night. The text underneath gives the brightest and darkest directions, which tells you which way to point.</span></li>
+        <li><span><b>Colour</b> shows the ground as it looks in daylight. Switch it off for a plain outline.</span></li>
+      </ol>
+      <p>The app remembers the skyline for each place, so next time it appears straight away. Move the pin and it's worked out again for the new spot.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot"><div class="detail"><img src="../img/set-your-location/06-skyline.webp" width="716" height="632" alt="Your skyline at Red Tarn: the horizon drawn as a panorama from north round to north, rising to 19 degrees towards the south, with a faint glow of light pollution behind it." loading="lazy" decoding="async"></div><figcaption>Red Tarn's skyline, north on the left. Low to the east, high to the south and west.</figcaption></figure>
+    </div>
+  </div>
+  <div class="row">
+    <div class="step-text">
+      <p>Your skyline changes when you can see the sun and moon. On Tonight, the Sun and Moon tiles each have a <b>Terrain</b> line that tells you when your skyline is in the way.</p>
+      <div class="example" role="group" aria-label="The moon at Red Tarn, 23 November 2026">
+        <div><span>Moonset on a flat horizon</span><b>06:39</b></div>
+        <div><span>Behind the skyline at Red Tarn</span><b>05:16</b></div>
+      </div>
+      <p>So at Red Tarn the moon goes out of sight an hour and twenty-three minutes before it sets.</p>
+      <div class="note">
+        <p class="eyebrow">One limit</p>
+        <p>The skyline counts the ground only. It doesn't include trees or buildings. For those, use Scout.</p>
+      </div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><div class="detail" style="max-width:176px"><img src="../img/set-your-location/06b-moon-tile.webp" width="340" height="550" alt="The Moon tile on Tonight: 96 per cent, sets 06:39 Monday 23. Terrain: already clear of your skyline at dusk, behind it again 05:16." loading="lazy" decoding="async"></div><figcaption>The Moon tile on Tonight, same spot, same night.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<section class="faq" aria-labelledby="faq-h">
+  <h2 id="faq-h">Common questions</h2>
+  <div>
+    <details>
+      <summary>Who gets to know where I am?</summary>
+      <p>Not me, and I haven't built anything that could tell me. Noctography has no account and no server of its own. Your coordinates do go to the forecast, place search and terrain services, because there's no way to ask for the weather where you're standing without saying where that is. The map services see roughly which patch of ground you're looking at. Your saved places and skylines stay in your browser. The full statement is in More, under Credits and privacy.</p>
+    </details>
+    <details>
+      <summary>Use GPS doesn't do anything. Why?</summary>
+      <p>Your browser has to agree to share your position. Check that location is switched on for your browser and allowed for noctography.net, then try again. A place name or coordinates will always work in the meantime.</p>
+    </details>
+    <details>
+      <summary>Can I plan for somewhere I've never been?</summary>
+      <p>Yes. Search for it or paste its coordinates, refine the pin, and the forecast, the darkness and the skyline are all for that spot.</p>
+    </details>
+    <details>
+      <summary>Where does Noctography work?</summary>
+      <p>Anywhere in the world, in either hemisphere. Tide times only cover the UK and Irish coast.</p>
+    </details>
+    <details>
+      <summary>Why has my place changed its name?</summary>
+      <p>You've dragged the pin more than about 250 m from the place you searched for, so it's now named by its distance and direction from there. Save it as a favourite under a name of your own and it'll use that whenever you jump back to it.</p>
+    </details>
+    <details>
+      <summary>Will my places be on my other phone?</summary>
+      <p>Not by themselves. Everything is kept on the device you're using. Sync links your devices, and a backup gives you a file to keep.</p>
+    </details>
+  </div>
+</section>
+<footer class="g-foot"><div class="next"><span class="eyebrow">Next</span><a class="to" href="../reading-tonight/">Reading and understanding Tonight</a></div><div class="cta-row"><a class="btn solid" href="https://www.noctography.net/app/">Open Noctography</a><a class="btn quiet" href="../"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>All guides</a></div></footer></article>
+</main>
+<footer class="sitefoot"><div class="wrap"><span class="who"><img src="../../assets/logo-roundel.png" width="128" height="128" alt="">Noctography, by Paul Haworth Nightscapes</span><a href="../../">About</a><a href="../">Learn</a><a href="https://www.youtube.com/@noctographyapp" rel="noopener">YouTube</a><a href="https://buymeacoffee.com/jpchaworthy" rel="noopener">Say thanks</a></div></footer>
+<script src="../learn.js?v=3.2.0"></script>
+</body>
+</html>
