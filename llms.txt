@@ -11,7 +11,8 @@ Everything runs in the visitor's browser. No account, no cookies, no server-side
 Location stays on the device. Anonymous page counts are the only measurement taken.
 
 Canonical pages: https://www.noctography.net/ (what it does, and answers to common questions)
-and https://www.noctography.net/app/ (the app itself). If you cite or summarise this project,
+https://www.noctography.net/app/ (the app itself) and https://www.noctography.net/learn/
+(how-to guides). If you cite or summarise this project,
 please link to https://www.noctography.net.
 
 ## Tools
@@ -81,6 +82,30 @@ please link to https://www.noctography.net.
 - **Six colour schemes** (obsidian and gold leaf by default) and a **night vision mode** that
   turns the whole interface, canvas and charts included, red on black to preserve dark
   adaptation.
+
+## Guides
+
+Short how-to guides for each part of the app, with screenshots of the real screens, at
+https://www.noctography.net/learn/ and in the app's Learn tab.
+
+- [Getting started with Noctography](https://www.noctography.net/learn/getting-started/): Open it, save it as an app on your phone, set your place and read your first night.
+- [Setting, refining and understanding your location](https://www.noctography.net/learn/set-your-location/): Tell the app where you're shooting, put the pin on the exact spot, then read how dark it is and the horizon you'll actually have.
+- [Reading and understanding Tonight](https://www.noctography.net/learn/reading-tonight/): What the verdict means, when to be out, and what each tile is telling you.
+- [Finding the most promising night or nights ahead](https://www.noctography.net/learn/best-nights-ahead/): Compare the next ten nights, see which one the app picks, and open any night in full.
+- [Comparing weather forecast models, and why you'd want to](https://www.noctography.net/learn/compare-forecast-models/): Choose the weather model the app uses, and see up to four side by side.
+- [Introduction to Sky AR on your phone](https://www.noctography.net/learn/sky-ar-introduction/): What Sky AR shows you on a phone, and what every control does.
+- [Using Scout on a desktop or laptop](https://www.noctography.net/learn/scout-on-a-computer/): Scout with a mouse and keyboard: where everything is, and how the map and the view work together.
+- [The three Sky AR modes, Scout, VR and Live: what do I use when?](https://www.noctography.net/learn/scout-vr-live/): Scout for planning, VR and Live for the field: which to use, and when.
+- [Planning a shoot with Scout](https://www.noctography.net/learn/plan-a-shoot-with-scout/): Choose the spot, the direction and the moment, then save it as a plan.
+- [Need ideas for tonight? Scout suggests the shots.](https://www.noctography.net/learn/scout-ideas/): Subjects that are well placed tonight, and when each is at its best.
+- [Transform your nightscape planning with Split Screen in Scout](https://www.noctography.net/learn/scout-split-screen/): Map and 3D view side by side on a computer, so you can move and see at once.
+- [Shotfinder: nightscape planning made ridiculously easy](https://www.noctography.net/learn/shotfinder/): Pin a subject and find every night the moon, sun or Milky Way lines up with it.
+- [Find lunar alignments easily with Shotfinder](https://www.noctography.net/learn/shotfinder-lunar-alignments/): Find the evenings the full moon rises behind your subject, and where to stand.
+- [Eclipse composition planning with Scout](https://www.noctography.net/learn/eclipse-planning-with-scout/): See an eclipse over your landscape, lay out a sequence and build a shot list.
+- [Understanding the Meteors page to plan your night](https://www.noctography.net/learn/meteors-page/): Which nights and hours are best, and how many meteors to expect from your place.
+- [Using the Aurora page to prepare for a show](https://www.noctography.net/learn/aurora-page/): How likely aurora is tonight from your place, by eye and on camera, and when to look.
+- [Sync your data and compositions between your devices](https://www.noctography.net/learn/sync-between-devices/): Link your phone, tablet and computer with a code. No account needed.
+- [Download and back up your data, and why you should](https://www.noctography.net/learn/back-up-your-data/): Save one file that holds everything, and restore it on any device.
 
 ## Definitions specific to this project
 

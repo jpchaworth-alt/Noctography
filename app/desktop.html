@@ -193,6 +193,7 @@ window.noctoTrack = function (name, every) {
     }
   } catch (e) {}
 </script>
+<script src="../noctography-units.js?v=1"></script>
 <script src="../noctography-engine.js?v=3.0.5"></script>
 <script src="../noctography-sat.js?v=2.0.1"></script>
 <script src="../noctography-plan.js?v=2.0.2"></script>
@@ -204,7 +205,7 @@ window.noctoTrack = function (name, every) {
 <script src="../noctography-moon.js?v=3"></script>
 <script src="../noctography-scout.js?v=3.0.15m"></script>
 <script src="../noctography-comp.js?v=2.0.1"></script>
-<script src="../noctography-sightings.js?v=2.0.1"></script>
+<script src="../noctography-sightings.js?v=2.0.2"></script>
 <script src="../noctography-backup.js?v=2.0.3"></script>
 <script src="../noctography-sync.js?v=4"></script>
 <script src="../noctography-eclipse-data.js?v=3"></script>
@@ -2962,6 +2963,23 @@ window.noctoTrack = function (name, every) {
           </div>
         </div>
 
+        <div aria-label="Units" style="display: grid; gap: 10px; padding: 14px; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--line-rgb),.14); border-radius: 10px;">
+          <div style="display: grid; gap: 3px; padding: 0 2px 4px;">
+            <span style="font-size: clamp(11px, 3vw, 12px); font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--accent);">Units</span>
+            <span style="font-size: 14px; line-height: 1.45; color: var(--dim); text-wrap: pretty;">Each one on its own, so miles with Celsius is fine. Wind speed follows distance.</span>
+          </div>
+          <sc-for list="{{ unitRows }}" as="u" hint-placeholder-count="3">
+            <div role="group" aria-label="{{ u.label }}" style="display: grid; gap: 6px;">
+              <span style="font-size: 14px; color: var(--text2);">{{ u.label }}</span>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <sc-for list="{{ u.chips }}" as="c" hint-placeholder-count="2">
+                  <button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}" data-nv-active="{{ c.on }}" style="min-height: 48px; padding: 0 16px; border-radius: 999px; border: 1px solid {{ c.bd }}; background: {{ c.bg }}; color: {{ c.fg }}; font-family: 'Barlow', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; cursor: pointer;">{{ c.label }}</button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+
         <sc-if value="{{ bkOn }}" hint-placeholder-val="{{ true }}">
           <div style="display: grid; gap: 9px; padding: 14px; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--line-rgb),.14); border-radius: 10px;">
             <span style="font-size: clamp(11px, 3vw, 12px); font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--accent);">Your own copy</span>
@@ -3071,6 +3089,12 @@ window.noctoTrack = function (name, every) {
       </section>
     </sc-if>
 
+
+    <sc-if value="{{ isLearn }}" hint-placeholder-val="{{ false }}">
+      <section data-screen-label="Learn" style="display: grid;">
+        <iframe src="{{ learnSrc }}" title="Learn" allow="clipboard-write; web-share" style="display: block; width: 100%; height: {{ learnH }}; border: 0; background: transparent;"></iframe>
+      </section>
+    </sc-if>
 
     <sc-if value="{{ isFeedback }}" hint-placeholder-val="{{ false }}">
       <section data-screen-label="Feedback" style="display: grid; gap: 18px; max-width: 760px;">
@@ -3568,6 +3592,38 @@ window.noctoTrack = function (name, every) {
           <a href="{{ takeoverCtaHref }}" target="_blank" rel="noopener" onClick="{{ takeoverClose }}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--accent); background: rgba(var(--accent-rgb),.14); color: var(--accent); font-family: 'Barlow', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;">{{ takeoverCtaLabel }}</a>
         </sc-if>
         <button type="button" onClick="{{ takeoverClose }}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 20px; border-radius: 999px; border: 1px solid rgba(var(--line-rgb),.2); background: none; color: var(--text); font-family: 'Barlow', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; cursor: pointer;">Got it</button>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ learnCardOn }}" hint-placeholder-val="{{ false }}">
+  <div role="dialog" aria-modal="true" aria-label="Noctography 3.2.0" style="position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 22px; overflow-y: auto; background: rgba(4, 4, 6, .88); backdrop-filter: blur(10px);">
+    <div style="width: 100%; max-width: 440px; overflow: hidden; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--accent-rgb),.45); border-radius: 16px;">
+      <div style="position: relative; aspect-ratio: 2 / 1; background: #131A33;">
+        <img src="../assets/release/learn-3.2.jpg" alt="Scout's view of Stac Pollaidh under the stars, with the constellations drawn in" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;">
+        <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--card-rgb),0) 45%, rgb(var(--card-rgb)) 100%);"></div>
+        <span style="position: absolute; top: 14px; left: 14px; padding: 6px 11px; border-radius: 999px; background: rgba(6,6,7,.72); border: 1px solid rgba(var(--accent-rgb),.5); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent);">New in 3.2.0</span>
+      </div>
+      <div style="display: grid; gap: 14px; padding: 6px 22px 24px;">
+        <span style="font-size: clamp(11px, 3vw, 12px); font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--accent);">Learn</span>
+        <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 400; font-size: clamp(28px, 8.5vw, 36px); line-height: 1.04; letter-spacing: -.02em; margin: 0; text-wrap: pretty;">Want to learn more about Noctography?</h2>
+        <p style="margin: 0; font-size: 16.5px; line-height: 1.5; color: var(--text2); text-wrap: pretty;">All our user guides are now in <b style="font-weight: 600; color: var(--text);">Learn</b>: short guides to each part of the app, with the real screens beside the words.</p>
+        <sc-if value="{{ learnCardListOn }}" hint-placeholder-val="{{ false }}">
+          <div style="display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid rgba(var(--line-rgb),.12);">
+            <span style="font-size: 11px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--dim);">Also new</span>
+            <sc-for list="{{ learnCardList }}" as="b" hint-placeholder-count="3">
+              <p style="display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 14.5px; line-height: 1.4; color: var(--text2); text-wrap: pretty;">
+                <i style="flex: 0 0 auto; width: 5px; height: 5px; margin-top: 7px; border-radius: 50%; background: var(--accent);"></i>
+                <span>{{ b.text }}</span>
+              </p>
+            </sc-for>
+          </div>
+        </sc-if>
+        <div style="display: grid; gap: 9px; padding-top: 4px;">
+          <button type="button" onClick="{{ learnCardGo }}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 16px; border-radius: 999px; font-family: 'Barlow', sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #0A0A0B; font-weight: 700;">Open Learn</button>
+          <button type="button" onClick="{{ learnCardClose }}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 16px; border-radius: 999px; font-family: 'Barlow', sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border: 1px solid rgba(var(--line-rgb),.2); background: none; color: var(--text); font-weight: 600;">Not now</button>
+        </div>
       </div>
     </div>
   </div>
@@ -4348,8 +4404,20 @@ class Component extends DCLogic {
 
      Adding a release: add an entry with the next version and today's date. The notice appears once
      per device, keyed to the version, and never for somebody opening the app for the first time. */
-  VERSION = '3.1.0';
+  VERSION = '3.2.0';
   BUILDS = [
+    {
+      /* the pop-up is the Learn card: a picture, the invitation, then the rest as "Also new" */
+      v: '3.2.0', date: '2026-11-27', silent: false, card: 'learn',
+      title: 'Noctography 3.2.0',
+      intro: '',
+      bullets: [
+        'Learn: user guides to each part of the app, in their own tab and at noctography.net/learn',
+        'Units, in More: Celsius or Fahrenheit, kilometres or miles, metres or feet',
+        'Scout opens with the land in True colour',
+        'Shotfinder is out of beta',
+      ],
+    },
     {
       /* the pop-up is the Shotfinder card (1b in Release 3.1.0 notice.dc.html), then the rest */
       v: '3.1.0', date: '2026-10-24', silent: false, card: 'shotfinder',
@@ -4892,7 +4960,17 @@ class Component extends DCLogic {
     const shown = over || quiet;
     if (shown && this._noticeTracked !== shown.id) { this._noticeTracked = shown.id;  }
     const card = !!(over && over.card === 'shotfinder');
-    const vals = { takeoverOn: !!over && !card, noticeOn: !!quiet, relOn: card };
+    const learnCard = !!(over && over.card === 'learn');
+    const vals = { takeoverOn: !!over && !card && !learnCard, noticeOn: !!quiet, relOn: card, learnCardOn: learnCard };
+    /* 3.2.0's card: Open Learn goes to the Learn tab. Either button marks it as seen, so it shows once. */
+    if (learnCard) {
+      const rest = (over.bullets || []).filter(t => !/^Learn/.test(t)).map(text => ({ text }));
+      Object.assign(vals, {
+        learnCardList: rest, learnCardListOn: rest.length > 0,
+        learnCardClose: () => this.closeNotice(over),
+        learnCardGo: () => { this.closeNotice(over); this.track && this.track('notice/learn'); this.goTab('learn'); },
+      });
+    }
     /* 3.1.0's card: on a phone two full-screen pages, the card and then the rest; on a computer both side by
        side in one pop-up. Try Shotfinder goes to Sky AR's Scout with Shotfinder waiting for a subject */
     if (card) {
@@ -5011,6 +5089,13 @@ class Component extends DCLogic {
     /* ?sky=1 opens straight into Sky AR, for a link or a preview */
     if (/[?&]sky=1/.test(location.search)) setTimeout(() => { const go = () => this.E() && this.E().state.lat != null ? this.arOrFrame({}) : setTimeout(go, 300); go(); }, 600);
     this.compLoad();
+    /* a Learn guide says how tall it is, and when a new one has opened */
+    window.addEventListener('message', e => {
+      const d = e.data; if (!d || d.nocto !== 'learn' || this.state.tab !== 'learn') return;
+      if (e.origin !== location.origin && e.origin !== 'https://www.noctography.net') return;
+      if (d.type === 'h' && d.h > 0) { const h = Math.round(d.h) + 'px'; if (h !== this.state.learnH) this.setState({ learnH: h }); }
+      else if (d.type === 'page') this.scrollTop(0);
+    });
     /* full Scout, open inside Sky AR, says when it is up, when it has had to fall back and when it is done */
     window.addEventListener('message', e => {
       const d = e.data; if (e.origin !== location.origin || !d || d.nocto !== 'scout' || !this.state.fullScout) return;
@@ -5694,6 +5779,7 @@ class Component extends DCLogic {
     pano: 'M2 3v18 M8 3H16a2 2 0 0 1 2 2V19a2 2 0 0 1 -2 2H8a2 2 0 0 1 -2 -2V5a2 2 0 0 1 2 -2Z M22 3v18',
     kit: 'M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z M9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
     log: 'M15.5 3.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h6.6 M9 3.5V2m3 1.5V2 M8.5 8h6M8.5 11.5h6M8.5 15h3 m20.6 12.6-4.9 4.9-2.4.6.6-2.4 4.9-4.9a1.3 1.3 0 0 1 1.8 1.8Z',
+    learn: 'M12 7v14 M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z',
     feedback: 'M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z M8 10h.01 M12 10h.01 M16 10h.01',
     more: 'M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0',
   };
@@ -6357,6 +6443,10 @@ class Component extends DCLogic {
       isTonight: st.tab === 'tonight', isMeteors: st.tab === 'meteors', isAurora: st.tab === 'aurora',
       isPano: st.tab === 'pano', isMore: st.tab === 'more', isData: st.tab === 'data', isFeedback: st.tab === 'feedback',
       isTrails: st.tab === 'trails', isSky: st.tab === 'sky', isKit: st.tab === 'kit',
+      /* Learn: the guides are the website's own /learn/ pages, shown here without their header and
+         footer. They say how tall they are, so this page does the scrolling. */
+      isLearn: st.tab === 'learn', learnH: st.learnH || '100vh',
+      learnSrc: (/\.dc\.html$/.test(location.pathname) ? 'https://www.noctography.net/learn/' : '../learn/') + '?embed=1',
       isLog: st.tab === 'log', isMap: st.tab === 'map', isComps: st.tab === 'comps', isEclipses: st.tab === 'eclipses',
       cloudMapGo: () => this.openCloudMap(),
       ...this.safe('cloudMapVals'),
@@ -6388,6 +6478,7 @@ class Component extends DCLogic {
         { key: 'eclipses', label: 'Eclipses' },
         { key: 'log', label: 'Log' },
         { key: 'kit', label: 'Kit' },
+        { key: 'learn', label: 'Learn' },
         { key: 'feedback', label: 'Feedback' },
         { key: 'more', label: 'More' },
       ].filter(n => !n.off).map(n => {
@@ -6491,14 +6582,14 @@ class Component extends DCLogic {
         return {
           label: r.name,
           where: where.slice(0, 2).join(', '),
-          km: r.km == null ? '' : r.km < 1 ? 'here' : r.km < 100 ? Math.round(r.km) + ' km away from previous location' : Math.round(r.km / 10) * 10 + ' km away from previous location',
+          km: r.km == null ? '' : r.km < 1 ? 'here' : (() => { const U = this.U(), v = U ? U.distVal(r.km) : r.km; return (v < 100 ? Math.round(v) : Math.round(v / 10) * 10) + ' ' + (U ? U.distUnit(2) : 'km') + ' away from previous location'; })(),
           pick: () => this.pickPlace(r),
         };
       }),
       coordOn: !!st.coordHit,
       coordLabel: st.coordHit ? st.coordHit.lat.toFixed(4) + ', ' + st.coordHit.lon.toFixed(4) : '',
       coordKm: st.coordHit && this.E().state.lat != null
-        ? Math.round(this.kmBetween({ lat: this.E().state.lat, lon: this.E().state.lon }, st.coordHit)) + ' km away' : '',
+        ? this.uDist(this.kmBetween({ lat: this.E().state.lat, lon: this.E().state.lon }, st.coordHit), 0) + ' away' : '',
       pickCoord: () => this.pickCoord(),
       favName: st.favName,
       favNameOn: !this.isFav(),
@@ -6565,6 +6656,7 @@ class Component extends DCLogic {
       ...this.safe('backupVals'),
       ...this.safe('syncVals'),
       ...this.safe('layoutVals'),
+      ...this.safe('unitsVals'),
       ...this.infoVals(),
     };
     return out;
@@ -7637,7 +7729,7 @@ class Component extends DCLogic {
         go: () => this.setState({ frameMin: Math.round(ev.m) }) })),
       frameGroundLine: !st.frameGround ? ''
         : st.frameGroundLoad ? 'reading the ground \u00b7 ' + st.frameGroundLoad.done + ' of ' + st.frameGroundLoad.total
-        : this.scoutReady() ? 'bare earth, ' + Math.round(this._scout.ground) + ' m at the pin' : '',
+        : this.scoutReady() ? 'bare earth, ' + this.uHeight(this._scout.ground) + ' at the pin' : '',
       framePitch: pitch,
       frameAzVal: Math.round(((az % 360) + 360) % 360),
       onPan: e => this.setState({ frameAz: Number(e.target.value) }),
@@ -9788,6 +9880,43 @@ class Component extends DCLogic {
     };
   }
 
+  /* Units: temperature, distance and height, each chosen separately. The module keeps the choice
+     and does the converting; this is only the three rows of chips in More. */
+  U() { return window.NoctoUnits; }
+  /* Fall back to the old metric wording if the units module has not loaded. */
+  uDist(km, dp) { const U = this.U(); return U ? U.dist(km, dp) : (dp != null ? km.toFixed(dp) : km >= 10 ? Math.round(km) : km.toFixed(1)) + ' km'; }
+  uNear(m, opt) { const U = this.U(); if (U) return U.near(m, opt); const st = (opt && opt.step) || 1; return m < 1000 ? Math.round(m / st) * st + ' m' : (m / 1000).toFixed(m < 10000 ? 1 : 0) + ' km'; }
+  uHeight(m) { const U = this.U(); return U ? U.height(m) : Math.round(m) + ' m'; }
+  uHeightFine(m) { const U = this.U(); return U ? U.heightFine(m) : m.toFixed(2) + 'm'; }
+  uTemp(c, dp) { const U = this.U(); return U ? U.temp(c, dp) : c.toFixed(dp || 0) + '\u00b0C'; }
+  uGap(dc) { const U = this.U(); return U ? U.tempGap(dc, 1) : dc.toFixed(1) + '\u00b0'; }
+  uSpeedVal(kmh) { const U = this.U(); return U ? U.speedVal(kmh) : kmh; }
+  uSpeedUnit() { const U = this.U(); return U ? U.speedUnit() : 'km/h'; }
+  unitsVals() {
+    const U = this.U();
+    if (!U) return { unitRows: [] };
+    const cur = U.get();
+    const row = (kind, label, opts) => ({
+      label,
+      chips: opts.map(([v, text]) => ({
+        label: text,
+        pick: () => { U.set(kind, v); this.setState({ unitsTick: (this.state.unitsTick || 0) + 1 }); },
+        on: cur[kind] === v ? 'on' : 'off',
+        pressed: cur[kind] === v ? 'true' : 'false',
+        bg: cur[kind] === v ? 'rgba(var(--accent-rgb),.16)' : 'transparent',
+        fg: cur[kind] === v ? 'var(--accent)' : 'var(--dim)',
+        bd: cur[kind] === v ? 'var(--accent)' : 'rgba(var(--line-rgb),.2)',
+      })),
+    });
+    return {
+      unitRows: [
+        row('temp', 'Temperature', [['c', 'Celsius \u00b0C'], ['f', 'Fahrenheit \u00b0F']]),
+        row('dist', 'Distance', [['km', 'Kilometres'], ['mi', 'Miles']]),
+        row('height', 'Height', [['m', 'Metres'], ['ft', 'Feet']]),
+      ],
+    };
+  }
+
   /* Sync: the module does the work; this is its switch and its status */
   syncVals() {
     const S = window.NoctoSync, st = this.state;
@@ -10185,7 +10314,7 @@ class Component extends DCLogic {
     if (!C || !E || !rec || E.state.lat == null) return '';
     const w = C.walk(E.state.lat, E.state.lon, rec.lat, rec.lon);
     if (w.metres < 25) return 'You are standing on it.';
-    const dist = w.metres < 1000 ? Math.round(w.metres / 5) * 5 + ' m' : (w.metres / 1000).toFixed(1) + ' km';
+    const dist = this.uNear(w.metres, { step: 5, dp: 1 });
     return dist + ' on a bearing of ' + Math.round(w.bearing) + '\u00b0, ' + E.compass(w.bearing) + '.';
   }
   /* The handoff at the other end: the night comes, you shoot it, and the composition becomes a
@@ -10382,15 +10511,15 @@ class Component extends DCLogic {
     return {
       compsOn: true,
       compsCount: list.length + (list.length === 1 ? ' saved composition' : ' saved compositions'),
-      compsChips: [chip('all', 'All ' + list.length), chip('tonight', 'On tonight ' + tonight.size), chip('near', 'Within ' + radius + ' km')],
+      compsChips: [chip('all', 'All ' + list.length), chip('tonight', 'On tonight ' + tonight.size), chip('near', 'Within ' + this.uDist(radius, 0))],
       compsRadiusOn: st.compFilter === 'near',
       compsRadius: radius,
       onCompsRadius: e => this.setState({ compRadius: +e.target.value }),
-      compsRadiusLabel: 'Within ' + radius + ' km of where you are',
+      compsRadiusLabel: 'Within ' + this.uDist(radius, 0) + ' of where you are',
       compsEmptyOn: !shown.length,
       compsEmptyLine: st.compFilter === 'tonight'
         ? 'None of your compositions line up tonight. Open one and tap When it comes round again to see the nights it does.'
-        : 'Nothing saved within ' + radius + ' km. Widen the distance, or move the app to where you are going.',
+        : 'Nothing saved within ' + this.uDist(radius, 0) + '. Widen the distance, or move the app to where you are going.',
       compsList: shown.map(x => {
         const r = x.r;
         const on = tonight.has(r.id);
@@ -10400,7 +10529,7 @@ class Component extends DCLogic {
           place: r.place || 'Somewhere unnamed',
           when: this.compShort(r.at) + ' \u00b7 ' + this.compClock(r.at),
           kit: (r.focal == null ? '\u2013' : r.focal) + 'mm \u00b7 az ' + (r.az == null ? '\u2013' : Math.round(r.az)) + '\u00b0 alt ' + (r.alt == null ? '\u2013' : Math.round(r.alt)) + '\u00b0',
-          dist: x.km == null ? '' : (x.km < 1 ? Math.round(x.km * 1000) + ' m away' : Math.round(x.km) + ' km away'),
+          dist: x.km == null ? '' : this.uNear(x.km * 1000, { dp: 0 }) + ' away',
           tonightOn: on,
           warnOn: !r.cal,
           open: () => { this.compLoad(); this.setState({ compSel: r.id, compOpen: true, compView: 'detail', compMonth: 0 }); },
@@ -11717,9 +11846,9 @@ class Component extends DCLogic {
     const kpColour = !nightKp ? 'var(--dim)' : nightKp.peak >= 6 ? 'var(--cool)' : nightKp.peak >= 5 ? 'var(--accent)' : 'var(--moon)';
 
     const dewNote = n.dewGap != null
-      ? (n.dewGap < 1.5 ? 'Within ' + n.dewGap.toFixed(1) + '° of the dew point around ' + this.hhmm(n.dewAt) + ': don\u0027t forget the dew straps'
-        : n.dewGap < 3 ? 'Down to ' + n.dewGap.toFixed(1) + '° off the dew point at ' + this.hhmm(n.dewAt) + ': pack the dew straps'
-        : 'Dry enough, ' + n.dewGap.toFixed(1) + '° off the dew point')
+      ? (n.dewGap < 1.5 ? 'Within ' + this.uGap(n.dewGap) + ' of the dew point around ' + this.hhmm(n.dewAt) + ': don\u0027t forget the dew straps'
+        : n.dewGap < 3 ? 'Down to ' + this.uGap(n.dewGap) + ' off the dew point at ' + this.hhmm(n.dewAt) + ': pack the dew straps'
+        : 'Dry enough, ' + this.uGap(n.dewGap) + ' off the dew point')
       : 'No humidity data for tonight';
 
     const w = t.wind;
@@ -11727,15 +11856,16 @@ class Component extends DCLogic {
        the night, which is what made a calm evening read as rough. The peak is mentioned only when
        it stands well clear of that. */
     const gust = w && w.gust != null ? w.gust : (w ? w.max : null);
-    const spike = w && w.gustSpike && w.peakGust != null ? ', briefly ' + Math.round(w.peakGust) : '';
-    const windVal = w ? Math.round(w.mean) + ' km/h' : '–';
+    const sp = v => Math.round(this.uSpeedVal(v));
+    const spike = w && w.gustSpike && w.peakGust != null ? ', briefly ' + sp(w.peakGust) : '';
+    const windVal = w ? sp(w.mean) + ' ' + this.uSpeedUnit() : '–';
     let windSub = 'No wind data for tonight';
     if (w) {
-      if (gust >= 45) windSub = 'Gusting around ' + Math.round(gust) + spike + ': rough conditions \u2013 might not be worth it';
-      else if (gust >= 30) windSub = 'Gusting around ' + Math.round(gust) + spike + ': challenging for long focal lengths, secure your tripod';
-      else if (gust >= 18) windSub = 'Gusts around ' + Math.round(gust) + spike + ': fine wide, watch it past 50mm';
-      else if (w.mean < 8) windSub = 'Nice and calm' + (spike ? ', apart from the odd gust to ' + Math.round(w.peakGust) : '');
-      else windSub = 'Light breeze, gusts around ' + Math.round(gust) + spike;
+      if (gust >= 45) windSub = 'Gusting around ' + sp(gust) + spike + ': rough conditions \u2013 might not be worth it';
+      else if (gust >= 30) windSub = 'Gusting around ' + sp(gust) + spike + ': challenging for long focal lengths, secure your tripod';
+      else if (gust >= 18) windSub = 'Gusts around ' + sp(gust) + spike + ': fine wide, watch it past 50mm';
+      else if (w.mean < 8) windSub = 'Nice and calm' + (spike ? ', apart from the odd gust to ' + sp(w.peakGust) : '');
+      else windSub = 'Light breeze, gusts around ' + sp(gust) + spike;
     }
     const tempSlot = n.slots.find(s => s.cloud && s.cloud.temp != null);
     const temps = n.slots.filter(s => s.cloud && s.cloud.temp != null).map(s => s.cloud.temp);
@@ -11826,7 +11956,7 @@ class Component extends DCLogic {
         : !nightKp ? 'No aurora forecast for this night. NOAA runs about three days ahead'
         : this.kpSentence(nightKp),
       kpColour,
-      airVal: minTemp != null ? minTemp.toFixed(0) + '°C' : '–',
+      airVal: minTemp != null ? this.uTemp(minTemp, 0) : '–',
       airSub: dewNote,
       windVal, windSub,
       ...this.rainVals(n, sSet, sRise),
@@ -12326,7 +12456,7 @@ class Component extends DCLogic {
     return {
       tideOn: true,
       tideStationName: near.name,
-      tideDistLine: Math.round(near.km) + 'km away, nearest gauge',
+      tideDistLine: this.uDist(near.km, 0) + ' away, nearest gauge',
       tideCheckLabel: st.tideStatus === 'pending' ? 'Checking\u2026' : 'Check the tide',
       tideCheck: () => this.checkTide(near),
       tideNotChecked: !checked,
@@ -12351,7 +12481,7 @@ class Component extends DCLogic {
     const scope = 'Tide times are approximate only. Always take care near the coast and ask for local knowledge on tide behaviour.';
     const level = tide.value == null ? '' :
       (tide.stale ? 'Last reading held on this device, ' + this.hhmm(new Date(tide.at)) : 'Measured now')
-      + ' ' + tide.value.toFixed(2) + 'm' + (tide.datum ? ' ' + tide.datum : '');
+      + ' ' + this.uHeightFine(tide.value) + (tide.datum ? ' ' + tide.datum : '');
 
     if (tide.mode === 'forecast') {
       const now = Date.now();
@@ -12364,7 +12494,7 @@ class Component extends DCLogic {
       return {
         tideVal: next ? (next.type === 'high' ? 'High' : 'Low') + ' ' + hh(next.t) : '\u2013',
         ...this.tideTrendVals(tide.trend),
-        tideSub: [away, next ? next.height.toFixed(2) + 'm' + (tide.datum ? ' ' + tide.datum : '') : '',
+        tideSub: [away, next ? this.uHeightFine(next.height) + (tide.datum ? ' ' + tide.datum : '') : '',
           after ? 'then ' + (after.type === 'high' ? 'high' : 'low') + ' ' + hh(after.t) : '', level]
           .filter(Boolean).join(' \u00b7 '),
         tideColour: 'var(--text)',
@@ -12380,7 +12510,7 @@ class Component extends DCLogic {
       ? 'No predicted times available.'
       : 'No predicted times yet.';
     return {
-      tideVal: tide.value.toFixed(2) + 'm',
+      tideVal: this.uHeightFine(tide.value),
       ...this.tideTrendVals(tide.trend),
       tideSub: (tide.stale ? 'Last reading held on this device, ' + this.hhmm(new Date(tide.at)) + '. ' : 'Measured ' + (ageMin < 2 ? 'just now' : ageMin + ' min ago') + ', above the local datum. ')
         + whyNoTimes,
@@ -12400,7 +12530,7 @@ class Component extends DCLogic {
     if (trend.predicted) {
       sub = 'from the prediction';
     } else if (trend.rate != null && trend.dir !== 'slack') {
-      sub = Math.abs(trend.rate).toFixed(2) + 'm an hour';
+      sub = this.uHeightFine(Math.abs(trend.rate)) + ' an hour';
     } else if (trend.dir === 'slack') {
       sub = 'barely moving, so it is near the turn';
     }
@@ -12620,7 +12750,7 @@ class Component extends DCLogic {
             ? 'Ground not mapped here, so this is only what you have told me is in the way.'
             : 'Real horizon not mapped, so assumed to be flat.',
       hzDriftOn: st.hzDrift != null,
-      hzDriftLine: st.hzDrift != null ? 'This skyline was read ' + st.hzDrift + ' m from where you are now. May not be accurate.' : '',
+      hzDriftLine: st.hzDrift != null ? 'This skyline was read ' + this.uNear(st.hzDrift) + ' from where you are now. May not be accurate.' : '',
       hzSummaryOn: !!sum,
       /* A compass direction is a claim about the shape of the skyline, so it needs a peak that
          genuinely stands above the rest. Uniform obstructions tie at every azimuth and the first
@@ -13117,8 +13247,8 @@ class Component extends DCLogic {
     const mPerPx = this.metresPerPx(view.lat, z) / k;
     const target = cssW * 0.26 * mPerPx;
     const NICE = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000];
-    const nice = NICE.reduce((a, b) => Math.abs(b - target) < Math.abs(a - target) ? b : a);
-    const barPx = (nice / mPerPx) * dpr;
+    const bar = this.U() ? this.U().scaleBar(target) : (() => { const n = NICE.reduce((a, b) => Math.abs(b - target) < Math.abs(a - target) ? b : a); return { m: n, label: n >= 1000 ? (n / 1000) + ' km' : n + ' m' }; })();
+    const barPx = (bar.m / mPerPx) * dpr;
     const bx = 12 * dpr, by = H - 13 * dpr;
     ctx.strokeStyle = nv ? '#FF3B18' : '#F5F5F5'; ctx.lineWidth = 2 * dpr;
     ctx.beginPath();
@@ -13128,7 +13258,7 @@ class Component extends DCLogic {
     ctx.stroke();
     ctx.fillStyle = nv ? '#FF3B18' : '#F5F5F5';
     ctx.font = (11 * dpr) + 'px JetBrains Mono, ui-monospace, monospace';
-    ctx.fillText(nice >= 1000 ? (nice / 1000) + ' km' : nice + ' m', bx + barPx + 7 * dpr, by + 4 * dpr);
+    ctx.fillText(bar.label, bx + barPx + 7 * dpr, by + 4 * dpr);
   }
 
   /* Drag, pinch and wheel, shared by both maps. touchAction is none so the page does not scroll
@@ -13628,7 +13758,7 @@ class Component extends DCLogic {
       cloudBusyOn: !!st.cloudBusy,
       cloudBusyLine: st.cloudBusy ? 'Reading the cloud… ' + st.cloudBusy.done + ' of ' + st.cloudBusy.of : '',
       cloudGridLine: st.cloudErr ? st.cloudErr
-        : g ? (g.model && g.model !== 'best_match' ? this.wxMeta(g.model).name : 'Best match') + ' · a reading every ' + Math.round(g.spacing) + ' km · ' + (g.nx * g.ny) + ' points · hourly, 5 days'
+        : g ? (g.model && g.model !== 'best_match' ? this.wxMeta(g.model).name : 'Best match') + ' · a reading every ' + this.uDist(g.spacing, 0) + ' · ' + (g.nx * g.ny) + ' points · hourly, 5 days'
         : 'Fetching the forecast for this view…',
     };
   }
@@ -13868,7 +13998,7 @@ class Component extends DCLogic {
       mapBortle: b == null ? '\u2013' : 'Bortle ' + b,
       mapBortleColour: b == null ? 'var(--faint)' : b <= 3 ? 'var(--cool)' : 'var(--text)',
       mapSqm: t ? (t.sqm + this.mapDelta()).toFixed(2) + ' mag/arcsec\u00b2' : 'no reading here',
-      mapKmLabel: km >= 10 ? Math.round(km) + ' km wide' : km.toFixed(1) + ' km wide',
+      mapKmLabel: this.uDist(km) + ' wide',
       mapCredit: src.credit,
       /* Read from state at the moment of the tap, not from the view these values were built
          against: three quick taps used to compute three times from the same stale zoom and land
@@ -13947,7 +14077,7 @@ class Component extends DCLogic {
       const D = Math.PI / 180, la0 = a.lat * D, la1 = v.lat * D, dl = (v.lon - a.lon) * D;
       const br = Math.atan2(Math.sin(dl) * Math.cos(la1), Math.cos(la0) * Math.sin(la1) - Math.sin(la0) * Math.cos(la1) * Math.cos(dl)) / D;
       const pt = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((br % 360) + 360) % 360) / 45) % 8];
-      place = d < 250 ? a.name : (d < 1000 ? Math.round(d / 10) * 10 + ' m ' : (d / 1000).toFixed(d < 10000 ? 1 : 0) + ' km ') + pt + ' of ' + a.name;
+      place = d < 250 ? a.name : this.uNear(d, { step: 10 }) + ' ' + pt + ' of ' + a.name;
     }
     this.applySite({ lat: v.lat, lon: v.lon, place }, true, true);
     this.refresh();
@@ -14018,10 +14148,10 @@ class Component extends DCLogic {
           borderRadius: '8px', touchAction: 'none', cursor: 'grab' },
       }),
       pinCoord: v.lat.toFixed(5) + ', ' + v.lon.toFixed(5)
-        + (st.pinElev == null ? '' : ' \u00b7 ' + st.pinElev + ' m above sea level'),
+        + (st.pinElev == null ? '' : ' \u00b7 ' + this.uHeight(st.pinElev) + ' above sea level'),
       pinMovedOn: moved >= 5 && !this.pinLook(st),
       pinMovedLine: moved >= 5
-        ? Math.round(moved) + ' m from where the forecast was reading'
+        ? this.uNear(moved) + ' from where the forecast was reading'
         : 'Everything below is reading from this spot',
       pinCredit: src.credit,
       pinWheelHint: !!st.pinWheelHint,
@@ -14110,7 +14240,7 @@ class Component extends DCLogic {
     const byBrg = new Map();
     qualifying.forEach(p => { const cur = byBrg.get(p.brg); if (!cur || p.clear > cur.clear) byBrg.set(p.brg, p); });
     const best = [...byBrg.values()].sort((a, b) => b.clear - a.clear).slice(0, 2);
-    const phrase = p => Math.round(p.km) + 'km ' + E.compass(p.brg) + ' (about ' + Math.round(100 - p.clear) + '% cloud)';
+    const phrase = p => this.uDist(p.km, 0) + ' ' + E.compass(p.brg) + ' (about ' + Math.round(100 - p.clear) + '% cloud)';
     return { nearbyResultOn: true, nearbyResultColour: 'var(--accent)',
       nearbyResultLine: best.length === 1
         ? phrase(best[0]) + ' is looking a lot better than here, and a drive.'
@@ -14311,7 +14441,7 @@ class Component extends DCLogic {
       ctx.restore();
       const north = this.destPt(home.lat, home.lon, 0, km);
       const [lx, ly] = f.toXY(north[0], north[1]);
-      say(Math.round(km) + ' km · ' + mins(km) + ' min', lx, ly + 11 * dpr, ink + '.72)');
+      say(this.uDist(km, 0) + ' · ' + mins(km) + ' min', lx, ly + 11 * dpr, ink + '.72)');
     });
     const scanned = field.pts.filter(p => !p.home);
     const best = scanned.slice().sort((a, b) => b.clear - a.clear).slice(0, 3);
@@ -14352,7 +14482,7 @@ class Component extends DCLogic {
       }),
       nbAtLine: km < 1.2
         ? 'The crosshair is on your own site · ' + clearWord
-        : Math.round(km) + ' km ' + E.compass(this.brgTo(home.lat, home.lon, v.lat, v.lon))
+        : this.uDist(km, 0) + ' ' + E.compass(this.brgTo(home.lat, home.lon, v.lat, v.lon))
           + ' · roughly ' + Math.max(5, Math.round(km * 1.2 / 5) * 5) + ' min · ' + clearWord,
       nbZoomIn: () => set({ ...v, z: Math.min(22, v.z + 1) }),
       nbZoomOut: () => set({ ...v, z: Math.max(src.minZ, v.z - 1) }),
@@ -15415,7 +15545,7 @@ class Component extends DCLogic {
       : Math.round(ago / 60) + (Math.round(ago / 60) === 1 ? ' hour ago' : ' hours ago');
     return {
       liveAurOn: true,
-      liveAurLine: who + ' reported aurora ' + n.km + ' km away, ' + when
+      liveAurLine: who + ' reported aurora ' + this.uDist(n.km, 0) + ' away, ' + when
         + '. Best so far: ' + lv.label.toLowerCase() + '.',
       liveAurGo: () => this.goTab('aurora'),
     };
@@ -16155,7 +16285,7 @@ class Component extends DCLogic {
       aurCamColour: peakCam != null && peakCam >= 0.55 ? 'var(--cool)' : 'var(--faint)',
       aurEyeColour: peakEye != null && peakEye >= 0.55 ? 'var(--cool)' : peakEye != null && peakEye >= 0.3 ? 'var(--accent)' : 'var(--faint)',
       aurMagLine: 'Magnetic latitude ' + Math.abs(bands.mlat).toFixed(1) + '\u00b0' + (geom.poleward === 'north' ? 'N' : 'S')
-        + ', so the band has to stretch ' + Math.round(Math.max(0, geom.gap)) + '\u00b0 to reach you, about ' + geom.km + ' km',
+        + ', so the band has to stretch ' + Math.round(Math.max(0, geom.gap)) + '\u00b0 to reach you, about ' + this.uDist(geom.km, 0),
 
       /* your sky */
       aurSkyLabel: 'Cloud ' + poleWord,
@@ -16710,8 +16840,8 @@ class Component extends DCLogic {
             : p.cm < 0.05 ? { v: '0', c: FAINT } : { v: p.cm.toFixed(1), c: ACC }) }] : []),
         ];
       })(),
-      { k: 'Temp \u00b0C', cells: groups.map(g => { const v = mean(g, s => s.cloud ? s.cloud.temp : null); return cell(v == null ? null : num(v), T2); }) },
-      { k: 'Dew \u00b0C', cells: groups.map(g => { const v = mean(g, s => s.cloud ? s.cloud.dew : null); return cell(v == null ? null : num(v), DIM); }) },
+      { k: 'Temp ' + (this.U() ? this.U().tempUnit() : '\u00b0C'), cells: groups.map(g => { const v = mean(g, s => s.cloud ? s.cloud.temp : null); return cell(v == null ? null : num(this.U() ? this.U().tempVal(v) : v), T2); }) },
+      { k: 'Dew ' + (this.U() ? this.U().tempUnit() : '\u00b0C'), cells: groups.map(g => { const v = mean(g, s => s.cloud ? s.cloud.dew : null); return cell(v == null ? null : num(this.U() ? this.U().tempVal(v) : v), DIM); }) },
       { k: 'Humidity', cells: groups.map(g => {
         const v = mean(g, s => s.cloud ? s.cloud.rh : null);
         return cell(v == null ? null : Math.round(v) + '%', v == null ? FAINT : v >= 92 ? ACC : v >= 78 ? T2 : DIM);
@@ -16722,13 +16852,13 @@ class Component extends DCLogic {
         return v >= 0.62 ? { v: 'likely', c: ACC } : v >= 0.42 ? { v: 'maybe', c: T2 }
           : v >= 0.28 ? { v: 'slight', c: DIM } : { v: 'no', c: FAINT };
       }) },
-      { k: 'Wind km/h', cells: groups.map(g => {
+      { k: 'Wind ' + this.uSpeedUnit(), cells: groups.map(g => {
         const v = mean(g, s => s.cloud ? s.cloud.wind : null);
-        return cell(v == null ? null : String(Math.round(v)), v == null ? FAINT : v >= 30 ? ACC : v >= 15 ? T2 : DIM);
+        return cell(v == null ? null : String(Math.round(this.uSpeedVal(v))), v == null ? FAINT : v >= 30 ? ACC : v >= 15 ? T2 : DIM);
       }) },
-      { k: 'Gusts km/h', cells: groups.map(g => {
+      { k: 'Gusts ' + this.uSpeedUnit(), cells: groups.map(g => {
         const v = top(g, s => s.cloud ? s.cloud.gust : null);
-        return cell(v == null ? null : String(Math.round(v)), v == null ? FAINT : v >= 45 ? ACC : v >= 28 ? T2 : DIM);
+        return cell(v == null ? null : String(Math.round(this.uSpeedVal(v))), v == null ? FAINT : v >= 45 ? ACC : v >= 28 ? T2 : DIM);
       }) },
       { k: 'Real Bortle', cells: groups.map(g => {
         const v = mean(g, s => (s.env && s.env.b) ? E.limitingMag(s.env, 90, 0).sky : null);
@@ -16859,11 +16989,11 @@ class Component extends DCLogic {
         const c2n = lc.kind === 'annular' ? 'Ring starts' : 'Totality starts', c3n = lc.kind === 'annular' ? 'Ring ends' : 'Totality ends';
         out.rows = [row('First contact: eclipse begins', lc.c1), row(c2n, lc.c2, true), row('Greatest eclipse', lc.max, !lc.c2), row(c3n, lc.c3, true), row('Last contact: eclipse ends', lc.c4)].filter(Boolean);
       } else out.lead = 'Not seen from here. ' + (e.type === 'P' ? 'A partial eclipse near the ' + (e.glat >= 0 ? 'Arctic' : 'Antarctic') + '.' : '');
-      if (e.type !== 'P' && e.gdur) out.facts.push({ line: 'Greatest eclipse ' + this.eclDur(e.gdur) + ' at ' + Math.abs(e.glat).toFixed(1) + (e.glat >= 0 ? 'N ' : 'S ') + Math.abs(e.glon).toFixed(1) + (e.glon >= 0 ? 'E' : 'W') + ', path ' + Math.round(e.gwidth) + ' km wide' });
+      if (e.type !== 'P' && e.gdur) out.facts.push({ line: 'Greatest eclipse ' + this.eclDur(e.gdur) + ' at ' + Math.abs(e.glat).toFixed(1) + (e.glat >= 0 ? 'N ' : 'S ') + Math.abs(e.glon).toFixed(1) + (e.glon >= 0 ? 'E' : 'W') + ', path ' + this.uDist(e.gwidth, 0) + ' wide' });
       const P = this.eclPath(e);
       if (P && lc && lc.kind !== 'total' && lc.kind !== 'annular' && P.line.length) {
         let best = null; for (const q of P.north.concat(P.south)) { const km = this.kmTo(E.state.lat, E.state.lon, q[0], q[1]); if (!best || km < best.km) best = { km, lat: q[0], lon: q[1] }; }
-        if (best) out.facts.push({ line: 'Nearest ' + (e.type === 'A' ? 'annularity' : 'totality') + ': ' + Math.round(best.km) + ' km ' + E.compass(this.brgTo(E.state.lat, E.state.lon, best.lat, best.lon)) + ', to the edge of the path' });
+        if (best) out.facts.push({ line: 'Nearest ' + (e.type === 'A' ? 'annularity' : 'totality') + ': ' + this.uDist(best.km, 0) + ' ' + E.compass(this.brgTo(E.state.lat, E.state.lon, best.lat, best.lon)) + ', to the edge of the path' });
       }
     } else {
       const names = { P1: 'Penumbra', U1: 'Partial begins', U2: 'Totality begins', Max: 'Greatest', U3: 'Totality ends', U4: 'Partial ends', P4: 'Penumbra ends' };
@@ -17213,9 +17343,9 @@ class Component extends DCLogic {
       : fog.level === 'possible' ? 'Mist or fog is a real possibility'
       : 'Slight risk of mist';
     const why = [];
-    if (fog.gap != null) why.push('air within ' + fog.gap.toFixed(1) + '\u00b0 of the dew point');
+    if (fog.gap != null) why.push('air within ' + this.uGap(fog.gap) + ' of the dew point');
     if (fog.wind != null && fog.wind < 8) why.push('almost no wind to shift it');
-    if (fog.vis != null && fog.vis < 5000) why.push('visibility down to ' + (fog.vis / 1000).toFixed(1) + ' km');
+    if (fog.vis != null && fog.vis < 5000) why.push('visibility down to ' + this.uDist(fog.vis / 1000, 1));
     return how + ' around ' + when + ', ' + why.join(', ') + '. A clear sky can still be a lost night.';
   }
 
@@ -17353,7 +17483,7 @@ class Component extends DCLogic {
       ? 'these are clear-sky rates: what the shower would give you if it was clear'
       : 'the rates below ignore it, and there is not a great deal on offer even under a clear sky');
     if (n.rh != null) airBits.push('Humidity averages ' + Math.round(n.rh) + '% through the dark hours' + (n.rh > 85 ? ', which will haze the sky and soften faint meteors' : n.rh > 70 ? ', enough to take the edge off transparency' : ', so transparency should hold up'));
-    if (n.dewGap != null && n.dewGap < 2.5) airBits.push('Air comes within ' + n.dewGap.toFixed(1) + '°C of the dew point around ' + E.fmtTime(n.dewAt) + ', so pack the dew straps');
+    if (n.dewGap != null && n.dewGap < 2.5) airBits.push('Air comes within ' + this.uGap(n.dewGap) + ' of the dew point around ' + E.fmtTime(n.dewAt) + ', so pack the dew straps');
 
     const showers = n.showers.map((sw, i) => {
       const d = sw.detClear || sw.det, meta = sw.sh;

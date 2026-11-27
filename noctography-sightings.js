@@ -112,7 +112,7 @@
       r.push('a ' + Math.round(rec.moon * 100) + '% moon well up washing the colour out');
     }
     if (o.nearbyNothing >= 2) {
-      r.push(o.nearbyNothing + ' reports within 100 km saw nothing that hour');
+      r.push(o.nearbyNothing + ' reports within ' + (window.NoctoUnits ? window.NoctoUnits.dist(100, 0) : '100 km') + ' saw nothing that hour');
     }
     return { marked: r.length >= 2, reasons: r, sentence: sentence(r) };
   }

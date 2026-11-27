@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Comparing weather forecast models, and why you'd want to | Noctography</title>
+<meta name="description" content="How to choose and compare weather forecast models in Noctography, and how model agreement tells you whether to trust a clear-sky forecast.">
+<link rel="canonical" href="https://www.noctography.net/learn/compare-forecast-models/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Paul Haworth">
+<meta name="theme-color" content="#0A0A0B">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Noctography">
+<meta property="og:title" content="Comparing weather forecast models, and why you'd want to">
+<meta property="og:description" content="How to choose and compare weather forecast models in Noctography, and how model agreement tells you whether to trust a clear-sky forecast.">
+<meta property="og:url" content="https://www.noctography.net/learn/compare-forecast-models/">
+<meta property="og:locale" content="en_GB">
+<meta property="og:image" content="https://www.noctography.net/learn/img/compare-forecast-models/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Comparing weather forecast models, and why you'd want to">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Comparing weather forecast models, and why you'd want to">
+<meta name="twitter:description" content="How to choose and compare weather forecast models in Noctography, and how model agreement tells you whether to trust a clear-sky forecast.">
+<meta name="twitter:image" content="https://www.noctography.net/learn/img/compare-forecast-models/share.png">
+<link rel="icon" type="image/png" href="../../favicon.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Article",
+   "@id": "https://www.noctography.net/learn/compare-forecast-models/#article",
+   "headline": "Comparing weather forecast models, and why you'd want to",
+   "description": "How to choose and compare weather forecast models in Noctography, and how model agreement tells you whether to trust a clear-sky forecast.",
+   "inLanguage": "en-GB",
+   "datePublished": "2026-11-22",
+   "dateModified": "2026-11-22",
+   "mainEntityOfPage": "https://www.noctography.net/learn/compare-forecast-models/",
+   "image": "https://www.noctography.net/learn/img/compare-forecast-models/share.png",
+   "author": {
+    "@type": "Person",
+    "name": "Paul Haworth",
+    "url": "https://www.paulhaworthnightscapes.com"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Noctography",
+    "url": "https://www.noctography.net/"
+   },
+   "about": {
+    "@type": "WebApplication",
+    "name": "Noctography",
+    "url": "https://www.noctography.net/app/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Noctography",
+     "item": "https://www.noctography.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Learn",
+     "item": "https://www.noctography.net/learn/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Comparing weather forecast models, and why you'd want to",
+     "item": "https://www.noctography.net/learn/compare-forecast-models/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://www.noctography.net/learn/compare-forecast-models/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Which model is the most accurate?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "I can't name one: it depends on where you are and on the weather that week. Best match uses the most detailed model that covers your place, which is a sensible place to start. Comparing them on the day tells you more than picking a favourite."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Why do the models in my list differ from someone else's?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Regional models only cover part of the world. The list shows the ones that reach your place, plus the worldwide ones."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Why does a model's row stop part of the way along?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Each model only forecasts so many days ahead. The figure beside its name, such as 7 d, is how far it reaches. After that its row shows a dash."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is my choice saved?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Compare models stays on until you switch it off. A model you've chosen is kept for a place only if you switch on Keep for that place."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../learn.css?v=3.2.0">
+<script>if(/[?&]embed=1/.test(location.search)){var h=document.documentElement;h.className+=" embed";try{if(localStorage.getItem("noctography.nv")==="on")h.className+=" nv";var p=localStorage.getItem("noctography.palette");if(p&&/^[a-z]+$/.test(p))h.setAttribute("data-palette",p)}catch(e){}}</script>
+</head>
+<body>
+<header class="sitebar"><div class="wrap"><a class="brand" href="../../"><img src="../../assets/noctography-icon-128.png" width="128" height="128" alt=""><span>Noctography</span><i>Learn</i></a><a class="btn solid" href="https://www.noctography.net/app/">Open the app</a></div></header>
+<main class="wrap col">
+<article class="guide" data-guide="compare-forecast-models"><header class="g-head">
+  <p class="eyebrow"><a href="../">Learn</a><span class="sep">/</span><span class="quiet">Start here</span></p>
+  <h1>Comparing weather forecast models, and why you'd want to</h1>
+  <p class="standfirst">A cloud forecast comes from a weather model, and different models often disagree. Noctography lets you see up to four side by side. When they agree, you can plan with confidence. When they don't, you know the night is a gamble before you drive anywhere.</p>
+  <div class="g-meta">
+    <ul class="g-facts">
+      <li>4 min read</li>
+      <li>Updated 22 November 2026</li>
+    </ul>
+    <div class="share"><button type="button" class="btn" data-share="https://www.noctography.net/learn/compare-forecast-models/" data-title="Comparing weather forecast models, and why you'd want to · Noctography"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg>Share this guide</button><span class="share-note" role="status" hidden></span></div>
+  </div>
+</header>
+
+<section class="short" aria-labelledby="short-h">
+  <h2 class="eyebrow" id="short-h">In short</h2>
+  <ol>
+    <li><span>In Looking ahead, tap <b>Model</b>.</span></li>
+    <li><span>Leave it on <b>Best match</b> unless you have a reason to change it.</span></li>
+    <li><span>Switch on <b>Compare models</b> to see how many forecasts agree on a clear sky.</span></li>
+  </ol>
+</section>
+<p class="about-shots">The screenshots show Stac Pollaidh, in the north-west Highlands of Scotland, on 22 November 2026.</p>
+
+
+
+<div class="steps">
+
+<section class="step" id="why">
+  <header class="step-head">
+    <p class="step-label"><span class="num">01</span><span class="eyebrow">Why bother</span></p>
+    <h2>One forecast is only one opinion</h2>
+  </header>
+  <div class="row">
+    <div class="step-text">
+      <p>Each weather service runs its own model. For the same place and the same night, one can say clear while another says overcast.</p>
+      <p>Comparing models won't tell you which one is right. It tells you how sure you can be:</p>
+      <ol class="acts plain">
+        <li><span><b>They all say clear:</b> a good bet.</span></li>
+        <li><span><b>They disagree:</b> it could go either way. Have a second plan.</span></li>
+        <li><span><b>They all say cloud:</b> stay in, or look somewhere else.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="choose">
+  <header class="step-head">
+    <p class="step-label"><span class="num">02</span><span class="eyebrow">Choose a model</span></p>
+    <h2>Pick the forecast the app uses</h2>
+  </header>
+  <div class="row">
+    <div class="step-text">
+      <p>Scroll down Tonight to <b>Looking ahead</b> and tap <b>Model</b>. The list is for your own place, so it changes as you move round the world.</p>
+      <ol class="acts">
+        <li><span><b>Best match</b> is the default. It uses the most detailed model that covers your place for the first few days, then a worldwide one further out. The line underneath says which model that is for you. Leave this on if you're not sure.</span></li>
+        <li><span><b>Sharpest here, next few nights</b> lists the detailed regional models that cover your place.</span></li>
+        <li><span><b>Global, the week ahead</b> lists worldwide models that reach further into the future.</span></li>
+      </ol>
+      <p>Each model shows two figures, such as <code>2 km · 7 d</code>. The first is how fine its detail is: smaller is sharper. The second is how many days ahead it reaches.</p>
+      <p>Tap a model to use it. Looking ahead reloads with that forecast. Tap <b>Done</b> to close the list.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot"><div class="detail"><img src="../img/compare-forecast-models/01-picker.webp" width="732" height="1682" alt="The model list for Stac Pollaidh. Best match is chosen. Under Sharpest here, next few nights: UK Met Office, DWD ICON, Météo-France, KNMI Harmonie and DMI Harmonie. Under Global, the week ahead: NOAA GFS, Environment Canada, ECMWF IFS and ECMWF AIFS. A Compare models switch is at the bottom." decoding="async"><span class="pin" style="--x:94.5%;--y:20.5%" aria-hidden="true">1</span><span class="pin" style="--x:94.5%;--y:31.2%" aria-hidden="true">2</span><span class="pin" style="--x:94.5%;--y:66.2%" aria-hidden="true">3</span></div><figcaption>The models that cover this place.</figcaption></figure>
+    </div>
+  </div>
+  <div class="row">
+    <div class="step-text">
+      <div class="note">
+        <p class="eyebrow">Keep it for one place</p>
+        <p>Once you choose a model other than Best match, a <b>Keep for</b> switch appears with your place's name. Switch it on and that place always uses that model. Otherwise the next place you open goes back to Best match.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="compare">
+  <header class="step-head">
+    <p class="step-label"><span class="num">03</span><span class="eyebrow">Compare</span></p>
+    <h2>Put up to four side by side</h2>
+  </header>
+  <div class="row">
+    <div class="step-text">
+      <p>At the bottom of the model list, switch on <b>Compare models</b>. The Model bar turns gold and says how many it's comparing. New rows appear in the grid:</p>
+      <ol class="acts plain">
+        <li><span><b>Models clear</b> counts how many models have that night under 35% cloud. <code>4/4</code> means all four agree it's clear, and the box turns green. <code>1/4</code> means only one does.</span></li>
+        <li><span><b>A row for each model</b> gives its cloud for the night. Lower is better.</span></li>
+      </ol>
+      <p>In this example all four models agree on tonight. Tomorrow, one says 7% cloud and the others say 62% to 82%. That's a night to treat with caution.</p>
+      <p>A dash means a model doesn't reach that far ahead.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot"><div class="detail"><img src="../img/compare-forecast-models/02-compare.webp" width="732" height="930" alt="The Looking ahead grid with Compare models on. A Models clear row reads 4/4 for tonight, then 1/4, 0/4, 0/4, 0/4. Rows for UKMO, ICON, ECMWF and GFS give each model's cloud for each night." loading="lazy" decoding="async"></div><figcaption>All four agree on tonight. Tomorrow they don't.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="by-the-hour">
+  <header class="step-head">
+    <p class="step-label"><span class="num">04</span><span class="eyebrow">Hour by hour</span></p>
+    <h2>Find the hours they agree on</h2>
+  </header>
+  <div class="row">
+    <div class="step-text">
+      <p>Tap a date to open that night. With Compare models on, the card adds:</p>
+      <ol class="acts plain">
+        <li><span>a sentence that sums it up, such as when all the models are clear and which is the cloudiest</span></li>
+        <li><span>a table in two-hour steps, with <b>Models clear</b> on top and each model's cloud underneath</span></li>
+      </ol>
+      <p>This is where a mixed night becomes useful. Here the models agree until 18:00 and three of the four are still clear until 20:00. After that they split. If you went out, you'd go early.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot"><div class="detail"><img src="../img/compare-forecast-models/03-night.webp" width="684" height="1486" alt="The card for Monday 23 November with models compared. It reads: all four clear from 16:45 to 18:00, ECMWF IFS is the cloudiest of them. A table shows Models clear and each model's cloud in two-hour steps." loading="lazy" decoding="async"></div><figcaption>One night, hour by hour: the models agree early, then split.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<section class="faq" aria-labelledby="faq-h">
+  <h2 id="faq-h">Common questions</h2>
+  <div>
+    <details>
+      <summary>Which model is the most accurate?</summary>
+      <p>I can't name one: it depends on where you are and on the weather that week. Best match uses the most detailed model that covers your place, which is a sensible place to start. Comparing them on the day tells you more than picking a favourite.</p>
+    </details>
+    <details>
+      <summary>Why do the models in my list differ from someone else's?</summary>
+      <p>Regional models only cover part of the world. The list shows the ones that reach your place, plus the worldwide ones.</p>
+    </details>
+    <details>
+      <summary>Why does a model's row stop part of the way along?</summary>
+      <p>Each model only forecasts so many days ahead. The figure beside its name, such as 7 d, is how far it reaches. After that its row shows a dash.</p>
+    </details>
+    <details>
+      <summary>Is my choice saved?</summary>
+      <p>Compare models stays on until you switch it off. A model you've chosen is kept for a place only if you switch on Keep for that place.</p>
+    </details>
+  </div>
+</section>
+<footer class="g-foot"><div class="next"><span class="eyebrow">Next</span><a class="to" href="../sky-ar-introduction/">Introduction to Sky AR on your phone</a></div><div class="cta-row"><a class="btn solid" href="https://www.noctography.net/app/">Open Noctography</a><a class="btn quiet" href="../"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>All guides</a></div></footer></article>
+</main>
+<footer class="sitefoot"><div class="wrap"><span class="who"><img src="../../assets/logo-roundel.png" width="128" height="128" alt="">Noctography, by Paul Haworth Nightscapes</span><a href="../../">About</a><a href="../">Learn</a><a href="https://www.youtube.com/@noctographyapp" rel="noopener">YouTube</a><a href="https://buymeacoffee.com/jpchaworthy" rel="noopener">Say thanks</a></div></footer>
+<script src="../learn.js?v=3.2.0"></script>
+</body>
+</html>

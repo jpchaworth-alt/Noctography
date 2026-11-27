@@ -13,6 +13,7 @@
 <helmet>
   <link rel="stylesheet" href="../scout-ds/fonts.css">
   <script src="../scout-ds/_ds_bundle.js"></script>
+  <script src="../noctography-units.js?v=1"></script>
   <script src="../noctography-engine.js?v=3.0.5"></script>
   <script src="../noctography-plan.js?v=2.0.2"></script>
   <script src="../noctography-png.js?v=3.0.2"></script>
@@ -490,7 +491,7 @@
   <sc-if value="{{ findOpen }}" hint-placeholder-val="{{ false }}">
     <div data-pop="1" data-sheet="find" style="position: {{ popFind.pos }}; top: {{ popFind.top }}; right: {{ popFind.right }}; bottom: {{ popFind.bottom }}; left: {{ popFind.left }}; z-index: {{ popFind.z }}; display: grid; align-content: start; gap: 14px; width: {{ popFind.w }}; max-width: {{ popFind.mw }}; max-height: {{ popFind.mh }}; overflow-y: auto; box-sizing: border-box; padding: {{ popFind.pad }}; border-radius: {{ popFind.rad }}; background: rgb(21,21,26); border: 1px solid rgba(240,236,228,.16); box-shadow: 0 18px 44px rgba(0,0,0,.55); color: #F3F0EA; pointer-events: auto;">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-        <span style="display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: #D6B368;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="wand-sparkles" size="{{ 16 }}" hint-size="16px,16px"></x-import><span>Shotfinder</span><span style="display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px; border: 1px solid rgba(214,179,104,.55); font-size: 9.5px; font-weight: 600; letter-spacing: .16em; color: #D6B368;">Beta</span></span>
+        <span style="display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: #D6B368;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="wand-sparkles" size="{{ 16 }}" hint-size="16px,16px"></x-import><span>Shotfinder</span></span>
         <span style="flex: 1 1 auto;"></span><button type="button" onClick="{{ findMovePin }}" style="min-height: 34px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: #ADA79B; font-family: 'Barlow', sans-serif; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">Move pin</button><button type="button" onClick="{{ findClose }}" aria-label="Close" style="width: 44px; height: 44px; margin: -10px -10px -10px 0; display: grid; place-items: center; border: 0; background: none; color: #ADA79B; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="x" size="{{ 18 }}" hint-size="18px,18px"></x-import></button>
       </div>
       <sc-if value="{{ findFormOn }}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; line-height: 1.45; color: #ADA79B; text-wrap: pretty;">{{ findHelp }}</span></sc-if>
@@ -499,9 +500,9 @@
       <div style="display: grid; gap: 6px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">What</span><div style="display: flex; gap: 4px; flex-wrap: wrap;"><sc-for list="{{ findKinds }}" as="g" hint-placeholder-count="6"><button type="button" onClick="{{ g.pick }}" style="min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid {{ g.edge }}; background: {{ g.bg }}; color: {{ g.fg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">{{ g.label }}</button></sc-for></div><sc-if value="{{ findMoreOn }}" hint-placeholder-val="{{ false }}"><div style="display: grid; gap: 8px; padding: 10px; border-radius: 10px; border: 1px solid rgba(240,236,228,.12); background: rgba(240,236,228,.03);"><input type="text" value="{{ findQ }}" onInput="{{ onFindQ }}" placeholder="Search the sky: Pleiades, Vega, Horsehead" aria-label="Search the sky Scout holds" autocomplete="off" spellcheck="false" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(240,236,228,.18); background: rgba(10,10,11,.6); color: #F3F0EA; font-family: 'Barlow', sans-serif; font-size: 16px; outline: none;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">{{ findMoreHead }}</span><div style="display: grid; gap: 4px; max-height: 280px; overflow-y: auto;"><sc-for list="{{ findMoreRows }}" as="o" hint-placeholder-count="4"><button type="button" onClick="{{ o.pick }}" style="display: grid; gap: 2px; min-height: 44px; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(240,236,228,.1); background: transparent; color: #F3F0EA; text-align: left; cursor: pointer;"><span style="font-size: 14px; font-weight: 500;">{{ o.name }}</span><span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0;"><span style="font-size: 12px; line-height: 1.35; color: #ADA79B; text-wrap: pretty;">{{ o.sub }}</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: #918B81;">{{ o.data }}</span></span></button></sc-for></div></div></sc-if></div>
       <sc-if value="{{ findHowOn }}" hint-placeholder-val="{{ false }}"><div style="display: grid; gap: 6px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">How</span><div style="display: flex; gap: 4px; flex-wrap: wrap;"><sc-for list="{{ findHows }}" as="g" hint-placeholder-count="3"><button type="button" onClick="{{ g.pick }}" style="min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid {{ g.edge }}; background: {{ g.bg }}; color: {{ g.fg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">{{ g.label }}</button></sc-for></div></div></sc-if>
       <sc-if value="{{ findPhaseOn }}" hint-placeholder-val="{{ false }}"><div style="display: grid; gap: 6px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Phase</span><div style="display: flex; gap: 4px; flex-wrap: wrap;"><sc-for list="{{ findPhases }}" as="g" hint-placeholder-count="3"><button type="button" onClick="{{ g.pick }}" style="min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid {{ g.edge }}; background: {{ g.bg }}; color: {{ g.fg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">{{ g.label }}</button></sc-for></div><sc-if value="{{ findPhRangeOn }}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><input type="text" inputmode="decimal" value="{{ findPh1 }}" onInput="{{ onFindPh1 }}" placeholder="0" aria-label="Lit from, per cent" style="width: 64px; height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(240,236,228,.18); background: rgba(240,236,228,.04); color: #F3F0EA; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 16px; outline: none;"><span style="font-size: 13px; color: #ADA79B;">to</span><input type="text" inputmode="decimal" value="{{ findPh2 }}" onInput="{{ onFindPh2 }}" placeholder="100" aria-label="Lit up to, per cent" style="width: 64px; height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(240,236,228,.18); background: rgba(240,236,228,.04); color: #F3F0EA; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 16px; outline: none;"><span style="font-size: 13px; color: #ADA79B;">% lit</span></span></sc-if></div></sc-if>
-      <label style="display: grid; gap: 6px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Height of what stands at the pin</span><span style="display: flex; align-items: center; gap: 8px;"><input type="text" inputmode="decimal" value="{{ findHs }}" onInput="{{ onFindHs }}" placeholder="{{ findHsPh }}" aria-label="Height of the subject, in metres" style="width: 84px; height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(240,236,228,.18); background: rgba(240,236,228,.04); color: #F3F0EA; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14px; outline: none;"><span style="font-size: 13px; line-height: 1.35; color: #ADA79B;">m, if you know it: a tower, a tree, a stack</span></span></label>
+      <label style="display: grid; gap: 6px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Height of what stands at the pin</span><span style="display: flex; align-items: center; gap: 8px;"><input type="text" inputmode="decimal" value="{{ findHs }}" onInput="{{ onFindHs }}" placeholder="{{ findHsPh }}" aria-label="{{ findHsAria }}" style="width: 84px; height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(240,236,228,.18); background: rgba(240,236,228,.04); color: #F3F0EA; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14px; outline: none;"><span style="font-size: 13px; line-height: 1.35; color: #ADA79B;">{{ findHsUnit }}, if you know it: a tower, a tree, a stack</span></span></label>
       <sc-if value="{{ findGapOn }}" hint-placeholder-val="{{ false }}"><div style="display: grid; gap: 6px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Above its top</span><span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><input type="text" value="{{ findGap }}" onInput="{{ onFindGap }}" placeholder="{{ findGapPh }}" aria-label="How far above its top, in the unit chosen" style="width: 64px; height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(240,236,228,.18); background: rgba(240,236,228,.04); color: #F3F0EA; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 16px; outline: none;"><span style="font-size: 13px; color: #ADA79B;">to</span><input type="text" value="{{ findGap2 }}" onInput="{{ onFindGap2 }}" placeholder="–" aria-label="Up to, for a range: leave empty for one value" style="width: 64px; height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(240,236,228,.18); background: rgba(240,236,228,.04); color: #F3F0EA; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 16px; outline: none;"><span style="display: flex; gap: 4px;"><sc-for list="{{ findGapUnits }}" as="u" hint-placeholder-count="2"><button type="button" onClick="{{ u.pick }}" style="min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid {{ u.edge }}; background: {{ u.bg }}; color: {{ u.fg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">{{ u.label }}</button></sc-for></span></span><span style="font-size: 13px; line-height: 1.4; color: #ADA79B; text-wrap: pretty;">{{ findGapHelp }}</span></div></sc-if>
-      <div style="display: grid; gap: 6px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Where from</span><div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;"><button type="button" onClick="{{ findAreaDraw }}" style="display: flex; align-items: center; gap: 6px; min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid #D6B368; background: transparent; color: #D6B368; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="square-dashed" size="{{ 14 }}" hint-size="14px,14px"></x-import><span>{{ findAreaBtn }}</span></button><sc-if value="{{ findAreaOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ findAreaClear }}" style="min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid rgba(240,236,228,.2); background: transparent; color: #DCD7CC; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">Clear</button></sc-if><span style="display: flex; align-items: center; gap: 6px;"><span style="font-size: 13px; color: #ADA79B;">at least</span><input type="text" inputmode="decimal" value="{{ findMinKm }}" onInput="{{ onFindMinKm }}" placeholder="0" aria-label="At least this far from the subject, in kilometres" style="width: 56px; height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(240,236,228,.18); background: rgba(240,236,228,.04); color: #F3F0EA; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 16px; outline: none;"><span style="font-size: 13px; color: #ADA79B;">km away</span></span></div><span style="font-size: 13px; line-height: 1.4; color: #ADA79B; text-wrap: pretty;">{{ findAreaHelp }}</span><span style="font-size: 13px; line-height: 1.4; color: #ADA79B; text-wrap: pretty;">{{ findObsHelp }}</span><sc-if value="{{ findObsLaterOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ findObsLater }}" style="justify-self: start; min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid #D6B368; background: rgba(214,179,104,.16); color: #D6B368; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; cursor: pointer;">Count them now</button></sc-if></div>
+      <div style="display: grid; gap: 6px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Where from</span><div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;"><button type="button" onClick="{{ findAreaDraw }}" style="display: flex; align-items: center; gap: 6px; min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid #D6B368; background: transparent; color: #D6B368; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="square-dashed" size="{{ 14 }}" hint-size="14px,14px"></x-import><span>{{ findAreaBtn }}</span></button><sc-if value="{{ findAreaOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ findAreaClear }}" style="min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid rgba(240,236,228,.2); background: transparent; color: #DCD7CC; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">Clear</button></sc-if><span style="display: flex; align-items: center; gap: 6px;"><span style="font-size: 13px; color: #ADA79B;">at least</span><input type="text" inputmode="decimal" value="{{ findMinKm }}" onInput="{{ onFindMinKm }}" placeholder="0" aria-label="{{ findMinAria }}" style="width: 56px; height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1px solid rgba(240,236,228,.18); background: rgba(240,236,228,.04); color: #F3F0EA; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 16px; outline: none;"><span style="font-size: 13px; color: #ADA79B;">{{ findMinUnit }} away</span></span></div><span style="font-size: 13px; line-height: 1.4; color: #ADA79B; text-wrap: pretty;">{{ findAreaHelp }}</span><span style="font-size: 13px; line-height: 1.4; color: #ADA79B; text-wrap: pretty;">{{ findObsHelp }}</span><sc-if value="{{ findObsLaterOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ findObsLater }}" style="justify-self: start; min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid #D6B368; background: rgba(214,179,104,.16); color: #D6B368; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; cursor: pointer;">Count them now</button></sc-if></div>
       <div style="display: grid; gap: 6px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">How far from it</span><div style="display: flex; gap: 4px; flex-wrap: wrap;"><sc-for list="{{ findFars }}" as="g" hint-placeholder-count="2"><button type="button" onClick="{{ g.pick }}" style="min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid {{ g.edge }}; background: {{ g.bg }}; color: {{ g.fg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">{{ g.label }}</button></sc-for><sc-if value="{{ findLensOn }}" hint-placeholder-val="{{ false }}"><select value="{{ findLens }}" onChange="{{ onFindLens }}" aria-label="The lens to frame it with, your Kit lens" style="min-height: var(--chip-h, 34px); padding: 0 10px; border-radius: 999px; border: 1px solid rgba(240,236,228,.2); background: rgb(21,21,26); color: #F3F0EA; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; cursor: pointer;"><sc-for list="{{ findLensOpts }}" as="o" hint-placeholder-count="8"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select></sc-if></div><span style="font-size: 13px; line-height: 1.4; color: #ADA79B; text-wrap: pretty;">{{ findFarHelp }}</span></div>
       </sc-if>
       <sc-if value="{{ findSumOn }}" hint-placeholder-val="{{ false }}">
@@ -688,7 +689,7 @@ class Component extends DCLogic {
   SPEEDS = [2, 5, 15, 30];
   /* placing the pin: the pointer becomes the pin itself, the same black pushpin the map draws, its point the spot */
   PIN_CURSOR = 'url("data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><g transform='translate(16 30) scale(1.25)' fill='none' stroke-linejoin='round' stroke-linecap='round'><path d='M0 0V-6.5' stroke='#F0ECE4' stroke-width='3.4'/><path d='M0 0V-6.5' stroke='#0A0A0B' stroke-width='1.6'/><path d='M-7.5 -6H7.5V-8L3.2 -12.5V-17H4.4V-21.5H-4.4V-17H-3.2V-12.5L-7.5 -8Z' fill='#0A0A0B' stroke='#F0ECE4' stroke-width='1.25'/></g></svg>") + '") 16 30, crosshair';
-  state = { domeStr: (() => { try { const v = Number(localStorage.getItem('noctography.domeStr')); return localStorage.getItem('noctography.domeStr') != null && isFinite(v) ? v : 100; } catch (e) { return 100; } })(), liveCon: (() => { try { const v = Number(localStorage.getItem('noctography.liveCon')); return isFinite(v) && localStorage.getItem('noctography.liveCon') != null ? v : 45; } catch (e) { return 45; } })(), noGround: (() => { try { return localStorage.getItem('noctography.ground') === 'off'; } catch (e) { return false; } })(), hand: (() => { try { return localStorage.getItem('noctography.hand') === 'left' ? 'left' : 'right'; } catch (e) { return 'right'; } })(), bare: false, vh: 0, nv: (() => { try { return localStorage.getItem('noctography.nv') === 'on'; } catch (e) { return false; } })(), ha: false, haStr: 20, show: (() => { try { return JSON.parse(localStorage.getItem('noctography.scout.show')) || {}; } catch (e) { return {}; } })(), place: 0, day: 0, min: 570, playing: false, speed: 5, plans: [], planBusy: false, walkPick: false, walkInfo: null, pop: null, calMonth: null, ground: 'lit', pano: false, panoBox: null, kitOpen: false, mapBase: 'sat', kit: null, trails: false, frame: true, exp: 60, haze: 35, domes: true, detail: null, view: null, load: null, rec: false, strip: null, hud: null };
+  state = { domeStr: (() => { try { const v = Number(localStorage.getItem('noctography.domeStr')); return localStorage.getItem('noctography.domeStr') != null && isFinite(v) ? v : 100; } catch (e) { return 100; } })(), liveCon: (() => { try { const v = Number(localStorage.getItem('noctography.liveCon')); return isFinite(v) && localStorage.getItem('noctography.liveCon') != null ? v : 45; } catch (e) { return 45; } })(), noGround: (() => { try { return localStorage.getItem('noctography.ground') === 'off'; } catch (e) { return false; } })(), hand: (() => { try { return localStorage.getItem('noctography.hand') === 'left' ? 'left' : 'right'; } catch (e) { return 'right'; } })(), bare: false, vh: 0, nv: (() => { try { return localStorage.getItem('noctography.nv') === 'on'; } catch (e) { return false; } })(), ha: false, haStr: 20, show: (() => { try { return JSON.parse(localStorage.getItem('noctography.scout.show')) || {}; } catch (e) { return {}; } })(), place: 0, day: 0, min: 570, playing: false, speed: 5, plans: [], planBusy: false, walkPick: false, walkInfo: null, pop: null, calMonth: null, ground: 'true', pano: false, panoBox: null, kitOpen: false, mapBase: 'sat', kit: null, trails: false, frame: true, exp: 60, haze: 35, domes: true, detail: null, view: null, load: null, rec: false, strip: null, hud: null };
 
   constructor(p) {
     super(p);
@@ -1333,7 +1334,7 @@ class Component extends DCLogic {
     const dir = this.S.projector(v.alt, v.az, v.hfov, vfov, W, H).unproject(e.clientX - b.left, e.clientY - b.top);
     const hit = this.groundHit(dir.az, dir.alt);
     if (!hit) { this.toast('That is sky. Double-click the ground to walk there.'); return; }
-    this.walkTo(hit.lat, hit.lon, 'Walking ' + (hit.d < 1000 ? Math.round(hit.d / 10) * 10 + ' m' : (hit.d / 1000).toFixed(1) + ' km') + ' ' + ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((dir.az % 360) + 360) % 360) / 45) % 8]);
+    this.walkTo(hit.lat, hit.lon, 'Walking ' + this.uNear(hit.d, { step: 10, dp: 1 }) + ' ' + ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((dir.az % 360) + 360) % 360) / 45) % 8]);
   }
   /* stand somewhere else: named by where it is from the preset, added to the trail for Back */
   walkTo(lat, lon, label) {
@@ -1342,7 +1343,7 @@ class Component extends DCLogic {
     const la0 = origin.lat * D, la1 = hit.lat * D, dl = (hit.lon - origin.lon) * D;
     const br = Math.atan2(Math.sin(dl) * Math.cos(la1), Math.cos(la0) * Math.sin(la1) - Math.sin(la0) * Math.cos(la1) * Math.cos(dl)) / D;
     const dist = 6371000 * Math.acos(Math.min(1, Math.sin(la0) * Math.sin(la1) + Math.cos(la0) * Math.cos(la1) * Math.cos(dl)));
-    const km = m => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(m < 10000 ? 1 : 0) + ' km';
+    const km = m => this.uNear(m, { step: 10 });
     const pt = a => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((a % 360) + 360) % 360) / 45) % 8];
     const name = dist < 30 ? origin.name : km(dist) + ' ' + pt(br) + ' of ' + origin.area;
     this.track && this.track('scout/jump');
@@ -1445,7 +1446,8 @@ class Component extends DCLogic {
     const p = this._nudgeMe || this.loc(), v = this._view || { az: 0, hfov: 60 }, [px, py] = at(p.lat, p.lon), R = 88, D = Math.PI / 180;
     /* the scale bar's place first, so the Moon's labels keep off it */
     const mpp = 156543.03 * Math.cos(mv.lat * D) / Math.pow(2, mv.z);
-    const nice = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].find(m => m / mpp >= 70) || 20000;
+    const steps = this.U() ? this.U().scaleSteps() : [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].map(m => ({ m, label: m >= 1000 ? m / 1000 + ' km' : m + ' m' }));
+    const step0 = steps.find(q => q.m / mpp >= 70) || steps[steps.length - 1], nice = step0.m;
     const sw = nice / mpp; let sx = W - 36 - sw, sy = 214;
     /* on a phone the top right is the rail's: the scale sits at the bottom left, over the time strip */
     if (this.isPhone() && this._safeY) { const c0 = cv.getBoundingClientRect(), s0 = this._safeY; let b0 = s0.rowTop - c0.top;
@@ -1486,7 +1488,7 @@ class Component extends DCLogic {
     const ml = this._findMeLbl; if (ml) { ctx.save(); ctx.font = '600 11px "JetBrains Mono", monospace'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(10,10,11,.88)'; ctx.fillRect(ml.x, ml.y, ml.w, ml.h); ctx.fillStyle = '#D6B368'; ctx.fillText(ml.t, ml.x + 5, ml.y + ml.h / 2 + 0.5); ctx.restore(); }
     skyLabels();
     /* scale */
-    const label = nice >= 1000 ? nice / 1000 + ' km' : nice + ' m';
+    const label = step0.label;
     if (label !== this.state.mapScaleLabel) this.setState({ mapScaleLabel: label });
     ctx.fillStyle = 'rgba(10,10,11,.82)'; ctx.fillRect(sx - 8, sy - 20, sw + 16, 30);
     ctx.strokeStyle = '#DCD7CC'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, sy - 4); ctx.lineTo(sx, sy); ctx.lineTo(sx + sw, sy); ctx.lineTo(sx + sw, sy - 4); ctx.stroke();
@@ -1655,13 +1657,35 @@ class Component extends DCLogic {
      you stand, rising or setting behind it over the skyline Scout has, or crossing above it inside the
      frame. Where: at the time shown, where to stand for it to line up, as a band on the map. The
      arithmetic is in noctography-find.js; the sky and the ground are Scout's own. */
-  findCfg() {
+  /* Units, from the setting in More (noctography-units.js). Everything inside stays metric; these only
+     turn a number into words, with the old metric wording if the module has not loaded. */
+  U() { return window.NoctoUnits; }
+  uNear(m, opt) { const U = this.U(); if (U) return U.near(m, opt); const st = (opt && opt.step) || 1, dp = opt && opt.dp != null ? opt.dp : (m < 10000 ? 1 : 0); return m < 1000 ? Math.round(m / st) * st + ' m' : (m / 1000).toFixed(dp) + ' km'; }
+  uDist(km, dp) { const U = this.U(); return U ? U.dist(km, dp) : (dp != null ? km.toFixed(dp) : km >= 10 ? String(Math.round(km)) : km.toFixed(1)) + ' km'; }
+  uLen(m, dp) { const U = this.U(), v = U ? U.heightVal(m) : m; return (dp ? v.toFixed(dp) : String(Math.round(v))) + ' ' + (U ? U.heightUnit() : 'm'); }
+  /* an area's two sides, from kilometres: one unit at the end */
+  uBox(ew, ns, dp) { const U = this.U(), f = v => { const x = U ? U.distVal(v) : v; return dp != null ? x.toFixed(dp) : x < 10 ? x.toFixed(1) : String(Math.round(x)); }; return f(ew) + ' \u00d7 ' + f(ns) + ' ' + (U ? U.distUnit(2) : 'km'); }
+  /* a number typed in one unit, shown in another: m and ft, km and mi; left alone if it is not a number yet */
+  uSwap(str, from, to) {
+    if (from === to) return str;
+    const v = parseFloat(str); if (!(v === v)) return str;
+    const f = { 'm>ft': 3.28084, 'ft>m': 0.3048, 'km>mi': 0.621371, 'mi>km': 1.609344 }[from + '>' + to] || 1;
+    return String(+(v * f).toFixed(1));
+  }
+  findCfg(stored) {
     if (!this._findCfg) { try { this._findCfg = JSON.parse(localStorage.getItem('noctography.scout.find') || 'null') || {}; } catch (e) { this._findCfg = {}; } }
     const c = this._findCfg, o = c.obj, okObj = !!(o && (o.planet || (isFinite(o.ra) && isFinite(o.dec)))), kind = c.kind === 'obj' && !okObj ? 'moon' : c.kind || 'moon';
-    return { kind, obj: kind === 'obj' ? o : null, how: c.how === 'arch' ? 'arch' : 'cross', phase: c.phase === 'full' || c.phase === 'range' ? c.phase : 'any', ph1: c.ph1 == null ? '' : String(c.ph1), ph2: c.ph2 == null ? '' : String(c.ph2), minKm: c.minKm == null ? '' : String(c.minKm), area: c.area && isFinite(c.area.n) && isFinite(c.area.w) ? c.area : null, hs: c.hs == null ? '' : String(c.hs), gap: c.gap == null ? '' : String(c.gap), gap2: c.gap2 == null ? '' : String(c.gap2), gapU: c.gapU === 'deg' ? 'deg' : 'm', far: c.far === 'any' ? 'any' : 'lens' };
+    /* Heights, the gap and the distance are kept as typed, with the unit they were typed in (hsU, gapU,
+       minU; none means metres and kilometres, as before units). The search reads them in metres and
+       kilometres; findCfg(true) gives them back as typed, for the form and for saving. */
+    const hsU = c.hsU === 'ft' ? 'ft' : 'm', gapU = c.gapU === 'deg' ? 'deg' : c.gapU === 'ft' ? 'ft' : 'm', minU = c.minU === 'mi' ? 'mi' : 'km';
+    const raw = { kind, obj: kind === 'obj' ? o : null, how: c.how === 'arch' ? 'arch' : 'cross', phase: c.phase === 'full' || c.phase === 'range' ? c.phase : 'any', ph1: c.ph1 == null ? '' : String(c.ph1), ph2: c.ph2 == null ? '' : String(c.ph2), minKm: c.minKm == null ? '' : String(c.minKm), minU, area: c.area && isFinite(c.area.n) && isFinite(c.area.w) ? c.area : null, hs: c.hs == null ? '' : String(c.hs), hsU, gap: c.gap == null ? '' : String(c.gap), gap2: c.gap2 == null ? '' : String(c.gap2), gapU, far: c.far === 'any' ? 'any' : 'lens' };
+    if (stored) return raw;
+    const met = (str, f) => { const v = parseFloat(str); return f === 1 || !(v === v) ? str : String(+(v * f).toFixed(3)); };
+    return { ...raw, hs: met(raw.hs, hsU === 'ft' ? 0.3048 : 1), gap: met(raw.gap, gapU === 'ft' ? 0.3048 : 1), gap2: met(raw.gap2, gapU === 'ft' ? 0.3048 : 1), gapU: gapU === 'deg' ? 'deg' : 'm', minKm: met(raw.minKm, minU === 'mi' ? 1.609344 : 1) };
   }
   findSet(patch) {
-    const c = { ...this.findCfg(), ...patch };
+    const c = { ...this.findCfg(true), ...patch };
     this._findCfg = { ...c, obj: c.obj || (this._findCfg && this._findCfg.obj) || null };
     try { localStorage.setItem('noctography.scout.find', JSON.stringify(this._findCfg)); } catch (e) {}
     this.setState({ findTick: Date.now() });
@@ -2028,7 +2052,7 @@ class Component extends DCLogic {
     const dd = new Date(w.t0 + this.tzAt(w.t0) * 60000), day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dd.getUTCDay()] + ' ' + dd.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dd.getUTCMonth()] + ' ' + dd.getUTCFullYear();
     const span = w.t1 - w.t0 < 60000 ? 'at ' + this.hhmm(w.t0) : this.hhmm(w.t0) + '\u2013' + this.hhmm(w.t1);
     const km = fp ? Math.hypot((fp.lat - p.lat) * 111.32, (fp.lon - p.lon) * 111.32 * Math.cos(p.lat * Math.PI / 180)) : null;
-    const note = 'Shotfinder: ' + this.findName(c) + ' lines up with the pin ' + span + ' on ' + day + (km != null ? ', from ' + (km < 10 ? km.toFixed(1) : Math.round(km)) + ' km away' : '') + '.' + (c.kind === 'mw' || w.span ? ' Along the line, each spot has its own time.' : '');
+    const note = 'Shotfinder: ' + this.findName(c) + ' lines up with the pin ' + span + ' on ' + day + (km != null ? ', from ' + this.uDist(km) + ' away' : '') + '.' + (c.kind === 'mw' || w.span ? ' Along the line, each spot has its own time.' : '');
     const go = () => this.planAsk(this.findName(c, true) + ' \u00b7 Shotfinder', note);
     if (this.state.mapOn && !this.splitOn()) this.setState({ mapOn: false }, () => { this.dirty(); setTimeout(go, 350); }); else go();
   }
@@ -2270,7 +2294,7 @@ class Component extends DCLogic {
       if (this._standTok !== tok) return;
       const r = this.findRefine(q, fp);
       if (!r || Math.abs(r.moved) < 3) { aim(); return; }
-      this.toast('Moved ' + Math.round(Math.abs(r.moved)) + ' m ' + (r.moved > 0 ? 'further back' : 'closer') + ': the ground here is a little different', 4000);
+      this.toast('Moved ' + this.uNear(Math.abs(r.moved)) + ' ' + (r.moved > 0 ? 'further back' : 'closer') + ': the ground here is a little different', 4000);
       this.findStand({ lat: r.lat, lon: r.lon, ms: q.ms }, true, true);
     })();
     setTimeout(() => { if (q.ms) this.goMoment(q.ms); aim(); }, 60);
@@ -2388,7 +2412,7 @@ class Component extends DCLogic {
     const off = best.d > 40, tgt = off ? [best.x, best.y] : along(Math.min(25, rem));
     const bearing = (Math.atan2(tgt[0], tgt[1]) / D + 360) % 360;
     let warn = '';
-    if (off) warn = 'You are ' + Math.round(best.d / 5) * 5 + ' m off the route: the arrow leads back to it';
+    if (off) warn = 'You are ' + this.uNear(best.d, { step: 5 }) + ' off the route: the arrow leads back to it';
     else {
       const sc = this.sc, gAt = (x, y) => sc && sc.groundAt ? sc.groundAt(g.lat + y / 111320, g.lon + x / (111320 * cl)) : null;
       let steep = 0, prevH = gAt(best.x, best.y);
@@ -2420,7 +2444,7 @@ class Component extends DCLogic {
     const dark = c.kind !== 'moon' && c.kind !== 'sun', nm = this.findName(c);
     const lt = ms => new Date(ms + this.tzAt(ms) * 60000), fmtD = (ms, yr) => { const d = lt(ms); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + (yr ? ' ' + d.getUTCFullYear() : ''); };
     const dayOf = ms => { const d = lt(ms); return DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
-    const kmS = d => d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(d < 10000 ? 1 : 0) + ' km';
+    const kmS = d => this.uNear(d, { step: 10 });
     const tspan = w => w.t1 - w.t0 < 60000 ? this.hhmm(w.t0) : this.hhmm(w.t0) + '\u2013' + this.hhmm(w.t1);
     const bitsOf = w => { const b = [];
       if (c.kind !== 'mw') b.push(w.rising ? 'as it rises' : 'as it sets');
@@ -2448,7 +2472,7 @@ class Component extends DCLogic {
       rows.sort((p, q) => p.w.t0 - q.w.t0);
       total = new Set(runs.flatMap(r => r.ws.map(w => nightN(w.t0)))).size;
     }
-    const sub = this.findSubject(), nd = this.nightOf(), w = st.wg, wgOn = !!st.walkGuide, km = m => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(m < 10000 ? 2 : 1) + ' km';
+    const sub = this.findSubject(), nd = this.nightOf(), w = st.wg, wgOn = !!st.walkGuide, km = m => this.uNear(m, { step: 10, dp: m < 10000 ? 2 : 1 });
     const many = c.kind === 'moon' || c.kind === 'sun';
     this._findRowsNow = res && !res.busy && res.wins ? rows : null;
     /* the results by month, each folded but the first (or as you left them for this search) */
@@ -2463,10 +2487,12 @@ class Component extends DCLogic {
     const sum = [this.findName(c, true)];
     if (c.kind === 'mw') sum.push(c.how === 'arch' ? 'arching over it' : 'rising out of it');
     if (c.kind === 'moon') sum.push(c.phase === 'full' ? 'full' : c.phase === 'range' ? (c.ph1 || '0') + '\u2013' + (c.ph2 || '100') + '% lit' : 'any phase');
-    if (hsN > 0) sum.push(hsN + ' m tall');
-    if (c.kind !== 'mw' && String(c.gap) !== '') sum.push((String(c.gap2) !== '' ? c.gap + '\u2013' + c.gap2 : c.gap) + (c.gapU === 'deg' ? '\u00b0' : ' m') + ' above its top');
+    const UU = this.U(), hU = UU ? UU.heightUnit() : 'm', dU = UU ? UU.get().dist : 'km', lenN = str => { const v = parseFloat(str); return v === v ? String(+(UU ? UU.heightVal(v) : v).toFixed(1)) : str; };
+    if (hsN > 0) sum.push(lenN(c.hs) + ' ' + hU + ' tall');
+    if (c.kind !== 'mw' && String(c.gap) !== '') sum.push(c.gapU === 'deg' ? (String(c.gap2) !== '' ? c.gap + '\u2013' + c.gap2 : c.gap) + '\u00b0 above its top'
+      : (String(c.gap2) !== '' ? lenN(c.gap) + '\u2013' + lenN(c.gap2) : lenN(c.gap)) + ' ' + hU + ' above its top');
     sum.push(ar ? (ar.src === 'drawn' ? 'from the area drawn' : 'from the map as last shown') : 'from anywhere loaded');
-    if (parseFloat(c.minKm) > 0) sum.push('at least ' + c.minKm + ' km away');
+    if (parseFloat(c.minKm) > 0) { const v = UU ? UU.distVal(parseFloat(c.minKm)) : parseFloat(c.minKm), t = String(+v.toFixed(1)); sum.push('at least ' + t + ' ' + (UU ? UU.distUnit(+t) : 'km') + ' away'); }
     sum.push(c.far === 'lens' ? 'framed for ' + this.kit().focal + 'mm' : 'any distance');
     const fwOnV = !!fi && !!(st.findShot || (st.findAll && st.mapOn && rows.length)), fwMapOn = fwOnV && !!st.mapOn;
     return {
@@ -2489,12 +2515,12 @@ class Component extends DCLogic {
       findAreaDraw: () => this.setState({ pop: null, findBoxPick: true }, () => { if (!this.state.mapOn) this.setMap(true); this.toast('Drag a box over where you could stand', 3500); }),
       findAreaClear: () => this.findSet({ area: null }),
       findBoxCancelOn: !!st.findBoxPick, findBoxCancel: () => { this._findBoxDraft = null; this.setState({ findBoxPick: false, pop: 'find' }, () => this.drawMapSoon()); },
-      findAreaHelp: (() => { const a = this.findArea(), km = v => v < 10 ? v.toFixed(1) : String(Math.round(v)); if (!a) return 'Searching all the ground Scout has round the pin, out to 25 km.';
+      findAreaHelp: (() => { const a = this.findArea(); if (!a) return 'Searching all the ground Scout has round the pin, out to ' + this.uDist(25, 0) + '.';
         const h = (a.n - a.s) * 111.195, w = (a.e - a.w) * 111.32 * Math.cos((a.n + a.s) / 2 * Math.PI / 180);
-        return (a.src === 'drawn' ? 'Searching your area, ' : 'Searching what the map shows, ') + km(w) + ' \u00d7 ' + km(h) + ' km.'; })(),
-      findObsHelp: (() => { const ob = res && !res.busy && res.obs, km = v => v < 10 ? v.toFixed(1) : String(Math.round(v));
-        if (!ob) return 'Buildings and trees in the way count, where Scout can read them: 5 km round the pin, and an area you draw (8 km across or less) in detail. The first search in a place takes up to a minute.';
-        if (ob.ok) return 'Buildings and trees in the way counted, from ' + ob.names.join(' and ') + ', over ' + km(ob.km) + ' km round the pin' + (ob.fine ? ', and in more detail over your area.' : '. Draw an area of 8 km or less to read the ground you would stand on in more detail.') + (ob.names.some(x => /LIDAR|AHN|IGN|Geobasis|Dataforsyningen/.test(x)) ? '' : ' Mapped heights are rougher than a survey: check each spot in 3D.');
+        return (a.src === 'drawn' ? 'Searching your area, ' : 'Searching what the map shows, ') + this.uBox(w, h) + '.'; })(),
+      findObsHelp: (() => { const ob = res && !res.busy && res.obs;
+        if (!ob) return 'Buildings and trees in the way count, where Scout can read them: ' + this.uDist(5, 0) + ' round the pin, and an area you draw (' + this.uDist(8, 0) + ' across or less) in detail. The first search in a place takes up to a minute.';
+        if (ob.ok) return 'Buildings and trees in the way counted, from ' + ob.names.join(' and ') + ', over ' + this.uDist(ob.km) + ' round the pin' + (ob.fine ? ', and in more detail over your area.' : '. Draw an area of ' + this.uDist(8, 0) + ' or less to read the ground you would stand on in more detail.') + (ob.names.some(x => /LIDAR|AHN|IGN|Geobasis|Dataforsyningen/.test(x)) ? '' : ' Mapped heights are rougher than a survey: check each spot in 3D.');
         if (ob.skipped) return 'Searched without buildings and trees, to save data: lines of sight are over the bare ground, so check each spot in 3D.';
         return 'Scout could not read buildings or trees round the pin here, so lines of sight beyond where you stand are over the bare ground.'; })(),
       findObsLaterOn: !!(res && !res.busy && res.obs && res.obs.skipped),
@@ -2504,18 +2530,29 @@ class Component extends DCLogic {
         : 'Buildings and trees: the first search here downloads the mapped buildings and tree heights round the pin, so it is best on Wi-Fi. After that they are kept on this phone.') : '',
       findAskYes: () => { this._findObsYes = st.findAsk && st.findAsk.key; this.setState({ findAsk: null }); this.findSearch(); },
       findAskNo: () => { this._findObsNo = st.findAsk && st.findAsk.key; this.setState({ findAsk: null }); this.findSearch(); },
-      findMinKm: c.minKm, onFindMinKm: e => this.findSet({ minKm: e.target.value.replace(/[^0-9.]/g, '').slice(0, 5) }),
-      findHs: c.hs, findHsPh: sub ? String(sub.hsDef) : '0', onFindHs: e => this.findSet({ hs: e.target.value.replace(/[^0-9.]/g, '').slice(0, 6) }),
+      ...(() => { const R = this.findCfg(true), UU = this.U(), hU = UU ? UU.heightUnit() : 'm', dU = UU ? UU.get().dist : 'km';
+        return {
+          findMinKm: this.uSwap(R.minKm, R.minU, dU), findMinUnit: dU === 'mi' ? 'miles' : 'km', findMinAria: 'At least this far from the subject, in ' + (dU === 'mi' ? 'miles' : 'kilometres'),
+          onFindMinKm: e => this.findSet({ minKm: e.target.value.replace(/[^0-9.]/g, '').slice(0, 5), minU: dU }),
+          findHs: this.uSwap(R.hs, R.hsU, hU), findHsUnit: hU, findHsAria: 'Height of the subject, in ' + (hU === 'ft' ? 'feet' : 'metres'),
+          findHsPh: sub ? this.uSwap(String(sub.hsDef), 'm', hU) : '0', onFindHs: e => this.findSet({ hs: e.target.value.replace(/[^0-9.]/g, '').slice(0, 6), hsU: hU }),
+        }; })(),
       findFars: [['lens', 'Framed for the lens'], ['any', 'Anywhere']].map(([v, label]) => ({ label, ...(c.far === v ? ON : OFF), pick: () => this.findSet({ far: v }) })),
       findFarHelp: (() => { if (c.far === 'any') return 'Anywhere, near or far.'; const k = this.kit();
         return 'Where it fills a tenth to six tenths of the frame\u2019s height with your ' + k.focal + 'mm, ' + (k.orient === 'portrait' ? 'portrait' : 'landscape') + ', with ' + this.findName(c) + ' in the frame above it.' + (c.obj && c.obj.fl ? ' ' + this.findName(c, true) + ' suits ' + c.obj.fl + '.' : ''); })(),
       findLensOn: c.far === 'lens', findLens: String(this.kit().focal), onFindLens: ev => { const f = +ev.target.value; if (f > 0 && f !== this.kit().focal) this.setKit({ focal: f }); },
       findLensOpts: [...new Set([14, 20, 24, 35, 50, 85, 105, 135, 200, 300, 400, 600, this.kit().focal])].sort((a, b) => a - b).map(f => ({ v: String(f), label: f + 'mm' })),
-      findGapOn: c.kind !== 'mw', findGap: c.gap, findGapPh: '0',
-      onFindGap: e => this.findSet({ gap: e.target.value.replace('\u2212', '-').replace(/[^0-9.\-]/g, '').replace(/(?!^)-/g, '').slice(0, 6) }),
-      findGapUnits: [['m', 'Metres'], ['deg', 'Degrees']].map(([v, label]) => ({ label, ...(c.gapU === v ? ON : OFF), pick: () => { if (c.gapU !== v) this.findSet({ gapU: v, gap: '', gap2: '' }); } })),
-      findGap2: c.gap2, onFindGap2: e => this.findSet({ gap2: e.target.value.replace('\u2212', '-').replace(/[^0-9.\-]/g, '').replace(/(?!^)-/g, '').slice(0, 6) }),
-      findGapHelp: '0 sits ' + nm + ' right on top; a minus number tucks it behind. Fill in the second box for a range, ' + (c.gapU === 'deg' ? '0 to 5' : '0 to 20') + ', and every spot in between counts.',
+      ...(() => { const R = this.findCfg(true), hU = this.U() ? this.U().heightUnit() : 'm', lenU = R.gapU === 'deg' ? 'deg' : hU;
+        const clean = e => e.target.value.replace('\u2212', '-').replace(/[^0-9.\-]/g, '').replace(/(?!^)-/g, '').slice(0, 6);
+        /* typed in a length unit other than the one now set: shown converted, and both boxes saved in the new one at the first edit */
+        const shown = v => R.gapU === 'deg' ? v : this.uSwap(v, R.gapU, hU);
+        return {
+          findGapOn: c.kind !== 'mw', findGap: shown(R.gap), findGapPh: '0',
+          onFindGap: e => this.findSet(R.gapU === 'deg' ? { gap: clean(e) } : { gap: clean(e), gap2: shown(R.gap2), gapU: hU }),
+          findGapUnits: [[hU, hU === 'ft' ? 'Feet' : 'Metres'], ['deg', 'Degrees']].map(([v, label]) => ({ label, ...(lenU === v ? ON : OFF), pick: () => { if (lenU !== v) this.findSet({ gapU: v, gap: '', gap2: '' }); } })),
+          findGap2: shown(R.gap2), onFindGap2: e => this.findSet(R.gapU === 'deg' ? { gap2: clean(e) } : { gap2: clean(e), gap: shown(R.gap), gapU: hU }),
+          findGapHelp: '0 sits ' + nm + ' right on top; a minus number tucks it behind. Fill in the second box for a range, ' + (lenU === 'deg' ? '0 to 5' : lenU === 'ft' ? '0 to 60' : '0 to 20') + ', and every spot in between counts.',
+        }; })(),
       findWhenOn: !!sub, findNeedOn: !!fi && !sub, findNeedBtnOn: !!(this.sc && this.sc.ok), findNeedGo: () => this.findStandNear(),
       findNeed: !this.sc || !this.sc.ok ? 'Loading the ground round you\u2026' : 'Scout searches the ground it has loaded round you, and the pin is outside it. Stand near the pin first.',
       findBusy: !!(res && res.busy), findGoLabel: res && res.busy ? 'Stop' : 'Search the next 12 months', findSearchGo: () => this.findSearch(),
@@ -2531,7 +2568,7 @@ class Component extends DCLogic {
       /* on a phone, while chances show on the map: one strip (the distance in the bar, the pin's details
          away), a way back to the panel, and the map's own controls down to the base */
       fgMapInfoOn: !!fi && !st.fgPick && !(phone && fwMapOn),
-      fwDistOn: phone && fwMapOn && !!st.findShot && !!fi, fwDist: fi ? (fi.d < 1000 ? Math.round(fi.d) + ' m' : (fi.d / 1000).toFixed(fi.d < 10000 ? 2 : 1) + ' km') : '',
+      fwDistOn: phone && fwMapOn && !!st.findShot && !!fi, fwDist: fi ? this.uNear(fi.d, { dp: fi.d < 10000 ? 2 : 1 }) : '',
       fwEditOn: phone && fwMapOn && !st.findShot, fwEdit: () => this.setState({ pop: 'find' }),
       mapCtlFull: !(phone && fwMapOn && !st.findBoxPick && !st.walkPick),
       findCount: !rows.length ? '' : (many ? total + (total === 1 ? ' chance' : ' chances') + (() => { const nA = new Set(((res && res.wins) || []).map(w => this.nightN(w.t0))).size; return ' on ' + nA + (nA === 1 ? ' night' : ' nights'); })() : total + (total === 1 ? ' night' : ' nights') + (rows.length > 1 ? ' in ' + rows.length + ' runs' : '')) + ' from ' + (res && res.from ? res.from : nd)[2] + ' ' + MON[(res && res.from ? res.from : nd)[1]] + ' ' + (res && res.from ? res.from : nd)[0] + (rows.length >= 400 ? ', the first 400 shown' : ''),
@@ -2551,7 +2588,7 @@ class Component extends DCLogic {
       wgDist: !w ? (st.wgGpsErr ? 'No GPS' : 'Finding you\u2026') : w.arrived ? "You're there" : km(w.rem),
       wgSub: !w ? (st.wgGpsErr ? 'Allow location for this site, and step outside' : 'Hold the phone flat, top edge ahead') : w.arrived ? 'Stand still a moment' : 'to your spot \u00b7 about ' + Math.max(1, Math.round(w.eta)) + ' min',
       wgWarnOn: !!(w && w.warn && !w.arrived), wgWarn: w ? w.warn : '',
-      wgGps: !w ? '' : 'GPS \u00b1' + Math.round(w.acc || 0) + ' m' + (this._wgHead == null ? ' \u00b7 no compass: the arrow points as on a map, north up' : ''),
+      wgGps: !w ? '' : 'GPS \u00b1' + this.uNear(w.acc || 0) + (this._wgHead == null ? ' \u00b7 no compass: the arrow points as on a map, north up' : ''),
     };
   }
   /* ---- the paths across the sky, in the 3D view ----
@@ -2906,8 +2943,8 @@ class Component extends DCLogic {
       offToggle: () => { if (st.offBusy) { this._offStop = true; return; } this.setState({ offOn: !st.offOn }); },
       offFrame: { t: pc(f.t), l: pc(f.l), r: pc(f.r), b: pc(f.b) },
       offCard: phone ? { l: '12px', r: '12px', b: 'calc(12px + env(safe-area-inset-bottom))', w: 'auto' } : { l: 'auto', r: '20px', b: '170px', w: '380px' },
-      offEst: !est ? 'Working out the size\u2026' : est.big ? Math.round(est.k.ew) + ' \u00d7 ' + Math.round(est.k.ns) + ' km: zoom in, up to 25 km across'
-        : est.k.ew.toFixed(1) + ' \u00d7 ' + est.k.ns.toFixed(1) + ' km \u00b7 about ' + mb(est.mb) + ' \u00b7 ' + est.urls.length + ' tiles',
+      offEst: !est ? 'Working out the size\u2026' : est.big ? this.uBox(est.k.ew, est.k.ns, 0) + ': zoom in, up to ' + this.uDist(25, 0) + ' across'
+        : this.uBox(est.k.ew, est.k.ns, 1) + ' \u00b7 about ' + mb(est.mb) + ' \u00b7 ' + est.urls.length + ' tiles',
       offEstInk: est && est.big ? '#E07A86' : '#D6B368',
       offName: st.offName || '', onOffName: e => this.setState({ offName: e.target.value }), offNameHint: this.placeLabel(),
       offBusyOn: !!busy, offPct: busy ? Math.round(busy.d / Math.max(1, busy.t) * 100) + '%' : '0%',
@@ -2915,7 +2952,7 @@ class Component extends DCLogic {
       offGoOff: !!(!est || est.big || busy), offGoOp: !est || est.big ? '0.42' : '1', offGoLabel: busy ? 'Saving\u2026' : 'Save this area',
       offGo: () => this.offSave(),
       offListOn: areas.length > 0,
-      offAreas: areas.map(a => ({ name: a.name, line: (a.box ? this.offKm(a.box).ew.toFixed(1) + ' \u00d7 ' + this.offKm(a.box).ns.toFixed(1) + ' km \u00b7 ' : '') + mb((a.bytes || 0) / 1048576) + (a.failed ? ' \u00b7 ' + a.failed + ' missing' : ''),
+      offAreas: areas.map(a => ({ name: a.name, line: (a.box ? this.uBox(this.offKm(a.box).ew, this.offKm(a.box).ns, 1) + ' \u00b7 ' : '') + mb((a.bytes || 0) / 1048576) + (a.failed ? ' \u00b7 ' + a.failed + ' missing' : ''),
         delAria: 'Delete ' + a.name, del: () => { O.dropArea(a.id).then(() => this.forceUpdate()); },
         open: () => { const b = a.box; if (!b) return; this._mv = { lat: (b.n + b.s) / 2, lon: (b.e + b.w) / 2, z: this._mv ? this._mv.z : 13 }; this.drawMapView(); } })),
     };
@@ -4055,7 +4092,7 @@ class Component extends DCLogic {
     const to = this.loc(), D = Math.PI / 180, R = 6371000;
     const dist = (a, b) => { const x = (b[1] - a[1]) * D * Math.cos((a[0] + b[0]) / 2 * D), y = (b[0] - a[0]) * D; return Math.hypot(x, y) * R; };
     const start = [sLat, sLon], end = [to.lat, to.lon], crow = dist(start, end);
-    if (crow > 15000) { this.toast('That is more than 15 km away. Pick a start closer in.'); return; }
+    if (crow > 15000) { this.toast('That is more than ' + this.uDist(15, 0) + ' away. Pick a start closer in.'); return; }
     this._walkBusy = true; this.setState({ walkPick: false, walkInfo: { line: 'Finding the paths\u2026' } });
     const pad = Math.max(0.006, crow / 111000 * 0.35), s = Math.min(sLat, to.lat) - pad, n = Math.max(sLat, to.lat) + pad;
     const pw = pad / Math.cos(to.lat * D), w = Math.min(sLon, to.lon) - pw, e = Math.max(sLon, to.lon) + pw;
@@ -4128,8 +4165,8 @@ class Component extends DCLogic {
     for (let i = 1; i < all.length; i++) { const a = all[i - 1], b2 = all[i], steps = Math.max(1, Math.ceil(dist(a, b2) / 25));
       for (let k2 = 0; k2 <= steps; k2++) { const t = k2 / steps, la2 = a[0] + (b2[0] - a[0]) * t, lo2 = a[1] + (b2[1] - a[1]) * t, hh = sc ? (sc.groundAt ? sc.groundAt(la2, lo2) : sc.heightAt ? sc.heightAt(la2, lo2) : null) : null; if (hh == null) continue; if (last == null) { last = hh; continue; } if (hh - last > 1) { gain += hh - last; last = hh; } else if (hh < last) last = hh; } }
     this._walk = { start, path, off: off > 15 ? [node.get(best), end] : null, offStart: sd > 15 ? [start, node.get(s0)] : null };
-    const fmt = v => v < 1 ? Math.round(v * 1000) + ' m' : v.toFixed(1) + ' km';
-    this.setState({ walkInfo: { warn: sd > 400, line: (sd > 15 ? Math.round(sd) + ' m to the first path, then ' : '') + fmt(onKm) + ' on paths' + (off > 15 ? ', then ' + Math.round(off) + ' m across open ground' : '') + (gain > 5 ? ' \u00b7 up ' + Math.round(gain / 10) * 10 + ' m' : '') } });
+    const fmt = v => this.uNear(v * 1000, { dp: 1 }), up = this.U() ? this.U().heightVal(gain) : gain;
+    this.setState({ walkInfo: { warn: sd > 400, line: (sd > 15 ? this.uNear(sd) + ' to the first path, then ' : '') + fmt(onKm) + ' on paths' + (off > 15 ? ', then ' + this.uNear(off) + ' across open ground' : '') + (gain > 5 ? ' \u00b7 up ' + Math.round(up / 10) * 10 + ' ' + (this.U() ? this.U().heightUnit() : 'm') : '') } });
     this.track && this.track('scout/walk');
     this.drawMapView();
   }
@@ -4311,9 +4348,9 @@ class Component extends DCLogic {
           fgEdge: on || fi ? '#D6B368' : 'rgba(240,236,228,.2)', fgBg: on ? 'rgba(214,179,104,.16)' : 'transparent', fgFg: on || fi ? '#D6B368' : '#DCD7CC',
           fgBarOn: on || !!fi, fgBarTop: (on || !!fi) && !st.mapOn, fgBarMap: (on || !!fi) && !!st.mapOn && !st.offOn, fgPickOn: on, fgHasPin: !!fi && !on, fgRowTop: !!fi && !on && !st.findShot,
           fgDockB: this.isPhone() ? (() => { const mc = this._mc && this._mc.getBoundingClientRect(), sy = this._safeY; return mc && sy && sy.rowTop < mc.bottom ? Math.round(mc.bottom - sy.rowTop + 10) + 'px' : 'calc(12px + env(safe-area-inset-bottom))'; })() : '170px',
-          fgDist: fi ? (fi.d < 1000 ? Math.round(fi.d) + ' m' : (fi.d / 1000).toFixed(fi.d < 10000 ? 2 : 1) + ' km') : '',
+          fgDist: fi ? this.uNear(fi.d, { dp: fi.d < 10000 ? 2 : 1 }) : '',
           fgAz: fi ? f1(fi.az) : '', fgAlt: fi ? (fi.alt == null ? '\u2013' : Math.abs(fi.alt) < 0.05 ? '0.0\u00b0' : (fi.alt < 0 ? '\u2212' : '+') + f1(Math.abs(fi.alt))) : '',
-          fgDh: fi ? (fi.dh == null ? '\u2013' : Math.round(Math.abs(fi.dh)) === 0 ? '0 m' : (fi.dh < 0 ? '\u2212' : '+') + Math.round(Math.abs(fi.dh)) + ' m') : '',
+          fgDh: fi ? (fi.dh == null ? '\u2013' : Math.round(Math.abs(this.U() ? this.U().heightVal(fi.dh) : fi.dh)) === 0 ? this.uLen(0) : (fi.dh < 0 ? '\u2212' : '+') + this.uLen(Math.abs(fi.dh))) : '',
           /* the Moon or the Sun against the pin: how wide it looks at the pin's distance, how high its centre
              stands over the ground there, and how far it is from the pin's bearing, as seen from the camera */
           ...(() => { const q = this._nudgeMe || this.loc(), D = Math.PI / 180, out = {};
@@ -4321,7 +4358,7 @@ class Component extends DCLogic {
               const on = !!fi && this.showOn(kind), b = on ? this.bodyAt(kind, this.noon() + this._min * 60000, q) : null;
               out['fg' + cap + 'On'] = !!b;
               if (!b) { out['fg' + cap + 'Line'] = ''; return; }
-              const fm = v => (Math.abs(v) < 10 ? Math.abs(v).toFixed(1) : String(Math.round(Math.abs(v)))) + ' m';
+              const fm = v => { const a = Math.abs(this.U() ? this.U().heightVal(v) : v); return (a < 10 ? a.toFixed(1) : String(Math.round(a))) + ' ' + (this.U() ? this.U().heightUnit() : 'm'); };
               const w = fi.d * 2 * Math.tan(b.sd * D), off = ((b.az - fi.az + 540) % 360) - 180;
               let line = fm(w) + ' across';
               if (b.alt + b.sd < 0) line += ' \u00b7 not up';
@@ -4331,7 +4368,7 @@ class Component extends DCLogic {
             return out; })(),
           fgPinBg: sp.bg, fgPinFg: sp.fg, fgPinEdge: sp.edge, fgMeBg: sm.bg, fgMeFg: sm.fg, fgMeEdge: sm.edge,
           fgModePin: () => this.setState({ fgMode: 'pin' }), fgModeMe: () => this.setState({ fgMode: 'me' }),
-          fgStepLabel: 'Step ' + step + ' m', fgStepCycle: () => this.setState({ fgStep: step === 1 ? 5 : step === 5 ? 25 : 1 }),
+          fgStepLabel: 'Step ' + this.uNear(step), fgStepCycle: () => this.setState({ fgStep: step === 1 ? 5 : step === 5 ? 25 : 1 }),
           fgLeft: n(-1, 0), fgRight: n(1, 0), fgFwd: n(0, 1), fgBack: n(0, -1), fgPending: !!this._nudgeMe,
           fgFace: () => { const f = this.fgInfo(); if (!f) return; this._view.az = f.az; if (f.alt != null) this._view.alt = Math.max(-30, Math.min(85, f.alt + 8)); this.syncView(); this.resetTrails(); this.dirty(); this.drawTape(); if (st.mapOn) this.setMap(false); },
           fgClear: () => this.fgSet(null),
@@ -4504,7 +4541,7 @@ class Component extends DCLogic {
         { label: 'Figure for scale', ...(this.figCfg().on ? ON : OFF), flip: () => { const on = !this.figCfg().on; this.figSet({ on }); if (on && !this.fgPin()) { this.setState({ fgPick: true, pop: null }); if (!st.mapOn) this.setMap(true); } } },
       ],
       ...this.statusVals(),
-      haze: st.haze, hazeLabel: Math.round(this.hazeKm()) + ' km',
+      haze: st.haze, hazeLabel: this.uDist(this.hazeKm(), 0),
       onHaze: ev => { const v = +ev.target.value; this._livehaze = v; this.resetTrails(); this.dirty(); clearTimeout(this._slhaze); this._slhaze = setTimeout(() => { this._livehaze = null; this.setState({ haze: v }); }, 220); },
       saveFrame: () => {
         const fr = this._fr, c = this._comp; if (!c) return;

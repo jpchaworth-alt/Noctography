@@ -18,4 +18,23 @@
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
+  <url><loc>https://www.noctography.net/learn/</loc></url>
+  <url><loc>https://www.noctography.net/learn/getting-started/</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/set-your-location/</loc><lastmod>2026-11-22</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/reading-tonight/</loc><lastmod>2026-11-22</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/best-nights-ahead/</loc><lastmod>2026-11-22</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/compare-forecast-models/</loc><lastmod>2026-11-22</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/sky-ar-introduction/</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/scout-on-a-computer/</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/scout-vr-live/</loc><lastmod>2026-11-26</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/plan-a-shoot-with-scout/</loc><lastmod>2026-11-26</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/scout-ideas/</loc><lastmod>2026-11-26</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/scout-split-screen/</loc><lastmod>2026-11-26</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/shotfinder/</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/shotfinder-lunar-alignments/</loc><lastmod>2026-11-26</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/eclipse-planning-with-scout/</loc><lastmod>2026-11-26</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/meteors-page/</loc><lastmod>2026-11-22</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/aurora-page/</loc><lastmod>2026-11-22</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/sync-between-devices/</loc><lastmod>2026-11-22</lastmod></url>
+  <url><loc>https://www.noctography.net/learn/back-up-your-data/</loc><lastmod>2026-11-22</lastmod></url>
 </urlset>
