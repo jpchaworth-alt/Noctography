@@ -85,7 +85,7 @@ please link to https://www.noctography.net.
 
 ## Guides
 
-Short how-to guides for each part of the app, with screenshots of the real screens, at
+Short how-to guides for each part of the app, with screenshots of the real screens and a video for each, at
 https://www.noctography.net/learn/ and in the app's Learn tab.
 
 - [Getting started with Noctography](https://www.noctography.net/learn/getting-started/): Open it, save it as an app on your phone, set your place and read your first night.
@@ -106,6 +106,27 @@ https://www.noctography.net/learn/ and in the app's Learn tab.
 - [Using the Aurora page to prepare for a show](https://www.noctography.net/learn/aurora-page/): How likely aurora is tonight from your place, by eye and on camera, and when to look.
 - [Sync your data and compositions between your devices](https://www.noctography.net/learn/sync-between-devices/): Link your phone, tablet and computer with a code. No account needed.
 - [Download and back up your data, and why you should](https://www.noctography.net/learn/back-up-your-data/): Save one file that holds everything, and restore it on any device.
+
+## Videos
+
+A short how-to video for each part of the app, on YouTube at https://www.youtube.com/@NoctographyApp,
+linked from each guide and from the top of https://www.noctography.net/learn/.
+
+- [Noctography in five minutes](https://www.youtube.com/watch?v=4C-YDCpZw7A): 5:18
+- [Setting your location](https://www.youtube.com/watch?v=ykWyqMo6EFE): 5:56
+- [Is tonight worth going out?](https://www.youtube.com/watch?v=E9JMuAle3CY): 5:45
+- [Planning a shot with Scout](https://www.youtube.com/watch?v=QxzRDPjpy2E): 5:58
+- [Scout on a desktop or laptop](https://www.youtube.com/watch?v=jJmlIV9jYt8): 6:44
+- [Scout, VR and Live](https://www.youtube.com/watch?v=gKMq2U_Edfw): 4:25
+- [Scout Ideas](https://www.youtube.com/watch?v=mPO42q_wIjI): 3:11
+- [Split Screen in Scout](https://www.youtube.com/watch?v=-ORjU6Y4-5A): 3:21
+- [Shotfinder](https://www.youtube.com/watch?v=RYU7R0VNkuA): 6:58
+- [Lunar alignments with Shotfinder](https://www.youtube.com/watch?v=ZCzZRNcLa34): 5:06
+- [Eclipse planning with Scout](https://www.youtube.com/watch?v=CUh4zq0O4Hc): 4:13
+- [The Meteors page](https://www.youtube.com/watch?v=GknjrtEqHng): 7:08
+- [The Aurora page](https://www.youtube.com/watch?v=k2QMjtuLAbM): 6:54
+- [Sync between devices](https://www.youtube.com/watch?v=-pPaEWAOpdk): 3:31
+- [Back up your data](https://www.youtube.com/watch?v=pIs8pOXusjQ): 3:16
 
 ## Definitions specific to this project
 

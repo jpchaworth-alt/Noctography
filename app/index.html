@@ -3598,17 +3598,20 @@ window.noctoTrack = function (name, every) {
 </sc-if>
 
 <sc-if value="{{ learnCardOn }}" hint-placeholder-val="{{ false }}">
-  <div role="dialog" aria-modal="true" aria-label="Noctography 3.2.0" style="position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 22px; overflow-y: auto; background: rgba(4, 4, 6, .88); backdrop-filter: blur(10px);">
+  <div role="dialog" aria-modal="true" aria-label="{{ learnCardAria }}" style="position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 22px; overflow-y: auto; background: rgba(4, 4, 6, .88); backdrop-filter: blur(10px);">
     <div style="width: 100%; max-width: 440px; overflow: hidden; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--accent-rgb),.45); border-radius: 16px;">
       <div style="position: relative; aspect-ratio: 2 / 1; background: #131A33;">
-        <img src="../assets/release/learn-3.2.jpg" alt="Scout's view of Stac Pollaidh under the stars, with the constellations drawn in" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;">
+        <img src="{{ learnCardImg }}" alt="{{ learnCardAlt }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;">
         <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--card-rgb),0) 45%, rgb(var(--card-rgb)) 100%);"></div>
-        <span style="position: absolute; top: 14px; left: 14px; padding: 6px 11px; border-radius: 999px; background: rgba(6,6,7,.72); border: 1px solid rgba(var(--accent-rgb),.5); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent);">New in 3.2.0</span>
+        <span style="position: absolute; top: 14px; left: 14px; padding: 6px 11px; border-radius: 999px; background: rgba(6,6,7,.72); border: 1px solid rgba(var(--accent-rgb),.5); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent);">{{ learnCardBadge }}</span>
       </div>
       <div style="display: grid; gap: 14px; padding: 6px 22px 24px;">
         <span style="font-size: clamp(11px, 3vw, 12px); font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--accent);">Learn</span>
-        <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 400; font-size: clamp(28px, 8.5vw, 36px); line-height: 1.04; letter-spacing: -.02em; margin: 0; text-wrap: pretty;">Want to learn more about Noctography?</h2>
-        <p style="margin: 0; font-size: 16.5px; line-height: 1.5; color: var(--text2); text-wrap: pretty;">All our user guides are now in <b style="font-weight: 600; color: var(--text);">Learn</b>: short guides to each part of the app, with the real screens beside the words.</p>
+        <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 400; font-size: clamp(28px, 8.5vw, 36px); line-height: 1.04; letter-spacing: -.02em; margin: 0; text-wrap: pretty;">{{ learnCardTitle }}</h2>
+        <p style="margin: 0; font-size: 16.5px; line-height: 1.5; color: var(--text2); text-wrap: pretty;">{{ learnCardLeadA }}<b style="font-weight: 600; color: var(--text);">Learn</b>{{ learnCardLeadB }}</p>
+        <sc-if value="{{ learnCardMoreOn }}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; font-size: 16.5px; line-height: 1.5; color: var(--text2); text-wrap: pretty;">{{ learnCardMoreA }}<span style="color: var(--text);">{{ learnCardMoreB }}</span>{{ learnCardMoreC }}</p>
+        </sc-if>
         <sc-if value="{{ learnCardListOn }}" hint-placeholder-val="{{ false }}">
           <div style="display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid rgba(var(--line-rgb),.12);">
             <span style="font-size: 11px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--dim);">Also new</span>
@@ -4404,8 +4407,17 @@ class Component extends DCLogic {
 
      Adding a release: add an entry with the next version and today's date. The notice appears once
      per device, keyed to the version, and never for somebody opening the app for the first time. */
-  VERSION = '3.2.0';
+  VERSION = '3.2.1';
   BUILDS = [
+    {
+      /* the pop-up is the Learn card again, with the videos: Open Learn goes to the Learn tab */
+      v: '3.2.1', date: '2026-12-11', silent: false, card: 'videos',
+      title: 'Noctography 3.2.1',
+      intro: '',
+      bullets: [
+        'Learn: a how-to video for each part of the app, at the top of Learn and on each guide, and on YouTube at @NoctographyApp',
+      ],
+    },
     {
       /* the pop-up is the Learn card: a picture, the invitation, then the rest as "Also new" */
       v: '3.2.0', date: '2026-11-27', silent: false, card: 'learn',
@@ -4960,15 +4972,25 @@ class Component extends DCLogic {
     const shown = over || quiet;
     if (shown && this._noticeTracked !== shown.id) { this._noticeTracked = shown.id;  }
     const card = !!(over && over.card === 'shotfinder');
-    const learnCard = !!(over && over.card === 'learn');
+    const learnCard = !!(over && (over.card === 'learn' || over.card === 'videos'));
     const vals = { takeoverOn: !!over && !card && !learnCard, noticeOn: !!quiet, relOn: card, learnCardOn: learnCard };
-    /* 3.2.0's card: Open Learn goes to the Learn tab. Either button marks it as seen, so it shows once. */
+    /* 3.2.0's card, and 3.2.1's, which is the same card with the videos in it: Open Learn goes to the
+       Learn tab. Either button marks it as seen, so it shows once. */
     if (learnCard) {
+      const vid = over.card === 'videos';
       const rest = (over.bullets || []).filter(t => !/^Learn/.test(t)).map(text => ({ text }));
       Object.assign(vals, {
+        learnCardAria: over.title, learnCardBadge: 'New in ' + String(over.id || '').replace(/^build-/, ''),
+        learnCardImg: vid ? '../assets/release/videos-3.2.1.jpg' : '../assets/release/learn-3.2.jpg',
+        learnCardAlt: vid ? "Scout's view of the Milky Way over Tre Cime di Lavaredo, with a play button" : "Scout's view of Stac Pollaidh under the stars, with the constellations drawn in",
+        learnCardTitle: vid ? 'Prefer to watch?' : 'Want to learn more about Noctography?',
+        learnCardLeadA: vid ? 'The guides in ' : 'All our user guides are now in ',
+        learnCardLeadB: vid ? ' now have videos: fifteen short walkthroughs of each part of the app, step by step.' : ': short guides to each part of the app, with the real screens beside the words.',
+        learnCardMoreOn: vid,
+        learnCardMoreA: "You'll find them at the top of the Learn tab and on each guide, or on YouTube at ", learnCardMoreB: '@NoctographyApp', learnCardMoreC: '.',
         learnCardList: rest, learnCardListOn: rest.length > 0,
         learnCardClose: () => this.closeNotice(over),
-        learnCardGo: () => { this.closeNotice(over); this.track && this.track('notice/learn'); this.goTab('learn'); },
+        learnCardGo: () => { this.closeNotice(over); this.track && this.track(vid ? 'notice/videos' : 'notice/learn'); this.goTab('learn'); },
       });
     }
     /* 3.1.0's card: on a phone two full-screen pages, the card and then the rest; on a computer both side by
