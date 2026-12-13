@@ -194,7 +194,7 @@ window.noctoTrack = function (name, every) {
   } catch (e) {}
 </script>
 <script src="../noctography-units.js?v=1"></script>
-<script src="../noctography-engine.js?v=3.0.5"></script>
+<script src="../noctography-engine.js?v=3.3.0"></script>
 <script src="../noctography-sat.js?v=2.0.1"></script>
 <script src="../noctography-plan.js?v=2.0.2"></script>
 <script src="../noctography-ar.js?v=3.0.13"></script>
@@ -203,7 +203,7 @@ window.noctoTrack = function (name, every) {
 <script src="../noctography-png.js?v=3.0.2"></script>
 <script src="../noctography-terrain.js?v=3.0.2"></script>
 <script src="../noctography-moon.js?v=3"></script>
-<script src="../noctography-scout.js?v=3.0.15m"></script>
+<script src="../noctography-scout.js?v=3.3.0"></script>
 <script src="../noctography-comp.js?v=2.0.1"></script>
 <script src="../noctography-sightings.js?v=2.0.2"></script>
 <script src="../noctography-backup.js?v=2.0.3"></script>
@@ -281,6 +281,7 @@ window.noctoTrack = function (name, every) {
   ::-webkit-scrollbar-track { background: rgba(var(--well-rgb),.5); }
   ::-webkit-scrollbar-thumb { background: rgba(var(--line-rgb),.18); border-radius: 4px; }
   @keyframes noctoPulse { 0%,100% { opacity: .35 } 50% { opacity: .85 } }
+  @media (prefers-reduced-motion: reduce) { [data-xmas-move] { animation: none !important; } }
   /* A grid item's default minimum is its content, so one long label or a wide control could push a
      whole page past the phone's edge. Inside the tabs, grid items may shrink to the screen instead. */
   section[data-screen-label] [style*="display: grid"] > *, section[data-screen-label][style*="display: grid"] > * { min-width: 0; }
@@ -3632,6 +3633,152 @@ window.noctoTrack = function (name, every) {
   </div>
 </sc-if>
 
+<sc-if value="{{ xmasOn }}" hint-placeholder-val="{{ false }}">
+  <div role="dialog" aria-modal="true" aria-label="A Christmas message from Noctography" style="position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 22px; overflow-y: auto; background: rgba(4, 4, 6, .88); backdrop-filter: blur(10px);">
+    <div style="width: 100%; max-width: 440px; overflow: hidden; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--accent-rgb),.45); border-radius: 16px;">
+      <div style="position: relative; aspect-ratio: 2 / 1; background: #070B1E;">
+        <svg viewBox="0 0 440 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block;">
+          <defs><linearGradient id="xmasSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070B1E"/><stop offset="1" stop-color="#1A2246"/></linearGradient></defs>
+          <rect width="440" height="220" fill="url(#xmasSky)"/>
+          <circle cx="58" cy="44" r="1.9" fill="#F6F1E6"/>
+<circle cx="311" cy="127" r="0.6" fill="#F0ECE4" opacity="0.48" data-xmas-move="1" style="animation: noctoPulse 2.9s ease-in-out 0.5s infinite;"/>
+<circle cx="298" cy="108" r="0.6" fill="#F0ECE4" opacity="0.83"/>
+<circle cx="127" cy="139" r="0.5" fill="#F0ECE4" opacity="0.61"/>
+<circle cx="377" cy="148" r="0.5" fill="#F0ECE4" opacity="0.37"/>
+<circle cx="78" cy="77" r="1.3" fill="#F0ECE4" opacity="0.62"/>
+<circle cx="136" cy="143" r="0.5" fill="#F0ECE4" opacity="0.76"/>
+<circle cx="115" cy="94" r="1.1" fill="#F0ECE4" opacity="0.55" data-xmas-move="1" style="animation: noctoPulse 3.1s ease-in-out 1.6s infinite;"/>
+<circle cx="163" cy="135" r="0.6" fill="#F0ECE4" opacity="0.54"/>
+<circle cx="389" cy="16" r="0.5" fill="#F0ECE4" opacity="0.5"/>
+<circle cx="261" cy="28" r="1.3" fill="#F0ECE4" opacity="0.95"/>
+<circle cx="374" cy="44" r="1.1" fill="#F0ECE4" opacity="0.51"/>
+<circle cx="91" cy="89" r="1.3" fill="#F0ECE4" opacity="0.44"/>
+<circle cx="67" cy="75" r="1.1" fill="#F0ECE4" opacity="0.71" data-xmas-move="1" style="animation: noctoPulse 4.0s ease-in-out 1.4s infinite;"/>
+<circle cx="117" cy="79" r="0.6" fill="#F0ECE4" opacity="0.67"/>
+<circle cx="110" cy="97" r="0.7" fill="#F0ECE4" opacity="0.54"/>
+<circle cx="238" cy="39" r="0.6" fill="#F0ECE4" opacity="0.83"/>
+<circle cx="179" cy="74" r="1.3" fill="#F0ECE4" opacity="0.55"/>
+<circle cx="337" cy="113" r="1.3" fill="#F0ECE4" opacity="0.61"/>
+<circle cx="380" cy="42" r="0.7" fill="#F0ECE4" opacity="0.37" data-xmas-move="1" style="animation: noctoPulse 4.2s ease-in-out 2.1s infinite;"/>
+<circle cx="194" cy="119" r="0.5" fill="#F0ECE4" opacity="0.37"/>
+<circle cx="429" cy="108" r="1.3" fill="#F0ECE4" opacity="0.58"/>
+<circle cx="219" cy="82" r="1.3" fill="#F0ECE4" opacity="0.59"/>
+<circle cx="101" cy="50" r="0.7" fill="#F0ECE4" opacity="0.44"/>
+<circle cx="325" cy="15" r="0.9" fill="#F0ECE4" opacity="0.73"/>
+<circle cx="13" cy="44" r="0.9" fill="#F0ECE4" opacity="0.36" data-xmas-move="1" style="animation: noctoPulse 3.8s ease-in-out 1.2s infinite;"/>
+<circle cx="174" cy="48" r="0.8" fill="#F0ECE4" opacity="0.58"/>
+<circle cx="331" cy="52" r="1.1" fill="#F0ECE4" opacity="0.36"/>
+<circle cx="395" cy="75" r="1.3" fill="#F0ECE4" opacity="0.39"/>
+<circle cx="342" cy="128" r="0.9" fill="#F0ECE4" opacity="0.74"/>
+<circle cx="258" cy="142" r="0.6" fill="#F0ECE4" opacity="0.46"/>
+<circle cx="27" cy="125" r="0.5" fill="#F0ECE4" opacity="0.49" data-xmas-move="1" style="animation: noctoPulse 2.6s ease-in-out 2.9s infinite;"/>
+<circle cx="215" cy="32" r="0.7" fill="#F0ECE4" opacity="0.83"/>
+<circle cx="50" cy="32" r="0.6" fill="#F0ECE4" opacity="0.82"/>
+<circle cx="333" cy="92" r="0.9" fill="#F0ECE4" opacity="0.65"/>
+<circle cx="307" cy="43" r="1.1" fill="#F0ECE4" opacity="0.9"/>
+<circle cx="203" cy="60" r="1.1" fill="#F0ECE4" opacity="0.86"/>
+<circle cx="362" cy="55" r="0.6" fill="#F0ECE4" opacity="0.67" data-xmas-move="1" style="animation: noctoPulse 2.9s ease-in-out 1.3s infinite;"/>
+<circle cx="152" cy="144" r="1.3" fill="#F0ECE4" opacity="0.49"/>
+<circle cx="271" cy="42" r="0.7" fill="#F0ECE4" opacity="0.94"/>
+<circle cx="279" cy="93" r="0.6" fill="#F0ECE4" opacity="0.9"/>
+<circle cx="204" cy="33" r="0.8" fill="#F0ECE4" opacity="0.94"/>
+<circle cx="247" cy="74" r="0.7" fill="#F0ECE4" opacity="0.95"/>
+<circle cx="201" cy="132" r="1.3" fill="#F0ECE4" opacity="0.38" data-xmas-move="1" style="animation: noctoPulse 2.9s ease-in-out 2.5s infinite;"/>
+<circle cx="320" cy="39" r="0.6" fill="#F0ECE4" opacity="0.52"/>
+<circle cx="210" cy="96" r="0.9" fill="#F0ECE4" opacity="0.49"/>
+<circle cx="147" cy="40" r="0.8" fill="#F0ECE4" opacity="0.68"/>
+          <path d="M 30 190 Q 220 -30 397 146" fill="none" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="1.5 5" stroke-linecap="round" opacity=".55"/>
+          <g style="display: {{ xmasMoveShow }};">
+            <g><g fill="var(--accent)" stroke="var(--accent)" stroke-linecap="round">
+<ellipse cx="10" cy="-2" rx="4.2" ry="1.9"/><path d="M 12.6 -3 L 15.6 -6.2" stroke-width="1.5"/><circle cx="16.4" cy="-6.4" r="1.4"/>
+<path d="M 7 -1 L 3.5 1.8 M 8.2 -1 L 6 3 M 12 -1 L 15 1.2 M 13 -1 L 16.4 2.4 M 16 -7.6 L 14.8 -10.4 M 15.4 -9 L 13.8 -9.6 M 17 -7.6 L 18.6 -10.2" stroke-width=".9" fill="none"/><ellipse cx="22" cy="-2" rx="4.2" ry="1.9"/><path d="M 24.6 -3 L 27.6 -6.2" stroke-width="1.5"/><circle cx="28.4" cy="-6.4" r="1.4"/>
+<path d="M 19 -1 L 15.5 1.8 M 20.2 -1 L 18 3 M 24 -1 L 27 1.2 M 25 -1 L 28.4 2.4 M 28 -7.6 L 26.8 -10.4 M 27.4 -9 L 25.8 -9.6 M 29 -7.6 L 30.6 -10.2" stroke-width=".9" fill="none"/><ellipse cx="34" cy="-2" rx="4.2" ry="1.9"/><path d="M 36.6 -3 L 39.6 -6.2" stroke-width="1.5"/><circle cx="40.4" cy="-6.4" r="1.4"/>
+<path d="M 31 -1 L 27.5 1.8 M 32.2 -1 L 30 3 M 36 -1 L 39 1.2 M 37 -1 L 40.4 2.4 M 40 -7.6 L 38.8 -10.4 M 39.4 -9 L 37.8 -9.6 M 41 -7.6 L 42.6 -10.2" stroke-width=".9" fill="none"/><circle cx="42" cy="-6.6" r="3.2" fill="#FF5A4E" opacity=".35" stroke="none" data-xmas-move="1" style="animation: noctoPulse 1.6s ease-in-out infinite;"/><circle cx="42" cy="-6.6" r="1.2" fill="#FF6A5E" stroke="none"/>
+<path d="M -5 -2 L 6 -2.6 M 6 -2.6 L 32 -2.6" stroke-width=".5" fill="none" opacity=".8"/>
+<path d="M -29 6 L -5 6 Q 0 6 0 1.5" stroke-width="1.3" fill="none"/>
+<path d="M -24 4 L -24 6 M -10 4 L -10 6" stroke-width="1" fill="none"/>
+<path d="M -27 3.6 L -8 3.6 Q -4.6 3.6 -4.8 -.4 L -6 -3 L -13 -3 L -15 -6.6 Q -24 -7 -27 -2 Z" stroke="none"/>
+<circle cx="-22.5" cy="-8.6" r="4" stroke="none"/>
+<circle cx="-15.6" cy="-9.8" r="2.4" stroke="none"/>
+<path d="M -17.6 -11.4 L -14.4 -16 L -13.2 -11.6 Z" stroke="none"/>
+<circle cx="-14.3" cy="-16.2" r=".9" fill="#F6F1E6" stroke="none"/>
+</g>
+              <animateMotion dur="10s" repeatCount="indefinite" rotate="auto" path="M 30 190 Q 220 -30 397 146" keyPoints="0;1;1" keyTimes="0;.82;1" calcMode="linear"/>
+              <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;.06;.76;.82;1" dur="10s" repeatCount="indefinite"/>
+            </g>
+          </g>
+          <g style="display: {{ xmasStillShow }};"><g transform="translate(198.4 72.2) rotate(-12.8)"><g fill="var(--accent)" stroke="var(--accent)" stroke-linecap="round">
+<ellipse cx="10" cy="-2" rx="4.2" ry="1.9"/><path d="M 12.6 -3 L 15.6 -6.2" stroke-width="1.5"/><circle cx="16.4" cy="-6.4" r="1.4"/>
+<path d="M 7 -1 L 3.5 1.8 M 8.2 -1 L 6 3 M 12 -1 L 15 1.2 M 13 -1 L 16.4 2.4 M 16 -7.6 L 14.8 -10.4 M 15.4 -9 L 13.8 -9.6 M 17 -7.6 L 18.6 -10.2" stroke-width=".9" fill="none"/><ellipse cx="22" cy="-2" rx="4.2" ry="1.9"/><path d="M 24.6 -3 L 27.6 -6.2" stroke-width="1.5"/><circle cx="28.4" cy="-6.4" r="1.4"/>
+<path d="M 19 -1 L 15.5 1.8 M 20.2 -1 L 18 3 M 24 -1 L 27 1.2 M 25 -1 L 28.4 2.4 M 28 -7.6 L 26.8 -10.4 M 27.4 -9 L 25.8 -9.6 M 29 -7.6 L 30.6 -10.2" stroke-width=".9" fill="none"/><ellipse cx="34" cy="-2" rx="4.2" ry="1.9"/><path d="M 36.6 -3 L 39.6 -6.2" stroke-width="1.5"/><circle cx="40.4" cy="-6.4" r="1.4"/>
+<path d="M 31 -1 L 27.5 1.8 M 32.2 -1 L 30 3 M 36 -1 L 39 1.2 M 37 -1 L 40.4 2.4 M 40 -7.6 L 38.8 -10.4 M 39.4 -9 L 37.8 -9.6 M 41 -7.6 L 42.6 -10.2" stroke-width=".9" fill="none"/><circle cx="42" cy="-6.6" r="3.2" fill="#FF5A4E" opacity=".35" stroke="none" data-xmas-move="1" style="animation: noctoPulse 1.6s ease-in-out infinite;"/><circle cx="42" cy="-6.6" r="1.2" fill="#FF6A5E" stroke="none"/>
+<path d="M -5 -2 L 6 -2.6 M 6 -2.6 L 32 -2.6" stroke-width=".5" fill="none" opacity=".8"/>
+<path d="M -29 6 L -5 6 Q 0 6 0 1.5" stroke-width="1.3" fill="none"/>
+<path d="M -24 4 L -24 6 M -10 4 L -10 6" stroke-width="1" fill="none"/>
+<path d="M -27 3.6 L -8 3.6 Q -4.6 3.6 -4.8 -.4 L -6 -3 L -13 -3 L -15 -6.6 Q -24 -7 -27 -2 Z" stroke="none"/>
+<circle cx="-22.5" cy="-8.6" r="4" stroke="none"/>
+<circle cx="-15.6" cy="-9.8" r="2.4" stroke="none"/>
+<path d="M -17.6 -11.4 L -14.4 -16 L -13.2 -11.6 Z" stroke="none"/>
+<circle cx="-14.3" cy="-16.2" r=".9" fill="#F6F1E6" stroke="none"/>
+</g></g></g>
+          <g style="display: {{ xmasCloudShow }};" fill="#2B3148">
+            <ellipse cx="70" cy="70" rx="80" ry="26" opacity=".96"/><ellipse cx="150" cy="52" rx="70" ry="30" opacity=".97"/><ellipse cx="250" cy="66" rx="95" ry="32" opacity=".97"/>
+            <ellipse cx="360" cy="56" rx="90" ry="28" opacity=".96"/><ellipse cx="200" cy="104" rx="140" ry="26" opacity=".93"/><ellipse cx="400" cy="108" rx="70" ry="22" opacity=".9"/>
+            <ellipse cx="40" cy="120" rx="70" ry="20" opacity=".88"/>
+          </g>
+          <path d="M 0 220 L 0 188 Q 60 176 120 186 T 240 182 T 334 188 L 334 220 Z" fill="#06070D"/>
+          <path d="M 0 188 Q 60 176 120 186 T 240 182 T 334 188" fill="none" stroke="#F0ECE4" stroke-width="1.6" opacity=".22"/>
+          <path d="M 330 220 L 330 184 L 380 156 L 430 184 L 430 220 Z" fill="#06070D"/>
+          <path d="M 330 184 L 380 156 L 430 184" fill="none" stroke="#F0ECE4" stroke-width="1.8" opacity=".25"/>
+          <rect x="392" y="148" width="11" height="22" fill="#06070D"/>
+          <rect x="355" y="192" width="14" height="14" fill="#E8C98A" opacity=".75"/>
+          <rect x="391" y="192" width="14" height="14" fill="#E8C98A" opacity=".55"/>
+          <text x="24" y="207" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" letter-spacing="1.4" fill="#ADA79B">NORTH POLE</text>
+        </svg>
+        <div style="position: absolute; inset: auto 0 0 0; height: 30%; background: linear-gradient(180deg, rgba(var(--card-rgb),0) 0%, rgb(var(--card-rgb)) 100%);"></div>
+        <span style="position: absolute; top: 14px; left: 14px; padding: 6px 11px; border-radius: 999px; background: rgba(6,6,7,.72); border: 1px solid rgba(var(--accent-rgb),.5); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent);">{{ xmasBadge }}</span>
+      </div>
+      <div style="display: grid; gap: 14px; padding: 6px 22px 24px;">
+        <span style="font-size: clamp(11px, 3vw, 12px); font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--accent);">{{ xmasLabel }}</span>
+        <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 400; font-size: clamp(28px, 8.5vw, 36px); line-height: 1.04; letter-spacing: -.02em; margin: 0; text-wrap: pretty;">{{ xmasTitle }}</h2>
+        <sc-if value="{{ xmasAskOn }}" hint-placeholder-val="{{ true }}">
+          <div style="display: grid; gap: 14px;">
+            <div style="display: grid; gap: 0; border-top: 1px solid rgba(var(--line-rgb),.12);">
+              <sc-for list="{{ xmasRows }}" as="r" hint-placeholder-count="6">
+                <div style="display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid rgba(var(--line-rgb),.12);">
+                  <span style="font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--dim);">{{ r.k }}</span>
+                  <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13.5px; line-height: 1.4; color: var(--text);">{{ r.v }}</span>
+                </div>
+              </sc-for>
+            </div>
+            <p style="margin: 0; font-size: 16.5px; line-height: 1.5; color: var(--text2); text-wrap: pretty;">{{ xmasBody }}</p>
+            <p style="margin: 0; font-size: 16.5px; line-height: 1.5; color: var(--text); text-wrap: pretty;">{{ xmasAsk }}</p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 9px; padding-top: 2px;">
+              <button type="button" onClick="{{ xmasNaughty }}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 16px; border-radius: 999px; font-family: 'Barlow', sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border: 1px solid rgba(var(--line-rgb),.2); background: none; color: var(--text); font-weight: 600;">Naughty</button>
+              <button type="button" onClick="{{ xmasNice }}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 16px; border-radius: 999px; font-family: 'Barlow', sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #0A0A0B; font-weight: 700;">Nice</button>
+            </div>
+            <button type="button" onClick="{{ xmasClose }}" style="justify-self: center; min-height: 44px; padding: 0 14px; background: none; border: 0; font-family: 'Barlow', sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); cursor: pointer;">Not now</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ xmasResultOn }}" hint-placeholder-val="{{ false }}">
+          <div style="display: grid; gap: 14px;">
+            <p style="margin: 0; font-size: 16.5px; line-height: 1.5; color: var(--text2); text-wrap: pretty;">{{ xmasBody }}</p>
+            <p style="margin: 0; padding: 11px 13px; background: rgba(var(--line-rgb),.05); border-left: 2px solid var(--accent); border-radius: 4px; font-size: 14.5px; line-height: 1.45; color: var(--text2); text-wrap: pretty;">{{ xmasFoot }}</p>
+            <button type="button" onClick="{{ xmasNext }}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 16px; border-radius: 999px; font-family: 'Barlow', sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #0A0A0B; font-weight: 700;">Next</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ xmasThanksOn }}" hint-placeholder-val="{{ false }}">
+          <div style="display: grid; gap: 14px;">
+            <p style="margin: 0; font-size: 16.5px; line-height: 1.5; color: var(--text2); text-wrap: pretty;">{{ xmasBody }}</p>
+            <p style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 22px; line-height: 1.3; color: var(--accent);">Paul and the Noctography elves</p>
+            <button type="button" onClick="{{ xmasClose }}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 16px; border-radius: 999px; font-family: 'Barlow', sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #0A0A0B; font-weight: 700;">Happy Christmas</button>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
 <sc-if value="{{ relOn }}" hint-placeholder-val="{{ false }}">
   <div role="dialog" aria-modal="true" aria-label="Noctography 3.1.0" style="position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 20px; padding: 0; overflow: auto; background: {{ relBg }}; backdrop-filter: {{ relBlur }};">
     <sc-if value="{{ relP1On }}" hint-placeholder-val="{{ true }}">
@@ -4318,7 +4465,7 @@ class Component extends DCLogic {
     filmSecs: 10, showTl: false,
     framePitch: 34, frameScrub: 40, frameMin: null, frameAz: null, frameThirds: true, frameLabels: true, frameElements: true,
     frameGround: true, frameGlow: true, frameMap: { stars: true, lines: true, bounds: false, names: false }, frameGroundLoad: null,
-    arMap: { stars: false, lines: false, bounds: false, names: false, grid: false }, arVirtual: false, arGlow: true, arHa: (() => { try { return localStorage.getItem('noctography.arHa') === 'on'; } catch (e) { return false; } })(), arTrue: false, frameTrue: false, arPano: false, arPanoMock: false, arIdeas: false, arIdeaSel: null, ideaTick: 0, arPanoProj: 'sph', arPanoBox: null, arPanoSaved: '', panoFrom: null,
+    arMap: { stars: false, lines: false, bounds: false, names: false, grid: false }, arVirtual: false, arGlow: true, arSkyOnly: (() => { try { return localStorage.getItem('noctography.arSkyOnly') === 'on'; } catch (e) { return false; } })(), arHa: (() => { try { return localStorage.getItem('noctography.arHa') === 'on'; } catch (e) { return false; } })(), arTrue: false, frameTrue: false, arPano: false, arPanoMock: false, arIdeas: false, arIdeaSel: null, ideaTick: 0, arPanoProj: 'sph', arPanoBox: null, arPanoSaved: '', panoFrom: null,
     frameExposure: 100, frameDate: null,
     calView: null, calOffset: 0, calSel: null, kitReturn: null,
     nearbyOpen: false, nearbyDrive: null, nearbyStatus: 'idle', nbView: null, noticeDone: {}, buildsOpen: false,
@@ -4407,8 +4554,21 @@ class Component extends DCLogic {
 
      Adding a release: add an entry with the next version and today's date. The notice appears once
      per device, keyed to the version, and never for somebody opening the app for the first time. */
-  VERSION = '3.2.1';
+  VERSION = '3.3.0';
   BUILDS = [
+    {
+      /* silent, so it does not open in front of the Christmas notice (20 to 24 December); it is in the history */
+      v: '3.3.0', date: '2026-12-13', silent: true,
+      title: 'Noctography 3.3.0',
+      intro: '',
+      bullets: [
+        'Place search takes coordinates in any common form, including degrees, minutes and seconds as Google Earth gives them',
+        'Names on Scout\u2019s satellite map: peaks with their heights, lakes, rivers and places, each with its own switch',
+        'Panorama projections in Scout: cylindrical, Mercator, stereographic, Panini and little planet, with the shape the stitched panorama will come out',
+        'Sky only, in Scout and Sky AR: no terrain, and the sky below the horizon shown faintly, so you can see what is about to rise',
+        'The figure for scale now shows in Scout\u2019s wide panorama view',
+      ],
+    },
     {
       /* the pop-up is the Learn card again, with the videos: Open Learn goes to the Learn tab */
       v: '3.2.1', date: '2026-12-11', silent: false, card: 'videos',
@@ -4736,7 +4896,13 @@ class Component extends DCLogic {
        cta: { label: 'See the dates', href: 'https://www.paulhaworthnightscapes.com' },
      },
   */
-  NOTICES = [];
+  NOTICES = [
+    /* Christmas 2026: the sleigh pass, naughty or nice, then thank you. Its own card (card: 'xmas', drawn
+       by xmasVals). from is local midnight on the 20th; until ends at 23:59:59 local on Christmas Eve, so
+       it has stopped before Christmas morning wherever the phone is. */
+    { id: 'xmas-2026', style: 'takeover', card: 'xmas', label: 'Pass alert', title: 'Sleigh pass, Christmas Eve',
+      from: '2026-12-20T00:00:00', until: '2026-12-24' },
+  ];
 
   /* The top build, as a notice. Derived rather than written twice. */
   buildNotice() {
@@ -4782,10 +4948,14 @@ class Component extends DCLogic {
   }
 
   activeNotice(style) {
-    if (this.newDevice()) return null;
-    const now = Date.now();
     const bn = this.buildNotice();
     const all = bn ? [bn].concat(this.NOTICES) : this.NOTICES;
+    /* ?notice=<id> shows that notice now, whatever the date and whether or not it has been seen,
+       so one can be looked at before it goes out. Closing it still hides it for the session. */
+    const want = (() => { try { const m = location.search.match(/[?&]notice=([^&]+)/); return m ? decodeURIComponent(m[1]) : null; } catch (e) { return null; } })();
+    if (want) { const f = all.find(n => n.id === want && n.style === style); if (f) return this.state.noticeDone && this.state.noticeDone[f.id] ? null : f; }
+    if (this.newDevice()) return null;
+    const now = Date.now();
     return all.find(n => {
       if (n.style !== style || this.noticeSeen(n.id)) return false;
       if (n.from && now < Date.parse(n.from)) return false;
@@ -4965,6 +5135,48 @@ class Component extends DCLogic {
     };
   }
 
+  /* Christmas 2026. Three steps on one card: the sleigh pass with the question, the 2027 "forecast"
+     the answer earns, then thank you. Answering marks it as seen on this device straight away, so
+     a reload does not ask twice; the card itself stays until it is closed. */
+  xmasVals(n) {
+    const step = this.state.xmasStep || 'ask', still = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+    const answer = which => () => {
+      try { localStorage.setItem('noctography.seen.' + n.id, String(Date.now())); } catch (e) {}
+      this.track('notice/xmas-' + which);
+      this.setState({ xmasStep: which });
+    };
+    const T = {
+      ask: { badge: 'Pass alert', label: 'Important celestial event', title: 'Sleigh pass, Christmas Eve',
+        body: 'Comet\u2019s confirmed in the line-up, the only reindeer I\u2019d happily point a camera at. Donner and Blitzen are German for thunder and lightning, so let\u2019s hope they\u2019re running late.' },
+      naughty: { badge: '2027 outlook', label: 'Santa\u2019s forecast for you', title: 'Clouds galore in 2027*',
+        body: 'Eight oktas every new moon, crystal clear every full moon, and dew on the lens the moment the core rises. Santa\u2019s left you a lump of coal: the darkest object you\u2019ll photograph all year.' },
+      nice: { badge: '2027 outlook', label: 'Santa\u2019s forecast for you', title: 'Clear skies throughout 2027*',
+        body: 'Steady seeing, no dew, a new moon every weekend, and the Milky Way core exactly where your foreground is. Ho ho H-alpha.' },
+      thanks: { badge: 'Merry Christmas', label: 'From all of us at the North Pole', title: 'Thank you',
+        body: 'Thank you for your support for Noctography in its first year. Wishing you a very happy Christmas and a prosperous, clear and adventurous 2027.' },
+    }[step] || {};
+    return {
+      xmasBadge: T.badge, xmasLabel: T.label, xmasTitle: T.title, xmasBody: T.body,
+      xmasAskOn: step === 'ask', xmasResultOn: step === 'naughty' || step === 'nice', xmasThanksOn: step === 'thanks',
+      xmasMoveShow: step !== 'naughty' && !still ? 'inline' : 'none',
+      xmasStillShow: step !== 'naughty' && still ? 'inline' : 'none',
+      xmasCloudShow: step === 'naughty' ? 'inline' : 'none',
+      xmasRows: [
+        { k: 'Object', v: '1 sleigh, 9 reindeer' },
+        { k: 'Rises', v: 'North Pole' },
+        { k: 'Sets', v: 'Your chimney' },
+        { k: 'Max altitude', v: 'Roof height' },
+        { k: 'Brightest', v: 'Rudolph\u2019s nose, rivalling Venus' },
+        { k: 'Visible', v: 'Everywhere at once, after dark on 24 December' },
+      ],
+      xmasAsk: 'Before I reveal Santa\u2019s forecast for your 2027, have you been\u2026',
+      xmasFoot: '*Asterisk: from the Greek for \u201clittle star\u201d. This forecast comes straight from the elves and hasn\u2019t been near a weather model. May not be true. Check Noctography for the actual forecast.',
+      xmasNaughty: answer('naughty'), xmasNice: answer('nice'),
+      xmasNext: () => this.setState({ xmasStep: 'thanks' }),
+      xmasClose: () => { if (step === 'thanks') this.track('notice/xmas-done'); this.closeNotice(n); },
+    };
+  }
+
   noticeVals() {
     // night vision waits: the announcement is still there tomorrow, the sky is not
     const over = this.state.nv ? null : this.activeNotice('takeover');
@@ -4973,7 +5185,9 @@ class Component extends DCLogic {
     if (shown && this._noticeTracked !== shown.id) { this._noticeTracked = shown.id;  }
     const card = !!(over && over.card === 'shotfinder');
     const learnCard = !!(over && (over.card === 'learn' || over.card === 'videos'));
-    const vals = { takeoverOn: !!over && !card && !learnCard, noticeOn: !!quiet, relOn: card, learnCardOn: learnCard };
+    const xmas = !!(over && over.card === 'xmas');
+    const vals = { takeoverOn: !!over && !card && !learnCard && !xmas, noticeOn: !!quiet, relOn: card, learnCardOn: learnCard, xmasOn: xmas };
+    if (xmas) Object.assign(vals, this.xmasVals(over));
     /* 3.2.0's card, and 3.2.1's, which is the same card with the videos in it: Open Learn goes to the
        Learn tab. Either button marks it as seen, so it shows once. */
     if (learnCard) {
@@ -8429,7 +8643,7 @@ class Component extends DCLogic {
         let l = (0.5 - i / nx) * 360; l = ((l % 360) + 360) % 360;
         const g = P.galToEq(l, b);
         const c = eng.eq2horiz(g.ra, g.dec, lat, lst);
-        const p = c.alt < -8 ? null : pr(c.alt, c.az);
+        const p = c.alt < (v.below ? -91 : -8) ? null : pr(c.alt, c.az);
         grid[j * (nx + 1) + i] = p ? [p.x / 2, p.y / 2] : null;
       }
     }
@@ -9084,13 +9298,13 @@ class Component extends DCLogic {
     }
     const kk = this.kit(), ovKey = [kk.focal, kk.orient, kk.sensor, kk.panoOv, kk.panoHead, JSON.stringify(this.state.arPanoBox)].join('|');
     if (ovKey !== this._panoOvKey) { this._panoOvKey = ovKey; this.arPanoDraw(); }
-    if (!sc || !sc.ok) return;
     const st = this.state, when = this.arTime();
+    if (!st.arSkyOnly && (!sc || !sc.ok)) return;
     /* A live clock only asks for a new strip every ten minutes: redrawing it every minute meant a
        phone that took longer than a minute to draw it never finished, and showed black. */
     const live = st.arScrub == null && !st.arDate;
     const key = [Math.round(when.getTime() / (live ? 600000 : 60000)), E.state.lat, E.state.lon, !!st.arTrue, !!st.nv, Math.round(this.arExpVal()),
-      sc.rings.filter(Boolean).length, JSON.stringify(st.arMap || {}), st.arGlow !== false, st.comets ? st.comets.updated : ''].join('|');
+      st.arSkyOnly ? 'sky' : sc.rings.filter(Boolean).length, JSON.stringify(st.arMap || {}), st.arGlow !== false, st.comets ? st.comets.updated : ''].join('|');
     if (key === this._panoKey) return;
     this._panoKey = key;
     this.arPanoDraw();
@@ -9099,7 +9313,7 @@ class Component extends DCLogic {
   }
   arPanoRender() {
     const S = this.S(), E = this.E(), sc = this._scout, st = this.state;
-    if (!S || !sc || !sc.ok || !st.arPano || !st.arOpen || E.state.lat == null) return;
+    if (!S || (!st.arSkyOnly && (!sc || !sc.ok)) || !st.arPano || !st.arOpen || E.state.lat == null) return;
     S.loadBand(this.bandSrc(), () => { this._panoKey = null; });
     if (!this._panoCv) this._panoCv = document.createElement('canvas');
     const tok = this._panoTok = {};
@@ -9109,7 +9323,7 @@ class Component extends DCLogic {
     const glowOn = st.arGlow !== false;
     Object.assign(o, {
       lat: E.state.lat, lon: E.state.lon, when: this.arTime(), gain: 0.25 + (this.arExpVal() / 100) * 1.5,
-      trueCol: !!st.arTrue, nv: !!st.nv, map,
+      trueCol: !!st.arTrue, nv: !!st.nv, map, skyOnly: !!st.arSkyOnly,
       ppd: window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 4 : 5,
       startAz: (() => { const b = this.arPanoBoxNow(); return b.az + b.w / 2; })(),
       cancelled: () => this._panoTok !== tok || !this.state.arPano || !this.state.arOpen,
@@ -9179,6 +9393,8 @@ class Component extends DCLogic {
       }
     }
     const room = this.arPanoRoom(H), bottom = Math.min(room.top + room.h, Y(BOT));
+    /* Sky only: the strip has no ground, so the horizon is drawn as a line across it */
+    if (st.arSkyOnly && this._panoReady) { const yh = Y(0); if (yh > 0 && yh < H) { ctx.fillStyle = inkA(.5); ctx.fillRect(0, yh - 0.75, W, 1.5); } }
     /* Mock-up: the frames, handles, marks and arch line all go, and everything outside the box
        drops almost to black, so what is left is the picture the stitch will make. */
     const mock = !!st.arPanoMock;
@@ -10812,7 +11028,11 @@ class Component extends DCLogic {
     const el = this._arCanvas, AR = this.arSrc(), P = this.P(), E = this.E(), st = this.state;
     if (!el || !AR || !P || !E || !st.arOpen) return;
     const virt = !!st.arVirtual;
-    if (virt) this.scoutEnsure(true);
+    /* Sky only: no terrain, no skyline, no ground in Terrain; the sky carries on below a flat horizon
+       under a see-through wash, so what is about to rise can be read. For a plain planetarium, or
+       for when the terrain is wrong. minA is the lowest altitude anything is drawn at. */
+    const skyOnly = !!st.arSkyOnly, minA = skyOnly ? -91 : 0;
+    if (virt && !skyOnly) this.scoutEnsure(true);
     // the readouts this file owns outright, repainted here rather than through a render
     this.arPaintClock();
     this.arSay('[data-ar-dim-read]', this.arDimFilters(this.arDimVal() / 100).read);
@@ -10878,7 +11098,7 @@ class Component extends DCLogic {
     const pr = AR.projector(W, H);
     /* In Terrain the skyline is the drawn ground's own, so the horizon line and the compass marks
        sit on the ridge you can see rather than a few degrees above it. */
-    const hzA = this.arHzFn(virt);
+    const hzA = skyOnly ? (() => 0) : this.arHzFn(virt);
     const scale = dpr;
     const inView = p => p && p.x > -80 * scale && p.x < W + 80 * scale && p.y > -80 * scale && p.y < H + 80 * scale;
     const sel = st.arSubject === 'all' ? null : st.arSubject;
@@ -10901,14 +11121,14 @@ class Component extends DCLogic {
       path.closePath();
       return path;
     };
-    const skyClip = haveHorizon ? band(horiz, -H) : null;
+    const skyClip = haveHorizon && !skyOnly ? band(horiz, -H) : null;
     const groundPath = haveHorizon ? band(horiz, H * 2) : null;
 
     ctx.save();
     /* In Terrain the drawn ground hides whatever is behind it, and the 150 km skyline and the
        mesh never agree to the pixel, so clipping the sky to the skyline left transparent slivers
        where the Milky Way showed through the ground. The real ground does the clipping there. */
-    const terrainClips = virt && this.scoutReady();
+    const terrainClips = virt && !skyOnly && this.scoutReady();
     if (skyClip && !terrainClips) ctx.clip(skyClip);
 
     /* The sky's own colour: when the clock is away from now, or there is no camera, the real sky
@@ -10962,7 +11182,7 @@ class Component extends DCLogic {
     const coarse = moving || !!this._arDragging;
     const arBandCv = (ictx && bandGain > 0.01)
       ? this.bandLayer(this._arBand, pr, E.state.lat, lst, W, H, coarse ? 30 : 62, coarse ? 15 : 31,
-          { az: bview.az, alt: bview.alt, fov: pr.hfovDeg, sig: coarse ? 'coarse' : 'fine',
+          { az: bview.az, alt: bview.alt, fov: pr.hfovDeg, sig: (coarse ? 'coarse' : 'fine') + (skyOnly ? '-below' : ''), below: skyOnly,
             minMs: coarse ? 70 : 220 }) : null;
     if (arBandCv) {
       ictx.save();
@@ -10976,7 +11196,7 @@ class Component extends DCLogic {
       ctx.lineWidth = 60 * scale; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       let run = false;
       sky.gal.forEach(g => {
-        const p = g.alt < 0 ? null : pr(g.alt, g.az);
+        const p = g.alt < minA ? null : pr(g.alt, g.az);
         if (!p) { run = false; return; }
         if (!run) { ctx.beginPath(); ctx.moveTo(p.x, p.y); run = true; }
         else ctx.lineTo(p.x, p.y);
@@ -11006,7 +11226,7 @@ class Component extends DCLogic {
         ctx.lineWidth = Math.max(0.6, (3.4 - tr.mag) * 0.9) * scale;
         let started = false, drew = false;
         tr.pts.forEach(pt => {
-          const p = pt.alt < 0 ? null : pr(pt.alt, pt.az);
+          const p = pt.alt < minA ? null : pr(pt.alt, pt.az);
           if (!p || !inView(p)) { if (started) { ctx.stroke(); started = false; } return; }
           if (!started) { ctx.beginPath(); ctx.moveTo(p.x, p.y); started = true; }
           else { ctx.lineTo(p.x, p.y); drew = true; }
@@ -11018,7 +11238,7 @@ class Component extends DCLogic {
 
     // stars
     sky.stars.forEach(s => {
-      if (s.alt < 0) return;
+      if (s.alt < minA) return;
       const p = pr(s.alt, s.az);
       if (!inView(p)) return;
       ctx.fillStyle = ink;
@@ -11086,7 +11306,7 @@ class Component extends DCLogic {
     // subjects: all of them, or the one you picked, at their true shape and tilt
     sky.elements.forEach(e => {
       if (sel && e.id !== sel) return;
-      if (e.alt < 0) return;
+      if (e.alt < minA) return;
       const p = pr(e.alt, e.az);
       if (!inView(p)) return;
       const rLong = (e.ext / 2) / pr.hfovDeg * W;
@@ -11108,7 +11328,7 @@ class Component extends DCLogic {
     let eclSaid = null;
     if (eNow) {
       const E0 = this.E(), t0 = this.arTime().getTime(), solar = eNow.kind === 'solar', b = solar ? sky.sun : sky.moon;
-      const p = b && b.alt > -1 ? pr(b.alt, b.az) : null;
+      const p = b && b.alt > (skyOnly ? -91 : -1) ? pr(b.alt, b.az) : null;
       if (p && inView(p)) {
         const r = 14 * scale, pa = EX.parallactic(b.alt, b.az, E0.state.lat);
         if (solar) { const es = EX.solarAt(eNow, E0.state.lat, E0.state.lon, t0);
@@ -11121,7 +11341,7 @@ class Component extends DCLogic {
       }
     }
     // the moon, which is also the thing you tap to align
-    if (sky.moon.alt > 0) {
+    if (sky.moon.alt > minA) {
       const p = pr(sky.moon.alt, sky.moon.az);
       if (inView(p)) {
         ctx.strokeStyle = nv ? 'rgba(255,59,24,.85)' : pal.moon;
@@ -11132,7 +11352,7 @@ class Component extends DCLogic {
     }
 
     // the sun, up in the daytime and the easiest thing there is to align against
-    if (sky.sun && sky.sun.alt > 0) {
+    if (sky.sun && sky.sun.alt > minA) {
       const p = pr(sky.sun.alt, sky.sun.az);
       if (inView(p)) {
         ctx.save();
@@ -11161,7 +11381,7 @@ class Component extends DCLogic {
     /* The real ground, in terrain mode: the heightfield through the same lens as the overlay, lit
        by the moon that is up. Drawn over the sky layers, so a ridge hides what is behind it. */
     let groundDrawn = false;
-    if (virt && this.scoutReady()) {
+    if (virt && !skyOnly && this.scoutReady()) {
       const sc = this._scout, gcv = sc.canvas, bv2 = AR.basis();
       if (gcv.width !== W || gcv.height !== H) { gcv.width = W; gcv.height = H; }
       sc.render({ az: bv2.az, alt: bv2.alt, hfov: pr.hfovDeg, vfov: pr.vfovDeg, eyeM: 1.6 }, {
@@ -11175,7 +11395,8 @@ class Component extends DCLogic {
       ctx.save();
       /* About 76% black, per the build review: a wash rather than a mask, so what is about to rise
          behind the ridge stays faintly readable instead of vanishing under a solid mask. */
-      ctx.fillStyle = nv ? 'rgba(9,2,1,.7)' : 'rgba(4,4,6,.76)';
+      /* lighter in Sky only, where reading what is below is the point */
+      ctx.fillStyle = skyOnly ? (nv ? 'rgba(9,2,1,.42)' : 'rgba(5,6,10,.45)') : nv ? 'rgba(9,2,1,.7)' : 'rgba(4,4,6,.76)';
       ctx.fill(groundPath);
       ctx.restore();
     }
@@ -11208,7 +11429,7 @@ class Component extends DCLogic {
     const pts = [];
     for (let a = 0; a < 360; a += 2) { const p = pr(hzA(a), a); if (p && p.f > 0.1) pts.push(p); }
     if (pts.length > 1) {
-      ctx.strokeStyle = nv ? 'rgba(255,59,24,.4)' : 'rgba(' + pal.brightRgb + ',.26)';
+      ctx.strokeStyle = nv ? (skyOnly ? 'rgba(255,59,24,.6)' : 'rgba(255,59,24,.4)') : 'rgba(' + pal.brightRgb + (skyOnly ? ',.5)' : ',.26)');
       ctx.lineWidth = 2 * scale;
       ctx.beginPath();
       let first = true;
@@ -11550,7 +11771,9 @@ class Component extends DCLogic {
         });
       })()]).concat([chip('Glow', st.arGlow !== false, () => this.setState({ arGlow: st.arGlow === false }, () => this.drawAr()))])
         .concat([chip('H-alpha', !!st.arHa, () => { const on = !st.arHa; try { localStorage.setItem('noctography.arHa', on ? 'on' : 'off'); } catch (e) {} this.setState({ arHa: on }, () => { this._arDirty = true; this.drawAr(); }); })])
-        .concat(st.arVirtual ? [chip('True colour', !!st.arTrue, () => this.setState({ arTrue: !st.arTrue }, () => this.drawAr()))] : []),
+        /* Sky only: no terrain or skyline, the sky carried on below a flat horizon under a wash */
+        .concat([chip('Sky only', !!st.arSkyOnly, () => { const on = !st.arSkyOnly; try { localStorage.setItem('noctography.arSkyOnly', on ? 'on' : 'off'); } catch (e) {} this.track('skyar/sky-only-' + (on ? 'on' : 'off')); this._panoKey = null; this.setState({ arSkyOnly: on }, () => { this._arDirty = true; this.drawAr(); }); })])
+        .concat(st.arVirtual && !st.arSkyOnly ? [chip('True colour', !!st.arTrue, () => this.setState({ arTrue: !st.arTrue }, () => this.drawAr()))] : []),
       arSubjectChips: [chip('Everything', st.arSubject === 'all', () => this.setState({ arSubject: 'all' }))]
         .concat(picks.map(p => chip(p.el.name, st.arSubject === p.el.id, () => this.setState({ arSubject: p.el.id })))),
       arTrailChips: [
@@ -11721,32 +11944,11 @@ class Component extends DCLogic {
     return out;
   }
 
-  /* Typed or pasted coordinates beat any gazetteer for a field gate with no name. Handles decimal,
-     degrees-minutes-seconds, and whatever a phone or Google Maps puts on the clipboard. */
+  /* Typed or pasted coordinates beat any gazetteer for a field gate with no name. The engine reads
+     decimal, degrees-minutes-seconds, degrees and decimal minutes, and map links. */
   parseCoords(raw) {
-    const v = String(raw).trim();
-    if (!v) return null;
-    const url = v.match(/[@?=,](-?\d{1,2}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/);
-    if (url) return this.coordOk(parseFloat(url[1]), parseFloat(url[2]));
-    const dec = v.match(/^(-?\d{1,2}(?:\.\d+)?)\s*\u00b0?\s*([NSns])?[,\s]+(-?\d{1,3}(?:\.\d+)?)\s*\u00b0?\s*([EWew])?$/);
-    if (dec) {
-      let la = parseFloat(dec[1]), lo = parseFloat(dec[3]);
-      if (/[Ss]/.test(dec[2] || '')) la = -Math.abs(la);
-      if (/[Ww]/.test(dec[4] || '')) lo = -Math.abs(lo);
-      return this.coordOk(la, lo);
-    }
-    const dms = v.match(/^(\d{1,2})[\s\u00b0:]+(\d{1,2})[\s':]+([\d.]+)?\s*["\u2033]?\s*([NSns])[,\s]+(\d{1,3})[\s\u00b0:]+(\d{1,2})[\s':]+([\d.]+)?\s*["\u2033]?\s*([EWew])$/);
-    if (dms) {
-      const la = (+dms[1] + (+dms[2]) / 60 + (parseFloat(dms[3]) || 0) / 3600) * (/[Ss]/.test(dms[4]) ? -1 : 1);
-      const lo = (+dms[5] + (+dms[6]) / 60 + (parseFloat(dms[7]) || 0) / 3600) * (/[Ww]/.test(dms[8]) ? -1 : 1);
-      return this.coordOk(la, lo);
-    }
-    return null;
-  }
-  coordOk(lat, lon) {
-    if (!isFinite(lat) || !isFinite(lon)) return null;
-    if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-    return { lat, lon };
+    const E = this.E();
+    return E && E.parseCoords ? E.parseCoords(raw) : null;
   }
   kmBetween(a, b) {
     const R = 6371, d = Math.PI / 180;

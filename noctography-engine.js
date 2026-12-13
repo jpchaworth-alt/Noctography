@@ -1639,6 +1639,86 @@ function geoRank(key, val){
   if(key === 'leisure' || key === 'place') return 3;
   return 4;
 }
+/* Typed or pasted coordinates, in whatever form they arrive. Google Earth and most GPS units give
+   degrees, minutes and seconds (36°49'10.36"N 121°12'45.24"W); a handheld often gives degrees and
+   decimal minutes (36°49.172'N); maps and phones give decimals (36.8195, -121.2126) or a link with
+   them in it. Hemisphere letters can lead or trail, and a phone keyboard turns ' and " into curly
+   quotes, so all of those count. Returns { lat, lon } or null, and never guesses: anything it
+   cannot read as exactly two coordinates is left to the place search. */
+function parseCoords(raw){
+  const v = String(raw == null ? '' : raw).trim();
+  if(!v) return null;
+  const ok = (la, lo) => isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? { lat: la, lon: lo } : null;
+  /* a map link: @lat,lon or ?q=lat,lon or ll=lat,lon */
+  const url = v.match(/[@?=&,/](-?\d{1,2}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/);
+  if(url && /[\/@?]/.test(v)) return ok(parseFloat(url[1]), parseFloat(url[2]));
+  const s = v.toUpperCase()
+    .replace(/[’‘′´`]/g, "'")
+    .replace(/[“”″]|''/g, '"')
+    .replace(/[º˚]/g, '°')
+    .replace(/[−–]/g, '-')
+    .replace(/\b(LAT(ITUDE)?|LONG?(ITUDE)?|LNG)\b\s*:?/g, ' ');
+  if(!/^[0-9NSEW°'"\s,;.:+\-]+$/.test(s) || !/\d/.test(s)) return null;
+  const toks = s.match(/[+\-]?\d+(?:\.\d+)?|[NSEW]|[°'":]|[,;]/g) || [];
+  const comps = [];
+  let cur = null;
+  const open = () => { cur = { nums: [], hemi: null, neg: false, marked: false }; };
+  const close = () => { if(cur && (cur.nums.length || cur.hemi)) comps.push(cur); cur = null; };
+  open();
+  for(const t of toks){
+    if(/[NSEW]/.test(t)){
+      if(cur.nums.length){
+        if(cur.hemi) { close(); open(); cur.hemi = t; }
+        else { cur.hemi = t; close(); open(); }
+      } else if(cur.hemi) return null;
+      else { cur.hemi = t; }
+    } else if(t === ',' || t === ';'){
+      if(cur.nums.length){ close(); open(); }
+    } else if(t === '°'){
+      if(!cur.nums.length) return null;
+      cur.marked = true;
+      if(cur.nums.length > 1){
+        /* a degree sign after the second number: that number was the start of the next coordinate */
+        const n = cur.nums.pop();
+        close(); open(); cur.nums.push(n); cur.marked = true; cur.neg = n.neg;
+      }
+    } else if(t === "'" || t === '"' || t === ':'){
+      if(!cur.nums.length) return null;
+      cur.marked = true;
+    } else {
+      const neg = t[0] === '-', signed = t[0] === '-' || t[0] === '+';
+      const n = { val: Math.abs(parseFloat(t)), frac: t.indexOf('.') >= 0, neg };
+      const last = cur.nums[cur.nums.length - 1];
+      if(cur.nums.length && (signed || cur.nums.length === 3 || (last && last.frac))){ close(); open(); }
+      if(!cur.nums.length && neg) cur.neg = true;
+      cur.nums.push(n);
+    }
+  }
+  close();
+  /* two plain numbers with nothing between them but a space: a decimal pair */
+  if(comps.length === 1 && comps[0].nums.length === 2 && !comps[0].marked && !comps[0].hemi){
+    const [a, b] = comps[0].nums;
+    comps.splice(0, 1, { nums: [a], hemi: null, neg: a.neg }, { nums: [b], hemi: null, neg: b.neg });
+  }
+  if(comps.length !== 2) return null;
+  const val = c => {
+    if(!c.nums.length || c.nums.length > 3) return NaN;
+    const [d, m, sec] = c.nums;
+    if(m && (m.val >= 60 || m.neg || d.frac)) return NaN;
+    if(sec && (sec.val >= 60 || sec.neg || m.frac)) return NaN;
+    let x = d.val + (m ? m.val / 60 : 0) + (sec ? sec.val / 3600 : 0);
+    if(c.neg && (c.hemi === 'S' || c.hemi === 'W')) return NaN;   // -36 S says it twice and means nothing certain
+    if(c.neg || c.hemi === 'S' || c.hemi === 'W') x = -x;
+    return x;
+  };
+  const axis = c => c.hemi === 'N' || c.hemi === 'S' ? 'lat' : c.hemi === 'E' || c.hemi === 'W' ? 'lon' : null;
+  let [a, b] = comps;
+  const ax = axis(a), bx = axis(b);
+  if(ax && ax === bx) return null;
+  if(ax === 'lon' || bx === 'lat') [a, b] = [b, a];
+  if(axis(a) === 'lon' || axis(b) === 'lat') return null;
+  return ok(val(a), val(b));
+}
 function geoNorm(s){ return String(s).toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim(); }
 async function geocode(q, near){
   const want = geoNorm(q);
@@ -3439,7 +3519,7 @@ window.NoctoEngine = {
   clearFraction, veilFraction, rateFor, sampleSky, scoreOf, alphaOf, limitingMag,
   localParts, fmtTime, fmtDate, toUTC, pad, MONTHS, compass, tzOffset: () => state.tzOffset,
   nightChart, fovFraction, verdictWord, speedWord, sentence,
-  tonight, realSky, nightSummary, sunTimes, moonTimes, fogRisk, loadKp, kpForNight, geocode, homeFromTimezone, MW_RA, MW_DEC,
+  tonight, realSky, nightSummary, sunTimes, moonTimes, fogRisk, loadKp, kpForNight, geocode, parseCoords, homeFromTimezone, MW_RA, MW_DEC,
   nightAnchor, sunriseOn, eclipsesFor, lunarEclipse, solarEclipse,
   nlcSeason, nlcWindows,
   geomagLat, ovalEdge, arcElevation, destPoint, auroraGeometry,

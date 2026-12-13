@@ -660,7 +660,7 @@ function brightInk(s){
 function drawStarMap(ctx, pr, lat, lst, W, H, o){
   const E = window.NoctoEngine; if (!E || (!SKY.stars && !o.grid)) return;
   const dpr = o.dpr || 1, dark = o.dark == null ? 1 : o.dark, nv = !!o.nv;
-  const proj = (r, d) => { const c = E.eq2horiz(r, d, lat, lst); if (c.alt < -8) return null; const p = pr(c.alt, c.az); return (p && p.f != null && p.f <= 0.05) ? null : p; };
+  const proj = (r, d) => { const c = E.eq2horiz(r, d, lat, lst); if (c.alt < (o.below ? -91 : -8)) return null; const p = pr(c.alt, c.az); return (p && p.f != null && p.f <= 0.05) ? null : p; };
   const kx = pr.kx != null ? pr.kx : (W / 2) / Math.tan((pr.hfovDeg || 60) / 2 * D2R);
   const big = Math.max(W, H);
   const strokeSets = (sets, style, width, dash) => {
@@ -816,7 +816,7 @@ function drawLabels(ctx, list, proj, W, H, o){
   const font = { planet: '600 ' + (12.5 * dpr) + 'px Barlow, sans-serif', star: '500 ' + (12 * dpr) + 'px Barlow, sans-serif',
     object: '600 ' + (10.5 * dpr) + 'px Barlow, sans-serif', con: '500 ' + (11 * dpr) + 'px Barlow, sans-serif' };
   const items = [];
-  list.forEach(l => { if (l.alt < 0.5 || (l.kind === 'star' && l.mag > lim)) return; const p = proj(l.alt, l.az); if (p && p.x > -60 && p.x < W + 60 && p.y > -20 && p.y < H + 20) items.push({ l, p }); });
+  list.forEach(l => { if (l.alt < (o.minAlt != null ? o.minAlt : 0.5) || (l.kind === 'star' && l.mag > lim)) return; const p = proj(l.alt, l.az); if (p && p.x > -60 && p.x < W + 60 && p.y > -20 && p.y < H + 20) items.push({ l, p }); });
   items.sort((a, b) => a.l.pri - b.l.pri);
   ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   items.forEach(({ l, p }) => {
@@ -834,6 +834,20 @@ function drawLabels(ctx, list, proj, W, H, o){
   ctx.restore();
 }
 
+/* Sky only: no ground drawn, so the sky carries on below the horizon (drawSky with below: true) and
+   this lays a see-through wash over that part, with the horizon as a line, so what is about to rise
+   is there to read but plainly not up yet. The views it serves have no roll, so the horizon is a
+   level line across the frame. o.line false leaves the line out (the panorama slices). */
+function belowWash(ctx, W, H, pr, view, o){
+  o = o || {};
+  const nv = !!o.nv, dpr = o.dpr || 1, p = pr(0, view.az);
+  const y = p ? Math.max(0, Math.min(H, p.y)) : (view.alt > 0 ? H : 0);
+  if (y < H) { ctx.save(); ctx.fillStyle = nv ? 'rgba(9,2,1,.42)' : 'rgba(5,6,10,.45)'; ctx.fillRect(0, y, W, H - y); ctx.restore(); }
+  if (o.line !== false && p && p.y >= 0 && p.y <= H) {
+    ctx.save(); ctx.strokeStyle = nv ? 'rgba(255,59,24,.6)' : 'rgba(240,236,228,.5)'; ctx.lineWidth = 1.5 * dpr;
+    ctx.beginPath(); ctx.moveTo(0, p.y); ctx.lineTo(W, p.y); ctx.stroke(); ctx.restore();
+  }
+}
 function drawSky(ctx, W, H, view, when, lat, lon, opts){
   const E = window.NoctoEngine, P = window.NoctoPlan;
   const o = opts || {};
@@ -876,7 +890,7 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
         for (let i = 0; i <= nx; i++) {
           let l = (0.5 - i / nx) * 360; l = ((l % 360) + 360) % 360;
           const g0 = galToEq(l, b), g = toDate(g0.ra, g0.dec, jd), c = E.eq2horiz(g.ra, g.dec, lat, lst);
-          const p = c.alt < -10 ? null : pr(c.alt, c.az);
+          const p = c.alt < (o.below ? -91 : -10) ? null : pr(c.alt, c.az);
           grid[j * (nx + 1) + i] = p ? [p.x, p.y] : null;
         }
       }
@@ -905,7 +919,7 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
     /* stars */
     const ink = nv ? '#FF3B18' : '#EDEAE2';
     sky.stars.forEach(s => {
-      if (s.alt < -1) return;
+      if (s.alt < (o.below ? -91 : -1)) return;
       const p = pr(s.alt, s.az); if (!p || p.x < -8 || p.x > W + 8 || p.y < -8 || p.y > H + 8) return;
       const scale = o.starScale != null ? o.starScale : Math.min(2.2, Math.max(0.6, pr.kx / (W / 2) / 1.2));   // tighter lens, bigger stars
       const r = Math.max(1, (3.4 - s.mag) * 1.05 * scale * Math.max(0.6, gain));
@@ -918,7 +932,7 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
   }
   /* the catalogue layers sit over the band and under the sun and moon */
   if (o.map && (o.map.stars || o.map.lines || o.map.bounds || o.map.names || o.map.grid))
-    drawStarMap(ctx, pr, lat, lst, W, H, Object.assign({ dark, gain, nv, dpr: o.dpr }, o.map));
+    drawStarMap(ctx, pr, lat, lst, W, H, Object.assign({ dark, gain, nv, dpr: o.dpr, below: !!o.below }, o.map));
   /* the planets, as the bright points they are; Venus and Jupiter show from late twilight */
   if (E.skyBodies && sunAlt < -3) {
     let bodies = null; try { bodies = E.skyBodies(jd); } catch (e) {}
@@ -926,7 +940,7 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
     (bodies || []).forEach(b => {
       if (b.isMoon || b.mag == null) return;
       const a = Math.max(dark, b.mag < 0 ? Math.min(1, (-sunAlt - 3) / 4) : 0); if (a <= 0.02) return;
-      const bq = toDate(b.ra, b.dec, jd), h = E.eq2horiz(bq.ra, bq.dec, lat, lst); if (h.alt < -1) return;
+      const bq = toDate(b.ra, b.dec, jd), h = E.eq2horiz(bq.ra, bq.dec, lat, lst); if (h.alt < (o.below ? -91 : -1)) return;
       const p = pr(h.alt, h.az); if (!p || p.x < -10 || p.x > W + 10 || p.y < -10 || p.y > H + 10) return;
       const r = Math.max(1.2, (3.4 - Math.max(-2.4, b.mag)) * 0.9 * scale * Math.max(0.6, gain));
       ctx.globalAlpha = a; ctx.fillStyle = nv ? '#FF3B18' : b.name === 'Mars' ? '#F2C4A0' : b.name === 'Saturn' ? '#EFE2C2' : '#F6F1E6';
@@ -937,7 +951,7 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
   const big = o.discScale != null ? o.discScale : discScale(pr, W, H);
   /* the moon: the real face (NoctoMoon: lit at the true phase, turned by libration, its true size, squashed
      by refraction low down) once its maps are in; until then the photograph with a drawn terminator */
-  if (sky.moon.alt > -1) {
+  if (sky.moon.alt > (o.below ? -91 : -1)) {
     const p = pr(sky.moon.alt, sky.moon.az);
     if (p) {
       const r = Math.max(2.5, pr.kx * Math.tan((ap ? ap.sd : 0.26) * D2R) * big);
@@ -998,7 +1012,7 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
     }
   }
   /* the sun */
-  if (sky.sun.alt > -1) {
+  if (sky.sun.alt > (o.below ? -91 : -1)) {
     const p = pr(sky.sun.alt, sky.sun.az);
     if (p) {
       const r = Math.max(3, pr.kx * Math.tan(0.27 * D2R) * big);
@@ -1009,7 +1023,7 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
     }
   }
   if (o.labels && (o.labels.names || o.labels.objects || o.labels.cons))
-    drawLabels(ctx, skyLabels(when, lat, lon, o.labels, sky), pr, W, H, { dpr: o.dpr, nv, starLim: 1.2 + 1.3 * (1 - focalT(pr, W, H)) });
+    drawLabels(ctx, skyLabels(when, lat, lon, o.labels, sky), pr, W, H, { dpr: o.dpr, nv, starLim: 1.2 + 1.3 * (1 - focalT(pr, W, H)), minAlt: o.below ? -91 : 0.5 });
   if (el) sky.moon.frac *= X.moonLit(el);
   if (es) sky.sun.eclipse = es;
   return { pr, sky, dark, eclipse: ecl, es, el, sunEff: sunAlt };
@@ -1210,14 +1224,16 @@ function stripGestures(el, h){
 const PANO_TOP = 90, PANO_BOT = -40;
 function panoTick(){ return new Promise(r => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); }); }
 async function panoStrip(scene, out, o){
-  if (!scene || !scene.ok) return false;
+  /* sky only needs no ground, so no scene either */
+  const skyOnly = !!o.skyOnly && !o.groundOnly;
+  if (!skyOnly && (!scene || !scene.ok)) return false;
   /* thirty-degree slices, twelve to a tier: a third fewer renders and read-backs than twenty,
      which is most of the cost on a phone, and still well inside where gnomonic stays sharp */
   /* o.sw: wider slices for a quick draft, fewer renders at the cost of some stretch at their edges */
   const SW = o.sw || 30, N = Math.round(360 / SW), PPD = o.ppd || 5, k = PPD * R2D, half = SW / 2;
   const OW = 360 * PPD, OH = (PANO_TOP - PANO_BOT) * PPD;
   if (out.width !== OW || out.height !== OH) { out.width = OW; out.height = OH; }
-  const gcv = scene.canvas;
+  const gcv = skyOnly ? null : scene.canvas;
   const sky = o._sky || (o._sky = document.createElement('canvas'));
   const tmp = o._tmp || (o._tmp = document.createElement('canvas'));
   const sctx = sky.getContext('2d'), tctx = tmp.getContext('2d', { willReadFrequently: true });
@@ -1242,18 +1258,24 @@ async function panoStrip(scene, out, o){
       if (o.cancelled && o.cancelled()) return false;
       /* sized every slice: the scene's canvas is shared with the live view, which may have
          resized it in between */
-      [gcv, sky, tmp].forEach(c => { if (c.width !== sw || c.height !== sh) { c.width = sw; c.height = sh; } });
+      [gcv, sky, tmp].forEach(c => { if (c && (c.width !== sw || c.height !== sh)) { c.width = sw; c.height = sh; } });
       const view = { az: i * SW + half, alt: T.e, hfov, vfov, eyeM: o.eyeM || 1.6 };
       if (o.groundOnly) {
         scene.render(view, o.light);
         tctx.clearRect(0, 0, sw, sh); tctx.drawImage(gcv, 0, 0);
       } else {
-        const r = drawSky(sctx, sw, sh, view, o.when, o.lat, o.lon, { gain: o.gain, nv: !!o.nv, coarse: !!o.coarse, dpr: 1, map: o.map ? Object.assign({ scaleAbs: (o.starScale != null ? o.starScale : 0.75) * 1.1 }, o.map) : o.map, starScale: o.starScale != null ? o.starScale : 0.75 });
+        const r = drawSky(sctx, sw, sh, view, o.when, o.lat, o.lon, { gain: o.gain, nv: !!o.nv, coarse: !!o.coarse, dpr: 1, map: o.map ? Object.assign({ scaleAbs: (o.starScale != null ? o.starScale : 0.75) * 1.1 }, o.map) : o.map, starScale: o.starScale != null ? o.starScale : 0.75, below: skyOnly });
         if (o.afterSky) o.afterSky(sctx, sw, sh, r.pr, r.sky, view);
+        if (skyOnly) {
+          /* the caller draws the horizon line once across the whole strip */
+          belowWash(sctx, sw, sh, r.pr, view, { nv: !!o.nv, line: false });
+          tctx.clearRect(0, 0, sw, sh); tctx.drawImage(sky, 0, 0);
+        } else {
         /* o.lightFor lets a caller light every slice exactly as it lights its own view */
         scene.render(view, o.lightFor ? o.lightFor(r.sky, view) : { sunAz: r.sky.sun.az, sunAlt: r.sky.sun.alt, moonAz: r.sky.moon.az, moonAlt: r.sky.moon.alt,
           moonFrac: r.sky.moon.frac, gain: o.gain, hazeKm: 60, haze: 0.85, nv: !!o.nv, trueCol: !!o.trueCol });
         tctx.clearRect(0, 0, sw, sh); tctx.drawImage(sky, 0, 0); tctx.drawImage(gcv, 0, 0);
+        }
       }
       const src = tctx.getImageData(0, 0, sw, sh).data, keepA = !!o.groundOnly;
       for (let x = 0; x < SW * PPD; x++) {
@@ -1392,6 +1414,7 @@ function haLayer(ctx, W, H, unproject, lat, lon, when, sky, o){
 }
 window.NoctoScout = {
   loadHa, haLayer,
+  belowWash,
   pano: { strip: panoStrip, grid: panoGrid, footprint: panoFootprint, arch: panoArch, TOP: PANO_TOP, BOT: PANO_BOT },
   Scene, plan, sizeLine, ringsFor, projector, drawSky, drawStarMap, discScale, focalT, skyLabels, drawLabels, loadBand, galToEq, skyColour, skyBackground, software,
   nightEvents, paintStrip, stripGestures, STRIP_PPM,

@@ -3,7 +3,7 @@
    once, refreshed behind it. The ground tiles are Scout's own store (noctography-scout-v1), read here
    too so a saved area draws offline. Forecasts and other live answers are never kept. The Learn
    list is kept up front; each guide is kept once it has been opened. */
-const SHELL = 'noctography-shell-3.2.1';
+const SHELL = 'noctography-shell-3.3.0';
 const TILES = 'noctography-scout-v1';
 const PRE = ["app/","app/index.html","scout/","scout/index.html","support.js","favicon.png","manifest.webmanifest","assets/noctography-icon-graded.png","assets/noctography-icon-128.png","assets/moon-disc.webp","assets/sun-disc.webp","assets/logo/obsidian.png","assets/logo-roundel.png","scout-ds/fonts.css","scout-ds/_ds_bundle.js","noctography-units.js","noctography-engine.js","noctography-sat.js","noctography-plan.js","noctography-ar.js", "noctography-phonecheck.js","noctography-log.js","noctography-png.js","noctography-terrain.js","noctography-scout.js","noctography-comp.js","noctography-sightings.js","noctography-backup.js","noctography-sync.js","noctography-eclipse-data.js","noctography-eclipse.js","noctography-offline.js","noctography-surfaces.js","noctography-scout-hd.js","noctography-find.js","noctography-moon.js","assets/moon/lroc_color_2k.jpg","assets/moon/ldem_4_uint.jpg","learn/","learn/learn.css","learn/learn.js"];
 const KEEP_HOSTS = /^(fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com|cdn\.jsdelivr\.net)$/;

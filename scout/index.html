@@ -14,12 +14,12 @@
   <link rel="stylesheet" href="../scout-ds/fonts.css">
   <script src="../scout-ds/_ds_bundle.js"></script>
   <script src="../noctography-units.js?v=1"></script>
-  <script src="../noctography-engine.js?v=3.0.5"></script>
+  <script src="../noctography-engine.js?v=3.3.0"></script>
   <script src="../noctography-plan.js?v=2.0.2"></script>
   <script src="../noctography-png.js?v=3.0.2"></script>
   <script src="../noctography-moon.js?v=3"></script>
   <script src="../noctography-find.js?v=11"></script>
-  <script src="../noctography-scout.js?v=3.0.15m"></script>
+  <script src="../noctography-scout.js?v=3.3.0"></script>
   <script src="../noctography-offline.js?v=2"></script>
   <script src="../noctography-comp.js?v=2.0.1"></script>
   <script src="../noctography-sync.js?v=4"></script>
@@ -242,6 +242,7 @@
         <sc-if value="{{ mapDeskOn }}" hint-placeholder-val="{{ true }}">
           <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 22px; background: rgba(21,21,26,.94); border: 1px solid rgba(240,236,228,.14); max-width: calc(100vw - 24px); box-sizing: border-box;">
             <div style="display: flex; gap: 4px;"><sc-for list="{{ mapBases }}" as="b" hint-placeholder-count="3"><button type="button" onClick="{{ b.pick }}" style="min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid {{ b.edge }}; background: {{ b.bg }}; color: {{ b.fg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">{{ b.label }}</button></sc-for></div>
+            <sc-if value="{{ namesChipsOn }}" hint-placeholder-val="{{ true }}"><div role="group" aria-label="Names on the map" style="display: flex; align-items: center; gap: 4px;"><span style="padding: 0 2px 0 4px; font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Names</span><sc-for list="{{ nameChips }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}" style="min-height: var(--chip-h, 34px); padding: 0 11px; border-radius: 999px; border: 1px solid {{ c.edge }}; background: {{ c.bg }}; color: {{ c.fg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">{{ c.label }}</button></sc-for></div></sc-if>
             <sc-if value="{{ mapCtlFull }}" hint-placeholder-val="{{ true }}">
             <button type="button" onClick="{{ walkToggle }}" style="display: flex; align-items: center; gap: 6px; min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid {{ walkEdge }}; background: {{ walkBg }}; color: {{ walkFg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="footprints" size="{{ 14 }}" hint-size="14px,14px"></x-import><span>Walk in</span></button>
             <button type="button" onClick="{{ sfGo }}" aria-pressed="{{ sfPressed }}" title="Line up the Moon, the Sun, the Milky Way or anything in the sky with a subject: pin it, then search" style="display: flex; align-items: center; gap: 6px; min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid {{ sfEdge }}; background: {{ sfBg }}; color: {{ sfFg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="wand-sparkles" size="{{ 14 }}" hint-size="14px,14px"></x-import><span>Shotfinder</span></button>
@@ -272,6 +273,7 @@
               <div data-pop="1" style="position: absolute; top: 50px; left: {{ mapRowPadL }}; z-index: 6; display: grid; gap: 2px; width: 290px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 6px; border-radius: 14px; background: #15151A; border: 1px solid rgba(240,236,228,.16); box-shadow: 0 16px 40px rgba(0,0,0,.6);">
                 <button type="button" onClick="{{ mapMoreWalk }}" style="display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 2px 12px; align-items: center; min-height: 56px; padding: 8px 10px; border: 0; border-radius: 10px; background: none; color: #F3F0EA; text-align: left; cursor: pointer;"><span style="grid-row: span 2; display: grid; place-items: center; color: #D6B368;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="footprints" size="{{ 20 }}" hint-size="20px,20px"></x-import></span><span style="font-family: 'Barlow', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;">Walk in</span><span style="font-family: 'Barlow', sans-serif; font-size: 13px; line-height: 1.35; color: #ADA79B; text-wrap: pretty;">{{ mapMoreWalkSub }}</span></button>
                 <button type="button" onClick="{{ mapMoreOff }}" style="display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 2px 12px; align-items: center; min-height: 56px; padding: 8px 10px; border: 0; border-radius: 10px; background: none; color: #F3F0EA; text-align: left; cursor: pointer;"><span style="grid-row: span 2; display: grid; place-items: center; color: #D6B368;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="download" size="{{ 20 }}" hint-size="20px,20px"></x-import></span><span style="font-family: 'Barlow', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;">Offline</span><span style="font-family: 'Barlow', sans-serif; font-size: 13px; line-height: 1.35; color: #ADA79B; text-wrap: pretty;">{{ mapMoreOffSub }}</span></button>
+                <sc-if value="{{ namesChipsOn }}" hint-placeholder-val="{{ true }}"><div role="group" aria-label="Names on the map" style="display: grid; gap: 8px; padding: 8px 10px 10px; border-top: 1px solid rgba(240,236,228,.1);"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Names on the satellite map</span><div style="display: flex; gap: 6px; flex-wrap: wrap;"><sc-for list="{{ nameChips }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}" style="min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid {{ c.edge }}; background: {{ c.bg }}; color: {{ c.fg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">{{ c.label }}</button></sc-for></div></div></sc-if>
               </div>
             </sc-if>
           </div>
@@ -311,6 +313,7 @@
           <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #ADA79B; white-space: nowrap;">{{ panoSize }}</span>
           <span style="display: {{ deskBlock }}; font-size: 12px; color: #918B81; white-space: nowrap;">Drag the edges to size it</span>
           <button type="button" onClick="{{ panoFramesFlip }}" aria-pressed="{{ panoFramesPressed }}" title="Show or hide each frame" style="height: var(--chip-h, 30px); padding: 0 12px; border-radius: 999px; border: 1px solid {{ panoFramesEdge }}; background: {{ panoFramesBg }}; color: {{ panoFramesFg }}; font-family: 'Barlow', sans-serif; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">Frames</button>
+          <sc-if value="{{ projPickOn }}" hint-placeholder-val="{{ true }}"><select value="{{ projValue }}" onChange="{{ onProj }}" aria-label="Projection" title="How the stitched panorama will look" style="height: var(--chip-h, 30px); padding: 0 10px; border-radius: 999px; border: 1px solid rgba(240,236,228,.24); background: rgba(21,21,26,.94); color: #F3F0EA; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer;"><sc-for list="{{ projOpts }}" as="o" hint-placeholder-count="6"><option value="{{ o.value }}">{{ o.label }}</option></sc-for></select></sc-if>
           <button type="button" onClick="{{ panoDetailToggle }}" style="height: var(--chip-h, 30px); padding: 0 12px; border-radius: 999px; border: 1px solid #D6B368; background: rgba(214,179,104,.14); color: #D6B368; font-family: 'Barlow', sans-serif; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">Shot plan</button>
         </div>
       </div>
@@ -600,6 +603,7 @@
               <button type="button" onClick="{{ panoDetailToggle }}" aria-label="Close the shot plan" title="Close" style="position: absolute; top: 8px; right: 8px; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px; border: 1px solid rgba(240,236,228,.2); background: none; color: #ADA79B; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="x" size="{{ 14 }}" hint-size="14px,14px"></x-import></button>
               <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 18px; font-weight: 700; color: #F3F0EA;">{{ panoCount }}</span>
               <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #ADA79B;">{{ panoCover }}</span>
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #D6B368;">{{ panoOut }}</span>
             </div>
             <div style="display: grid; gap: 3px;">
               <sc-for list="{{ panoRows }}" as="r" hint-placeholder-count="2"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.45; color: #DCD7CC;">{{ r.v }}</span></sc-for>
@@ -608,6 +612,7 @@
             <button type="button" onClick="{{ panoCentre }}" style="justify-self: start; min-height: var(--chip-h, 32px); padding: 0 12px; border-radius: 999px; border: 1px solid rgba(240,236,228,.2); background: none; color: #DCD7CC; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; cursor: pointer;">Centre on the view</button>
           </div>
           <div style="display: grid; gap: 10px;">
+            <sc-if value="{{ projPickOn }}" hint-placeholder-val="{{ true }}"><div style="display: grid; gap: 5px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Projection</span><div style="display: flex; gap: 4px; flex-wrap: wrap; max-width: 420px;"><sc-for list="{{ panoProjs }}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ c.pick }}" style="min-height: var(--chip-h, 32px); padding: 0 11px; border-radius: 6px; border: 1px solid {{ c.edge }}; background: {{ c.bg }}; color: {{ c.fg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;">{{ c.label }}</button></sc-for></div></div></sc-if>
             <div style="display: grid; gap: 5px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Width</span><div style="display: flex; gap: 4px; flex-wrap: wrap;"><sc-for list="{{ panoWidths }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ c.pick }}" style="min-height: var(--chip-h, 32px); padding: 0 11px; border-radius: 6px; border: 1px solid {{ c.edge }}; background: {{ c.bg }}; color: {{ c.fg }}; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; white-space: nowrap; cursor: pointer;">{{ c.label }}</button></sc-for></div></div>
             <div style="display: grid; gap: 5px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Up to</span><div style="display: flex; gap: 4px; flex-wrap: wrap;"><sc-for list="{{ panoTops }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ c.pick }}" style="min-height: var(--chip-h, 32px); padding: 0 11px; border-radius: 6px; border: 1px solid {{ c.edge }}; background: {{ c.bg }}; color: {{ c.fg }}; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; white-space: nowrap; cursor: pointer;">{{ c.label }}</button></sc-for></div></div>
             <div style="display: grid; gap: 5px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Overlap</span><div style="display: flex; gap: 4px; flex-wrap: wrap;"><sc-for list="{{ panoOvs }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ c.pick }}" style="min-height: var(--chip-h, 32px); padding: 0 11px; border-radius: 6px; border: 1px solid {{ c.edge }}; background: {{ c.bg }}; color: {{ c.fg }}; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; white-space: nowrap; cursor: pointer;">{{ c.label }}</button></sc-for></div></div>
@@ -1024,7 +1029,7 @@ class Component extends DCLogic {
     return {
       liveBtnOn: phone && this.liveCan(), liveOn: live, scoutModeOn: !live,
       /* the ground on or off: off, Live is the sky alone over whatever the camera sees */
-      groundFlip: () => { const off = !st.noGround; try { localStorage.setItem('noctography.ground', off ? 'off' : 'on'); } catch (e) {} this.setState({ noGround: off }, () => { this.resetTrails(); this.dirty(); }); },
+      groundFlip: () => this.skyOnlySet(!st.noGround),
       groundPressed: st.noGround ? 'false' : 'true', groundAria: st.noGround ? 'Show the ground' : 'Hide the ground: sky only',
       groundFg: st.noGround ? '#918B81' : '#D6B368', groundBg: st.noGround ? 'none' : 'rgba(214,179,104,.12)', groundSlash: st.noGround ? 'block' : 'none',
       ...(() => { const m = live ? (st.liveMode || 'live') : 'scout', t = k => ({ ...(m === k ? ON : OFF), pressed: m === k ? 'true' : 'false' });
@@ -1155,12 +1160,8 @@ class Component extends DCLogic {
     if (fp0 && Math.hypot((fp0.lat - q.lat) * 111.32, (fp0.lon - q.lon) * 111.32 * Math.cos(q.lat * Math.PI / 180)) > 30) this.fgSet(null);
     this.setState({ q: '', results: [], qOpen: false, mapOn: false, arrived: map }, () => { this.pickPlace(0); if (map) { this._mv = null; this.setMap(true); if (this._mv) { this._mv.z = 16; this.drawMapView(); } } });
   }
-  parseCoord(s) {
-    const m = String(s).trim().match(/^(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)$/);
-    if (!m) return null;
-    const la = +m[1], lo = +m[2];
-    return Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? { lat: la, lon: lo } : null;
-  }
+  /* decimal, degrees-minutes-seconds as Google Earth gives them, decimal minutes, or a map link: the engine reads them all */
+  parseCoord(s) { return this.E && this.E.parseCoords ? this.E.parseCoords(s) : null; }
   search(v) {
     clearTimeout(this._qt);
     const c = this.parseCoord(v);
@@ -1247,14 +1248,21 @@ class Component extends DCLogic {
   /* A figure for scale: a silhouette of a photographer at the tripod, standing at the pin, drawn to
      the height given (185 cm by default) and hidden behind any ground that stands in front of it.
      It goes into the composite, so a saved frame carries it. */
+  /* Sky only, on or off, remembered on this device; ground names a ground to go back to */
+  skyOnlySet(on, ground) {
+    try { localStorage.setItem('noctography.ground', on ? 'off' : 'on'); } catch (e) {}
+    this.track && this.track(on ? 'scout/sky-only' : 'scout/ground');
+    const patch = { noGround: !!on }; if (ground) patch.ground = ground;
+    this.setState(patch, () => { this.resetTrails(); this.dirty(); });
+  }
   figCfg() { if (!this._figCfg) { try { this._figCfg = JSON.parse(localStorage.getItem('noctography.scout.figure') || 'null') || {}; } catch (e) { this._figCfg = {}; } } return { on: !!this._figCfg.on, cm: this._figCfg.cm || 185, flip: !!this._figCfg.flip }; }
   figSet(patch) { this._figCfg = { ...this.figCfg(), ...patch }; try { localStorage.setItem('noctography.scout.figure', JSON.stringify(this._figCfg)); } catch (e) {} this._figVis = null; this.setState({ fgTick: Date.now() }); this.resetTrails(); this.dirty(); }
   figImg() { if (!this._figEl) { const im = new Image(); im.onload = () => this.dirty(); im.src = '../assets/scout-figure.png?v=3'; im.onerror = () => { if (!/^\.\//.test(im.src)) { im.onerror = null; im.src = '../assets/scout-figure.png?v=3'; } }; this._figEl = im; } return this._figEl.complete && this._figEl.naturalWidth ? this._figEl : null; }
-  drawFigure(cx, W, H, view) {
-    this._figTop = null; const f = this.figCfg(); if (!f.on) return; const fi = this.fgInfo(), img = this.figImg(); if (!fi || fi.alt == null || !img || fi.d < 2) return;
+  drawFigure(cx, W, H, view, proj) {
+    this._figTop = null; const f = this.figCfg(); if (!f.on || this.state.noGround) return; const fi = this.fgInfo(), img = this.figImg(); if (!fi || fi.alt == null || !img || fi.d < 2) return;
     const D = Math.PI / 180, REFF = 6371000 * 7 / 6, sc = this.sc, p = this._nudgeMe || this.loc(), hc = sc.heightAt(p.lat, p.lon) ?? sc.ground, h0 = hc + 1.6, m = f.cm / 100;
     const altAt = up => Math.atan2(fi.h + up - h0 - fi.d * fi.d / (2 * REFF), fi.d) / D;
-    const pr = this.S.projector(view.alt, view.az, view.hfov, view.vfov, W, H), b = pr(altAt(0), fi.az), t = pr(altAt(m), fi.az); if (!b || !t) return;
+    const pr = proj || this.S.projector(view.alt, view.az, view.hfov, view.vfov, W, H), b = pr(altAt(0), fi.az), t = pr(altAt(m), fi.az); if (!b || !t) return;
     /* how much of it shows over the ground in front: worked out once per place, not every frame */
     const key = [p.lat, p.lon, fi.d, fi.az, m].map(v => v.toFixed(6)).join(',');
     if (!this._figVis || this._figVis.key !== key) { let vis = 1;
@@ -1383,6 +1391,247 @@ class Component extends DCLogic {
     }
     return t;
   }
+  /* ---- names on the satellite map ----
+     Peaks with their heights, lakes, rivers, places and parks, from OpenStreetMap by way of OpenFreeMap's
+     open vector tiles (no key, no sign-up), drawn by Scout itself over the photograph so the lettering
+     suits a dark view and the heights follow Units. The tiles are read here with no library, and kept
+     for offline like the imagery: a place visited lately keeps its names, and a saved area saves them. */
+  NAMES_SRC = 'https://tiles.openfreemap.org/planet';
+  NAMES_LAYERS = new Set(['mountain_peak', 'water_name', 'waterway', 'place', 'park']);
+  namesCfg() {
+    if (!this._namesCfg) { try { this._namesCfg = JSON.parse(localStorage.getItem('noctography.scout.names') || 'null'); } catch (e) {} if (!this._namesCfg) this._namesCfg = { peaks: true, water: true, places: true }; }
+    return this._namesCfg;
+  }
+  namesFlip(k) {
+    const c = { ...this.namesCfg(), [k]: !this.namesCfg()[k] }; this._namesCfg = c;
+    try { localStorage.setItem('noctography.scout.names', JSON.stringify(c)); } catch (e) {}
+    this.track && this.track('scout/names-' + k + (c[k] ? '-on' : '-off'));
+    this.setState({ namesTick: Date.now() }, () => this.drawMapView());
+  }
+  namesSaved() { try { return JSON.parse(localStorage.getItem('noctography.scout.namesSaved') || '[]'); } catch (e) { return []; } }
+  /* the tile address carries the week's data version, so it is asked for once a session and kept for
+     when there is no signal */
+  namesInit() {
+    if (this._namesTpl || this._namesTplP) return;
+    if (this._namesRetry && Date.now() - this._namesRetry < 30000) return;
+    let stored = null; try { stored = localStorage.getItem('noctography.scout.namesTpl'); } catch (e) {}
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = setTimeout(() => { if (ctl) ctl.abort(); }, 8000);
+    this._namesTplP = (navigator.onLine === false ? Promise.reject(new Error('offline')) : fetch(this.NAMES_SRC, ctl ? { signal: ctl.signal } : {}).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status))))
+      .then(tj => { const t = tj && tj.tiles && tj.tiles[0]; if (!t) throw new Error('no tiles'); try { localStorage.setItem('noctography.scout.namesTpl', t); } catch (e) {} return t; })
+      .catch(() => stored)
+      .then(t => { clearTimeout(tm); this._namesTplP = null; if (!t) { this._namesRetry = Date.now(); return; } this._namesTpl = t; this.drawMapSoon(); });
+  }
+  /* a tile's names, or a stand-in while it loads; from the offline store first, then the network, then
+     any copy kept under an earlier week's address */
+  namesTile(z, x, y) {
+    const T = this._nameTiles || (this._nameTiles = new Map()), key = z + '/' + x + '/' + y;
+    let e = T.get(key); if (e) return e;
+    e = { ok: false };
+    const tpl = this._namesTpl; if (!tpl) return e;
+    T.set(key, e); if (T.size > 300) T.delete(T.keys().next().value);
+    const url = t => t.replace('{z}', z).replace('{x}', x).replace('{y}', y), O = window.NoctoOffline;
+    (async () => {
+      let buf = O ? await O.get(url(tpl)).catch(() => null) : null;
+      if (!buf) { try { const r = await fetch(url(tpl)); if (r.ok) { buf = await r.arrayBuffer(); if (O && buf) O.put(url(tpl), buf); } } catch (err) {} }
+      if (!buf && O) for (const t2 of this.namesSaved()) { if (t2 === tpl) continue; buf = await O.get(url(t2)).catch(() => null); if (buf) break; }
+      if (buf && buf.byteLength > 2) { const h = new Uint8Array(buf, 0, 2); if (h[0] === 0x1f && h[1] === 0x8b && typeof DecompressionStream !== 'undefined') { try { buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); } catch (err) { buf = null; } } }
+      if (!buf) { e.fail = true; setTimeout(() => { if (T.get(key) === e) T.delete(key); }, 30000); return; }
+      try { e.labels = this.namesFrom(buf, z, x, y); e.ok = true; } catch (err) { e.fail = true; console.warn('Scout names', err); }
+      this.drawMapSoon();
+    })();
+    return e;
+  }
+  /* the names in one tile, as places on the ground. Points outside the tile's own square belong to a
+     neighbour and are left to it, so nothing is named twice. */
+  namesFrom(buf, z, x, y) {
+    const L = this.mvtRead(buf, this.NAMES_LAYERS), n = Math.pow(2, z), out = [];
+    const ll = (ext, px, py) => { const yy = Math.PI * (1 - 2 * (y + py / ext) / n); return [Math.atan(Math.sinh(yy)) * 180 / Math.PI, (x + px / ext) / n * 360 - 180]; };
+    /* the local name, unless it is in a script the reader may not read: then the English or Latin one */
+    const nm = p => { const a = p.name || ''; if (!a) return ''; return /[^\u0000-\u024f\u1e00-\u1eff\u2018\u2019]/.test(a) ? (p['name:en'] || p.name_en || p['name:latin'] || a) : a; };
+    const pts = (layer, fn) => { const l = L[layer]; if (!l) return; const ext = l.extent;
+      l.features.forEach(f => { const name = nm(f.props); if (!name) return;
+        if (f.type === 1) f.geom.forEach(g => g.forEach(([px, py]) => { if (px >= 0 && py >= 0 && px < ext && py < ext) fn(f.props, name, ll(ext, px, py)); }));
+        else if (f.type === 2 && layer === 'water_name') { const g = f.geom[0]; if (!g || !g.length) return; const m = g[Math.floor(g.length / 2)]; if (m[0] >= 0 && m[1] >= 0 && m[0] < ext && m[1] < ext) fn(f.props, name, ll(ext, m[0], m[1])); } }); };
+    pts('mountain_peak', (p, name, at) => { if (p.class === 'peak' || p.class === 'volcano') out.push({ k: 'peak', name, ele: +p.ele || null, at }); });
+    pts('water_name', (p, name, at) => out.push({ k: 'water', cls: p.class || 'lake', name, at }));
+    pts('place', (p, name, at) => out.push({ k: 'place', cls: p.class || '', name, rank: +p.rank || 99, at }));
+    pts('park', (p, name, at) => out.push({ k: 'park', name, at }));
+    const w = L.waterway;
+    if (w) w.features.forEach(f => { const name = nm(f.props); if (!name || f.type !== 2) return; const cls = f.props.class || 'stream';
+      if (cls !== 'river' && cls !== 'canal' && cls !== 'stream') return;
+      f.geom.forEach(g => { if (g.length > 1) out.push({ k: 'river', cls, name, line: g.map(([px, py]) => ll(w.extent, px, py)) }); }); });
+    return out;
+  }
+  /* Which names show, how they look and where they go: most important first, and nothing over
+     anything already placed, so a crowded valley thins out rather than piling up. */
+  drawMapNames(ctx, W, H, at, mv, avoid) {
+    const cfg = this.namesCfg(); this._namesShown = 0;
+    if ((this.state.mapBase || 'sat') !== 'sat' || !(cfg.peaks || cfg.water || cfg.places) || mv.z < 8) return;
+    if (!this._namesTpl) { this.namesInit(); return; }
+    const zt = Math.max(6, Math.min(14, Math.floor(mv.z))), N = Math.pow(2, zt), k = Math.pow(2, mv.z - zt);
+    const [cx, cy] = this.mapPx(mv.lat, mv.lon, zt), x0 = cx - W / 2 / k, y0 = cy - H / 2 / k;
+    const tx0 = Math.floor(x0 / 256), tx1 = Math.floor((x0 + W / k) / 256), ty0 = Math.max(0, Math.floor(y0 / 256)), ty1 = Math.min(N - 1, Math.floor((y0 + H / k) / 256));
+    const all = [], seen = new Set(), T = this._nameTiles || new Map();
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      const wx = ((tx % N) + N) % N; let e = this.namesTile(zt, wx, ty);
+      /* a coarser tile already read stands in until this one arrives */
+      for (let up = 1; !e.ok && up <= 3 && zt - up >= 6; up++) { const q = T.get((zt - up) + '/' + (wx >> up) + '/' + (ty >> up)); if (q && q.ok) e = q; }
+      if (e.ok && !seen.has(e)) { seen.add(e); for (const l of e.labels) all.push(l); }
+    }
+    const z = mv.z, U = this.U(), cand = [];
+    const PLACE = { city: [8, 8], town: [15, 8], island: [30, 9.5], village: [35, 10.5], suburb: [55, 12], quarter: [58, 13], neighbourhood: [60, 13], hamlet: [55, 12], isolated_dwelling: [70, 13.5], country: [4, 0], state: [6, 0], province: [6, 0] };
+    for (const l of all) {
+      let pri = null;
+      if (l.k === 'peak' && cfg.peaks && z >= 9) pri = 20 - Math.min(l.ele || 0, 8000) / 400;
+      else if (l.k === 'water' && cfg.water && z >= 9) pri = l.cls === 'sea' || l.cls === 'ocean' ? (z <= 11 ? 10 : null) : l.cls === 'bay' || l.cls === 'strait' ? 28 : 24;
+      else if (l.k === 'river' && cfg.water) pri = l.cls === 'stream' ? (z >= 13.5 ? 62 : null) : z >= 11 ? 44 : null;
+      else if (l.k === 'place' && cfg.places) { const r = PLACE[l.cls]; pri = r && z >= r[1] && (r[1] > 0 || z < 9) ? r[0] + Math.min(l.rank, 30) / 10 : null; }
+      else if (l.k === 'park' && cfg.places && z >= 8 && z < 14) pri = 48;
+      if (pri != null) cand.push([pri, l]);
+    }
+    cand.sort((a, b) => a[0] - b[0]);
+    const boxes = (avoid || []).slice(), hit = r => r.x < 0 || r.y < 0 || r.x + r.w > W || r.y + r.h > H || boxes.some(q => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h);
+    const SANS = '"Barlow", sans-serif', MONO = '"JetBrains Mono", ui-monospace, monospace', HALO = 'rgba(8,9,12,.88)';
+    const text = (s, x, y, fill) => { ctx.strokeText(s, x, y); ctx.fillStyle = fill; ctx.fillText(s, x, y); };
+    const hair = s => s.toUpperCase().split('').join('\u200a');
+    const riverAt = {};
+    ctx.save(); ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.strokeStyle = HALO; ctx.lineWidth = 3;
+    let shown = 0;
+    for (const [, l] of cand) {
+      if (shown > 140) break;
+      if (l.k === 'river') {
+        /* along the water, at the middle of the stretch on screen, the right way up */
+        const pts = l.line.map(q => at(q[0], q[1])), seg = []; let tot = 0;
+        for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); tot += d; }
+        ctx.font = 'italic 500 11.5px ' + SANS; const tw = ctx.measureText(l.name).width;
+        if (tot < tw * 1.6) continue;
+        const pos = s => { let acc = 0; for (let i = 0; i < seg.length; i++) { if (acc + seg[i] >= s) { const f = seg[i] ? (s - acc) / seg[i] : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; } acc += seg[i]; } return pts[pts.length - 1]; };
+        const [mx, my] = pos(tot / 2), a0 = pos(tot / 2 - tw / 2), a1 = pos(tot / 2 + tw / 2);
+        if (mx < 0 || my < 0 || mx > W || my > H) continue;
+        let ang = Math.atan2(a1[1] - a0[1], a1[0] - a0[0]); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;
+        const near = riverAt[l.name] || (riverAt[l.name] = []); if (near.some(q => Math.hypot(q[0] - mx, q[1] - my) < 260)) continue;
+        const c = Math.abs(Math.cos(ang)), s = Math.abs(Math.sin(ang)), bw = tw * c + 14 * s, bh = tw * s + 14 * c, r = { x: mx - bw / 2, y: my - bh / 2, w: bw, h: bh };
+        if (hit(r)) continue;
+        boxes.push(r); near.push([mx, my]); shown++;
+        ctx.save(); ctx.translate(mx, my); ctx.rotate(ang); ctx.textAlign = 'center'; text(l.name, 0, 0, '#9FCFEE'); ctx.restore();
+        continue;
+      }
+      const [x, y] = at(l.at[0], l.at[1]); if (x < -40 || y < -20 || x > W + 40 || y > H + 20) continue;
+      if (l.k === 'peak') {
+        /* a small triangle on the summit, the name beside it and the height after, in the app's units */
+        ctx.font = '600 12px ' + SANS; const nw = ctx.measureText(l.name).width;
+        const eh = l.ele != null ? (U ? U.height(l.ele) : Math.round(l.ele) + ' m') : ''; ctx.font = '500 10.5px ' + MONO; const ew = eh ? ctx.measureText(eh).width + 5 : 0;
+        /* beside the summit on the right, else the left, else under it */
+        const tot = nw + ew, right = { x: x - 6, y: y - 9, w: tot + 16, h: 18 }, left = { x: x - 10 - tot, y: y - 9, w: tot + 16, h: 18 }, under = { x: x - tot / 2 - 6, y: y - 7, w: tot + 12, h: 25 };
+        const side = !hit(right) ? 1 : !hit(left) ? -1 : !hit(under) ? 2 : 0; if (!side) continue;
+        boxes.push(side === 1 ? right : side === -1 ? left : under); shown++;
+        ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 4.5, y + 3); ctx.lineTo(x - 4.5, y + 3); ctx.closePath();
+        ctx.lineWidth = 2.5; ctx.stroke(); ctx.fillStyle = '#E8C98A'; ctx.fill(); ctx.lineWidth = 3;
+        const tx = side === 1 ? x + 8 : side === -1 ? x - 8 - tot : x - tot / 2, ty = side === 2 ? y + 11 : y; ctx.textAlign = 'left';
+        ctx.font = '600 12px ' + SANS; text(l.name, tx, ty, '#F3F0EA');
+        if (eh) { ctx.font = '500 10.5px ' + MONO; text(eh, tx + nw + 5, ty + 0.5, '#E8C98A'); }
+        continue;
+      }
+      let font, fill, s = l.name;
+      if (l.k === 'water') { font = (l.cls === 'sea' || l.cls === 'ocean' ? 'italic 500 14px ' : 'italic 500 12.5px ') + SANS; fill = '#9FCFEE'; }
+      else if (l.k === 'park') { font = '600 10.5px ' + SANS; fill = '#B9D6A4'; s = hair(s); }
+      else { const big = { city: 15, town: 13.5, country: 15, state: 13, province: 13, island: 12.5 }[l.cls] || (l.cls === 'village' ? 12.5 : 11.5); font = (l.cls === 'village' || big >= 13 ? '600 ' : '500 ') + big + 'px ' + SANS; fill = '#F3F0EA'; }
+      /* on the spot, else just above or below it */
+      ctx.font = font; const w = ctx.measureText(s).width, dy = [0, -19, 19].find(d => !hit({ x: x - w / 2 - 3, y: y + d - 9, w: w + 6, h: 18 }));
+      if (dy == null) continue;
+      boxes.push({ x: x - w / 2 - 3, y: y + dy - 9, w: w + 6, h: 18 }); shown++; ctx.textAlign = 'center'; text(s, x, y + dy, fill);
+    }
+    ctx.restore();
+    this._namesShown = shown;
+  }
+  /* a minimal Mapbox Vector Tile reader: layers by name, each feature's properties and geometry in tile
+     units. Only what the names need, and no library, so it works offline and costs nothing to load. */
+  mvtRead(buf, want) {
+    const b = new Uint8Array(buf), dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    let p = 0;
+    const vint = () => { let r = 0, m = 1, c; do { c = b[p++]; r += (c & 127) * m; m *= 128; } while (c & 128); return r; };
+    const skip = w => { if (w === 0) vint(); else if (w === 1) p += 8; else if (w === 2) { const l = vint(); p += l; } else if (w === 5) p += 4; else throw new Error('wire ' + w); };
+    const str = (s, e) => new TextDecoder().decode(b.subarray(s, e));
+    const out = {};
+    while (p < b.length) {
+      const t = vint(), f = t >> 3, w = t & 7;
+      if (f !== 3 || w !== 2) { skip(w); continue; }
+      const len = vint(), end = p + len;
+      let name = '', ext = 4096; const keys = [], vals = [], feats = [];
+      while (p < end) {
+        const t2 = vint(), f2 = t2 >> 3, w2 = t2 & 7;
+        if (f2 === 1 && w2 === 2) { const l = vint(); name = str(p, p + l); p += l; }
+        else if (f2 === 3 && w2 === 2) { const l = vint(); keys.push(str(p, p + l)); p += l; }
+        else if (f2 === 4 && w2 === 2) {
+          const l = vint(), e = p + l; let v = null;
+          while (p < e) { const t3 = vint(), f3 = t3 >> 3, w3 = t3 & 7;
+            if (f3 === 1) { const l3 = vint(); v = str(p, p + l3); p += l3; }
+            else if (f3 === 2) { v = dv.getFloat32(p, true); p += 4; }
+            else if (f3 === 3) { v = dv.getFloat64(p, true); p += 8; }
+            else if (f3 === 4 || f3 === 5) v = vint();
+            else if (f3 === 6) { const z = vint(); v = z % 2 ? -(z + 1) / 2 : z / 2; }
+            else if (f3 === 7) v = !!vint();
+            else skip(w3); }
+          vals.push(v);
+        }
+        else if (f2 === 5 && w2 === 0) ext = vint();
+        else if (f2 === 2 && w2 === 2) { const l = vint(); feats.push([p, p + l]); p += l; }
+        else skip(w2);
+      }
+      p = end;
+      if (want && !want.has(name)) continue;
+      const list = [];
+      for (const [s, e] of feats) {
+        p = s; let type = 0; const props = {}, geom = [];
+        while (p < e) {
+          const t4 = vint(), f4 = t4 >> 3, w4 = t4 & 7;
+          if (f4 === 2 && w4 === 2) { const l = vint(), ee = p + l; while (p < ee) { const k = vint(), v = vint(); props[keys[k]] = vals[v]; } }
+          else if (f4 === 3 && w4 === 0) type = vint();
+          else if (f4 === 4 && w4 === 2) {
+            const l = vint(), ee = p + l; let x = 0, y = 0, cmd = 0, n = 0, line = null;
+            while (p < ee) {
+              if (!n) { const c = vint(); cmd = c & 7; n = c >> 3; if (cmd === 7) { if (line && line.length) line.push(line[0]); n = 0; continue; } }
+              n--;
+              const dx = vint(), dy = vint(); x += dx % 2 ? -(dx + 1) / 2 : dx / 2; y += dy % 2 ? -(dy + 1) / 2 : dy / 2;
+              if (cmd === 1) { line = [[x, y]]; geom.push(line); } else if (line) line.push([x, y]);
+            }
+          }
+          else skip(w4);
+        }
+        list.push({ type, props, geom });
+      }
+      out[name] = { extent: ext, features: list };
+      p = end;
+    }
+    return out;
+  }
+  /* the tiles that keep an area's names for offline: four zooms, the closest the source has */
+  namesAreaUrls(b) {
+    const tpl = this._namesTpl; if (!tpl) return [];
+    const out = [];
+    for (let z = 11; z <= 14; z++) {
+      const n = Math.pow(2, z), tx = lo => Math.floor((lo + 180) / 360 * n), ty = la => { const s = Math.sin(la * Math.PI / 180); return Math.floor((1 - Math.log((1 + s) / (1 - s)) / (2 * Math.PI)) / 2 * n); };
+      for (let x = tx(b.w); x <= tx(b.e); x++) for (let y = ty(b.n); y <= ty(b.s); y++) out.push(tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+    }
+    return out;
+  }
+  /* who to thank, in the corner over the map, as the imagery's and the map data's terms ask */
+  mapCredit() {
+    if ((this.state.mapBase || 'sat') === 'map') return ['Map \u00a9 OpenStreetMap contributors'];
+    const c = this.namesCfg(), out = ['Imagery \u00a9 Esri, Vantor, Earthstar Geographics'];
+    if (this._namesTpl && (c.peaks || c.water || c.places)) out.push('Names: OpenFreeMap \u00a9 OpenMapTiles \u00a9 OpenStreetMap contributors');
+    return out;
+  }
+  drawMapCredit(ctx, cv, W, H) {
+    const parts = this.mapCredit(); if (!parts.length) return;
+    const c0 = cv.getBoundingClientRect(); let by = H - 8;
+    const row = document.querySelector('[data-ctrlrow]'); if (row) { const r = row.getBoundingClientRect(); if (r.height && r.top - c0.top > H / 2) by = Math.min(by, r.top - c0.top - 8); }
+    if (this.isPhone() && this._safeY) by = Math.min(by, this._safeY.rowTop - c0.top - 40);   // clear of the scale, which sits on that row
+    ctx.save(); ctx.font = '500 10.5px "Barlow", sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'right';
+    const one = parts.join(' \u00b7 '), fits = ctx.measureText(one).width < W * 0.6, lines = fits ? [one] : parts.slice().reverse();
+    lines.forEach((t, i) => { const w = ctx.measureText(t).width, y = by - i * 15; ctx.fillStyle = 'rgba(10,10,11,.7)'; ctx.fillRect(W - 14 - w, y - 11, w + 8, 15); ctx.fillStyle = 'rgba(220,215,204,.85)'; ctx.fillText(t, W - 10, y); });
+    ctx.restore();
+  }
   drawMapSoon() { if (this.state.offOn) { clearTimeout(this._offT); this._offT = setTimeout(() => this.forceUpdate(), 250); } if (this._mapRaf) return; this._mapRaf = requestAnimationFrame(() => { this._mapRaf = 0; this.drawMapView(); }); }
   drawMapView() {
     const cv = this._mc, mv = this._mv;
@@ -1413,6 +1662,10 @@ class Component extends DCLogic {
     /* a little darker, so the marks read and the eye stays adapted */
     ctx.fillStyle = 'rgba(5,5,8,.28)'; ctx.fillRect(0, 0, W, H);
     const at = (la, lo) => { const [x, y] = this.mapPx(la, lo, zt); return [(x - x0) * k, (y - y0) * k]; };
+    /* names under every mark: kept off you and the pin */
+    { const p0 = this._nudgeMe || this.loc(), [mx, my] = at(p0.lat, p0.lon), fp0 = this.fgPin(), av = [{ x: mx - 14, y: my - 14, w: 28, h: 28 }];
+      if (fp0) { const [qx, qy] = at(fp0.lat, fp0.lon); av.push({ x: qx - 14, y: qy - 32, w: 28, h: 38 }); }
+      this.drawMapNames(ctx, W, H, at, mv, av); }
     { const X = this.X(), e = this.ecl(); if (X && e) X.drawMap(ctx, e, at, 256 * Math.pow(2, zt) * k, { onGrid: () => this.drawMapSoon() }); }
     /* the square with the detailed ground */
     const r0 = this.sc && this.sc.rings && this.sc.rings[0] && this.sc.rings[0].r;
@@ -1493,6 +1746,7 @@ class Component extends DCLogic {
     ctx.fillStyle = 'rgba(10,10,11,.82)'; ctx.fillRect(sx - 8, sy - 20, sw + 16, 30);
     ctx.strokeStyle = '#DCD7CC'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, sy - 4); ctx.lineTo(sx, sy); ctx.lineTo(sx + sw, sy); ctx.lineTo(sx + sw, sy - 4); ctx.stroke();
     ctx.fillStyle = '#DCD7CC'; ctx.font = '500 11px "JetBrains Mono", monospace'; ctx.fillText(label, sx, sy - 8);
+    this.drawMapCredit(ctx, cv, W, H);
   }
   /* ---- the Moon, the Sun and the Milky Way on the map ----
      Switched in View, under Show. For the Moon and the Sun: thin lines from where you stand to where
@@ -2926,10 +3180,11 @@ class Component extends DCLogic {
     const b = this.offBox(), HD = window.NoctoScoutHD; if (!b || !HD || !HD.areaTiles) return null;
     const k = this.offKm(b), key = [b.n, b.s, b.w, b.e].map(x => x.toFixed(3)).join(',');
     if (k.ns > 25 || k.ew > 25) return { b, k, big: true };
-    if (this._offEst && this._offEst.key === key) return this._offEst;
-    const urls = HD.areaTiles(b, this.sc && this.sc.G ? this.sc.G.maxTex : 4096);
+    if (this._offEst && this._offEst.key === key + (this._namesTpl ? '|n' : '')) return this._offEst;
+    /* the names come too, so the satellite map keeps its peaks and lakes with no signal */
+    const urls = HD.areaTiles(b, this.sc && this.sc.G ? this.sc.G.maxTex : 4096).concat(this.namesAreaUrls(b));
     const dem = urls.filter(u => /terrarium/.test(u)).length;
-    return (this._offEst = { key, b, k, urls, mb: (dem * 75 + (urls.length - dem) * 28) / 1024 });
+    return (this._offEst = { key: key + (this._namesTpl ? '|n' : ''), b, k, urls, mb: (dem * 75 + (urls.length - dem) * 28) / 1024 });
   }
   offVals() {
     const st = this.state, on = !!st.offOn && !!st.mapOn, O = window.NoctoOffline, phone = this.isPhone();
@@ -2967,6 +3222,8 @@ class Component extends DCLogic {
     try {
       const a = await O.saveArea({ name, box: est.b }, est.urls, (d, t, bytes) => { const now = Date.now(); if (now - last > 200 || d === t) { last = now; this.setState({ offBusy: { d, t, bytes } }); } }, () => this._offStop);
       this.setState({ offBusy: null, offName: '' });
+      /* the names' address changes week by week: keep the one this area was saved under */
+      if (a && this._namesTpl) { const sv = this.namesSaved().filter(t => t !== this._namesTpl); sv.unshift(this._namesTpl); try { localStorage.setItem('noctography.scout.namesSaved', JSON.stringify(sv.slice(0, 6))); } catch (e) {} }
       this.toast(a ? name + ' saved for offline' + (a.failed ? ', with ' + a.failed + ' tiles missing' : '') : 'Stopped. Nothing was kept.', 5000);
     } catch (e) { this.setState({ offBusy: null }); this.toast((e && e.message) || 'That area could not be saved.', 5000); }
   }
@@ -3024,7 +3281,7 @@ class Component extends DCLogic {
   dirAt(x, y) {
     const cv = this._cv, v = this._view; if (!cv || !v) return null;
     const W = cv.clientWidth, H = cv.clientHeight;
-    if (this.wide()) { const dpp = v.hfov / W, top = v.alt + H * dpp / 2; return { az: v.az - v.hfov / 2 + x * dpp, alt: top - y * dpp, dpp }; }
+    if (this.wide()) { const P = this.wideProj(v, W, H), d = P.inv(x, y); return d ? { az: d.az, alt: d.alt, dpp: P.dpp } : null; }
     const R = Math.PI / 180, vf = 2 * Math.atan(Math.tan(v.hfov / 2 * R) * H / W) / R;
     const d = this.S.projector(v.alt, v.az, v.hfov, vf, W, H).unproject(x, y);
     return d ? { az: d.az, alt: d.alt, dpp: v.hfov / W } : null;
@@ -3068,15 +3325,15 @@ class Component extends DCLogic {
      shown degree for degree like the panorama view in the app. It is rebuilt when the moment, the
      place or the look changes; while it rebuilds the last one stays up and fills in. */
   WIDE = 120; LENS_MAX = 150;
-  wide() { return !!this._view && !!this.state.pano && this._view.hfov > this.WIDE; }
+  wide() { return !!this._view && !!this.state.pano && this._view.hfov > (this.projMode() === 'equi' ? this.WIDE : this.PROJ_MIN); }
   zoomMax() { return this.state.pano ? 360 : this.LENS_MAX; }
   wideStrip(when, p, gain, sharp) {
     const st = this.state, S = this.S, sc = this.sc;
-    if (!S || !S.pano || !sc || !sc.ok) return;
+    if (!S || !S.pano || (!st.noGround && (!sc || !sc.ok))) return;
     const cvw = this._cv ? this._cv.clientWidth * (window.devicePixelRatio || 1) : 2000;
     const sPPD = cvw / Math.max(this.WIDE, this._view.hfov);
     const ppdS = this.touch ? (sPPD > 7 ? 8 : 5) : (sPPD > 12 ? 14 : sPPD > 9 ? 11 : 8);
-    const base = [ppdS, Math.round(when.getTime() / 120000), p.lat.toFixed(4), p.lon.toFixed(4), st.exp, st.ground, st.haze, st.domes, st.domeStr, !!(st.show && st.show.cons), !!(st.show && st.show.grid), st.ha ? (this._livehaStr != null ? this._livehaStr : st.haStr) : 0, (sc.rings || []).filter(Boolean).length].join('|');
+    const base = [ppdS, !!st.noGround, Math.round(when.getTime() / 120000), p.lat.toFixed(4), p.lon.toFixed(4), st.exp, st.ground, st.haze, st.domes, st.domeStr, !!(st.show && st.show.cons), !!(st.show && st.show.grid), st.ha ? (this._livehaStr != null ? this._livehaStr : st.haStr) : 0, (sc.rings || []).filter(Boolean).length].join('|');
     /* a sharp strip stays until the moment or the look changes; then it is a draft again */
     const q = sharp || (this._wideSharpFor === base) ? 'sharp' : 'draft', key = base + '|' + q;
     if (key === this._wideKey || key === this._wideWant) return;
@@ -3100,9 +3357,9 @@ class Component extends DCLogic {
         lightFor: (sky, view) => ({ sunAz: sky.sun.az, sunAlt: sky.sun.alt, moonAz: sky.moon.az, moonAlt: sky.moon.alt, moonFrac: sky.moon.frac,
           gain, hazeKm: this.hazeKm(), haze: this.hd ? 0.9 : 0.85, nv: false, trueCol: st.ground === 'true', mode: st.ground, lpArt: this._lpArt || 0,
           hazeRow: this.hd && HD ? HD.hazeRow(view, sky, extras) : null }),
-        startAz: this._view.az, cancelled: () => this._wideTok !== tok, onTier: () => { this._wideAny = true; this.dirty(); } };
+        skyOnly: !!st.noGround, startAz: this._view.az, cancelled: () => this._wideTok !== tok, onTier: () => { this._wideAny = true; this._wideRev = (this._wideRev || 0) + 1; this.dirty(); } };
       this.setState({ wideBusy: q });
-      S.pano.strip(sc, out, o).then(ok => { if (this._wideTok !== tok) return; if (ok) { this._wideKey = key; this._wideAny = true; if (q === 'sharp') this._wideSharpFor = base; } this._wideWant = null; this.setState({ wideBusy: false }); this.dirty();
+      S.pano.strip(sc, out, o).then(ok => { if (this._wideTok !== tok) return; if (ok) { this._wideKey = key; this._wideAny = true; this._wideRev = (this._wideRev || 0) + 1; if (q === 'sharp') this._wideSharpFor = base; } this._wideWant = null; this.setState({ wideBusy: false }); this.dirty();
         /* on a computer the sharp version follows by itself once the view has settled */
         if (ok && q === 'draft' && !this.touch) this._autoSharpT = setTimeout(() => { if (this.wide() && !this.state.playing && !this._drag && !this._sdrag && this._wideKey === key) this.wideSharpen(); }, 900); })
         .catch(() => { this._wideWant = null; this.setState({ wideBusy: false }); });
@@ -3118,49 +3375,59 @@ class Component extends DCLogic {
     this.wideStrip(when, p, gain);
     if (!this._wideAny) return;
     ctx.fillStyle = '#050508'; ctx.fillRect(0, 0, W, H);
-    const TOP = S.pano ? S.pano.TOP : 90, BOT = S.pano ? S.pano.BOT : -40;
+    const TOP = S.pano ? S.pano.TOP : 90, BOT = S.pano ? S.pano.BOT : -40, m = this.projMode();
     const dpp = v.hfov / W, span = H * dpp;
     /* the vertical aim keeps the strip on screen; a view taller than the strip is centred on it */
-    const top = span >= TOP - BOT ? (TOP + BOT) / 2 + span / 2 : Math.min(TOP, Math.max(BOT + span, v.alt + span / 2));
-    v.alt = top - span / 2;
+    if (m === 'equi') { const top0 = span >= TOP - BOT ? (TOP + BOT) / 2 + span / 2 : Math.min(TOP, Math.max(BOT + span, v.alt + span / 2)); v.alt = top0 - span / 2; }
+    else this.projClamp(v);
+    const P = this.wideProj(v, W, H), top = v.alt + span / 2;
     const X = az => (az - (v.az - v.hfov / 2)) / dpp, Y = alt => (top - alt) / dpp;
     const out = this._wideCv;
-    if (out && out.width) {
-      const PPD = out.width / 360, sw = 360 / dpp, y0 = Y(TOP), sh = (TOP - BOT) / dpp;
+    if (m !== 'equi') this.projDraw(ctx, W, H, P);
+    else if (out && out.width) {
+      const sw = 360 / dpp, y0 = Y(TOP), sh = (TOP - BOT) / dpp;
       let x0 = X(0) % sw; if (x0 > 0) x0 -= sw;
       ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       for (let x = x0; x < W; x += sw) ctx.drawImage(out, 0, 0, out.width, out.height, x, y0, sw, sh);
       ctx.restore();
     }
+    const copies = P.cylish ? [-1, 0, 1] : [0];
     /* the horizon, faintly, and the compass points along it */
     ctx.save();
-    ctx.strokeStyle = 'rgba(240,236,228,.18)'; ctx.lineWidth = dpr; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(W, Y(0)); ctx.stroke();
+    ctx.strokeStyle = st.noGround ? 'rgba(240,236,228,.5)' : 'rgba(240,236,228,.18)'; ctx.lineWidth = (st.noGround ? 1.5 : 1) * dpr;
+    const hz = []; for (let a = -180; a <= 180; a += 3) hz.push([P.l0 + a, 0]);
+    this.projLine(ctx, P, hz, false);
     ctx.fillStyle = 'rgba(232,201,138,.85)'; ctx.font = '600 ' + Math.round(12 * dpr) + 'px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
     const PT = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-    for (let a = Math.ceil((v.az - v.hfov / 2) / 45) * 45; a <= v.az + v.hfov / 2; a += 45) ctx.fillText(PT[(((a / 45) % 8) + 8) % 8], X(a), Y(0) - 8 * dpr);
+    PT.forEach((name, i) => { const q = P.fwd(0, i * 45); if (!q) return; copies.forEach(k => { const x = q.x + k * P.period; if (x > -20 && x < W + 20 && q.y > 0 && q.y < H) ctx.fillText(name, x, q.y - 8 * dpr); }); });
     ctx.restore();
-    /* names on the strip, through its own straight-line projection */
+    /* the figure for scale and the pin, as in the narrower view, through the same projection. On a little
+       planet up is outwards from the middle, so the figure would lie on its side: the pin stands in for it */
+    const pr = (alt, az) => P.fwd(alt, az);
+    this._figTop = null;
+    if (m !== 'planet') this.drawFigure(ctx, W, H, v, pr);
+    const fgw = this.fgInfo(), ftw = this._figTop;
+    if (ftw) this.pushpin(ctx, ftw.x, ftw.y - 6 * dpr, 0.8 * dpr);
+    else if (fgw && fgw.alt != null) { const q = pr(fgw.alt, fgw.az); if (q) this.pushpin(ctx, q.x, q.y, 0.85 * dpr); }
+    /* names on the strip, through the same projection */
     const lo = this.showOpts();
-    if ((lo.names || lo.objects || lo.cons) && S.skyLabels) {
-      const proj = (alt, az) => { const d = ((az - v.az) % 360 + 540) % 360 - 180; return { x: W / 2 + d / dpp, y: Y(alt) }; };
-      S.drawLabels(ctx, S.skyLabels(when, p.lat, p.lon, lo), proj, W, H, { dpr, starLim: 1.3 });
-    }
-    /* the panorama, frame by frame, laid on the strip: lines are straight in this projection */
+    if ((lo.names || lo.objects || lo.cons) && S.skyLabels) S.drawLabels(ctx, S.skyLabels(when, p.lat, p.lon, lo), pr, W, H, { dpr, starLim: 1.3 });
+    /* the panorama, frame by frame, and the rectangle it will come out as once stitched */
     if (st.pano && S.pano) {
       const b = this.panoBox(), L = this.lens(), g = S.pano.grid(b, L, this.panoOv());
-      const poly = (pts, close) => { for (let k = -1; k <= 1; k++) { ctx.beginPath(); pts.forEach(([az, alt], i) => { const x = X(az + k * 360), y = Y(alt); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); if (close) ctx.closePath(); ctx.stroke(); } };
+      this.projCrop(ctx, W, H, P, b, dpr);
       ctx.save();
       ctx.strokeStyle = 'rgba(240,236,228,.42)'; ctx.lineWidth = dpr;
-      if (st.panoFrames !== false) g.rows.forEach(row => row.az.forEach(az => poly(S.pano.footprint(az, row.t, L), true)));
+      if (st.panoFrames !== false) g.rows.forEach(row => row.az.forEach(az => this.projLine(ctx, P, S.pano.footprint(az, row.t, L), true)));
       ctx.strokeStyle = '#D6B368'; ctx.lineWidth = 2 * dpr;
-      poly([[b.az, b.hi], [b.az + b.w, b.hi], [b.az + b.w, b.lo], [b.az, b.lo]], true);
+      this.projLine(ctx, P, [[b.az, b.hi], [b.az + b.w, b.hi], [b.az + b.w, b.lo], [b.az, b.lo]], true);
       ctx.fillStyle = '#D6B368';
       [[b.az, b.hi], [b.az + b.w, b.hi], [b.az + b.w, b.lo], [b.az, b.lo], [b.az + b.w / 2, b.hi], [b.az + b.w / 2, b.lo], [b.az, (b.lo + b.hi) / 2], [b.az + b.w, (b.lo + b.hi) / 2]]
-        .forEach(([az, alt]) => { for (let k = -1; k <= 1; k++) ctx.fillRect(X(az + k * 360) - 4 * dpr, Y(alt) - 4 * dpr, 8 * dpr, 8 * dpr); });
+        .forEach(([az, alt]) => { const q = P.fwd(alt, az); if (q) copies.forEach(k => ctx.fillRect(q.x + k * P.period - 4 * dpr, q.y - 4 * dpr, 8 * dpr, 8 * dpr)); });
       ctx.restore();
     }
-    const P = window.NoctoPlan, E = this.E;
-    if (P) { const k = P.skyAt(when, p.lat, p.lon), core = E.eq2horiz(...this.coreRD(), p.lat, E.lstOf(E.jdFrom(when), p.lon)).alt;
+    const NP = window.NoctoPlan, E = this.E;
+    if (NP) { const k = NP.skyAt(when, p.lat, p.lon), core = E.eq2horiz(...this.coreRD(), p.lat, E.lstOf(E.jdFrom(when), p.lon)).alt;
       this._hud = { sun: k.sun.alt, moon: k.moon.alt, frac: k.moon.frac, core }; }
     if (st.frame && !st.pano && S.pano) {
       const L = this.lens(), pts = S.pano.footprint(v.az, v.alt, L);
@@ -3171,6 +3438,216 @@ class Component extends DCLogic {
       ctx.fillText(this.kit().focal + ' mm', left, top - 8 * dpr); ctx.restore();
     }
     this._fr = null;
+  }
+  /* ---- panorama projections ----
+     How the stitched panorama will come out. The wide view is always made as one equirectangular
+     strip; any other projection is that strip remapped on the graphics card, pixel by pixel, and
+     everything drawn over it (horizon, names, frames, the figure, the box and its crop) goes through
+     the same sums, so taps and drags land where they look. Cylindrical, Mercator and equirectangular
+     run round the whole horizon; Stereographic and Panini are centred on the panorama, as a stitcher
+     centres them, and stop short of the view behind; Little planet looks straight down. */
+  PROJS = [
+    { key: 'equi', label: 'Equirectangular' },
+    { key: 'cyl', label: 'Cylindrical' },
+    { key: 'merc', label: 'Mercator' },
+    { key: 'stereo', label: 'Stereographic' },
+    { key: 'panini', label: 'Panini' },
+    { key: 'planet', label: 'Little planet' },
+  ];
+  PROJ_MIN = 60;
+  projMode() {
+    if (this._projMode === undefined) { try { this._projMode = localStorage.getItem('noctography.scout.panoProj') || 'equi'; } catch (e) { this._projMode = 'equi'; } }
+    const m = this.PROJS.some(q => q.key === this._projMode) ? this._projMode : 'equi';
+    return m !== 'equi' && !this.projGL() ? 'equi' : m;
+  }
+  projName(m) { const q = this.PROJS.find(x => x.key === (m || this.projMode())); return q ? q.label : ''; }
+  projSet(m) {
+    this._projMode = m; try { localStorage.setItem('noctography.scout.panoProj', m); } catch (e) {}
+    this.track && this.track('scout/proj-' + m);
+    const v = this._view;
+    if (v && this.state.pano) {
+      const b = this.panoBox(); v.az = b.az + b.w / 2;
+      if (m === 'equi') this.fitPano(b);
+      else if (m === 'planet') v.hfov = 360;
+      else v.hfov = Math.min(360, Math.max(v.hfov, b.w * 1.15 + 12, this.PROJ_MIN + 1));
+    }
+    this.setState({ panoProj: m }, () => { this.syncView(); this.dirty(); });
+  }
+  /* the sums: lambda (radians from the centre) and phi (radians up) to flat X, Y with Y up, and back.
+     null where a projection cannot reach. Panini is the d = 1 case, the usual one. */
+  projFwd(m, l, p) {
+    if (m === 'equi') return [l, p];
+    if (m === 'cyl') return Math.abs(p) > 1.53 ? null : [l, Math.tan(p)];
+    if (m === 'merc') return Math.abs(p) > 1.53 ? null : [l, Math.log(Math.tan(Math.PI / 4 + p / 2))];
+    if (m === 'stereo') { const c = 1 + Math.cos(p) * Math.cos(l); if (c < 0.03) return null; const k = 2 / c; return [k * Math.cos(p) * Math.sin(l), k * Math.sin(p)]; }
+    if (m === 'panini') { if (Math.abs(l) > 2.97 || Math.abs(p) > 1.53) return null; const S = 2 / (1 + Math.cos(l)); return [S * Math.sin(l), S * Math.tan(p)]; }
+    if (m === 'planet') { const th = Math.PI / 2 + p; if (th > Math.PI - 0.06) return null; const r = 2 * Math.tan(th / 2); return [r * Math.sin(l), r * Math.cos(l)]; }
+    return null;
+  }
+  projInv(m, X, Y) {
+    if (m === 'equi') return Math.abs(Y) > Math.PI / 2 ? null : [X, Y];
+    if (m === 'cyl') return [X, Math.atan(Y)];
+    if (m === 'merc') return [X, 2 * Math.atan(Math.exp(Y)) - Math.PI / 2];
+    if (m === 'stereo') { const r = Math.hypot(X, Y); if (r < 1e-9) return [0, 0]; const c = 2 * Math.atan(r / 2); return [Math.atan2(X * Math.sin(c), r * Math.cos(c)), Math.asin(Math.max(-1, Math.min(1, Y * Math.sin(c) / r)))]; }
+    if (m === 'panini') { const l = 2 * Math.atan(X / 2), S = 2 / (1 + Math.cos(l)); return [l, Math.atan(Y / S)]; }
+    if (m === 'planet') { const r = Math.hypot(X, Y), th = 2 * Math.atan(r / 2); return [Math.atan2(X, Y), th - Math.PI / 2]; }
+    return null;
+  }
+  /* keep the aim where the projection has something to show */
+  projClamp(v) {
+    const m = this.projMode(); if (m === 'planet' || m === 'equi') return;
+    const BOT = this.S.pano ? this.S.pano.BOT : -40;
+    v.alt = Math.max(BOT + 10, Math.min(60, v.alt));
+    if (m === 'stereo' || m === 'panini') { const b = this.panoBox(), c = b.az + b.w / 2; let d = ((v.az - c) % 360 + 540) % 360 - 180; d = Math.max(-150, Math.min(150, d)); v.az = c + d; }
+  }
+  /* the wide view's projection for this aim and screen: fwd (alt, az) to a point on screen, inv back */
+  wideProj(v, W, H) {
+    const m = this.projMode(), D = Math.PI / 180, cylish = m === 'equi' || m === 'cyl' || m === 'merc';
+    const wrap = a => ((a % 360) + 540) % 360 - 180, b = this.panoBox();
+    let f, l0, Xc = 0, Yc = 0;
+    if (m === 'planet') { l0 = v.az; f = 0.21 * Math.min(W, H) * 360 / Math.max(this.PROJ_MIN, Math.min(360, v.hfov)); }
+    else {
+      const half = Math.min(v.hfov, cylish ? 360 : 300) / 2 * D;
+      f = (W / 2) / (cylish ? half : 2 * Math.tan(half / 2));
+      l0 = cylish ? v.az : b.az + b.w / 2;
+      const c = this.projFwd(m, cylish ? 0 : wrap(v.az - l0) * D, 0); Xc = c ? c[0] : 0;
+      const r = this.projFwd(m, 0, v.alt * D); Yc = r ? r[1] : 0;
+    }
+    const fwd = (alt, az, ref) => {
+      let dl = wrap(az - l0); if (ref != null) dl = ref + wrap(dl - ref);
+      const r = this.projFwd(m, dl * D, alt * D); if (!r) return null;
+      return { x: W / 2 + f * (r[0] - Xc), y: H / 2 - f * (r[1] - Yc), dl };
+    };
+    const inv = (x, y) => {
+      const r = this.projInv(m, (x - W / 2) / f + Xc, (H / 2 - y) / f + Yc); if (!r) return null;
+      const alt = r[1] / D; if (!(alt <= 90 && alt >= -90)) return null;
+      return { az: l0 + r[0] / D, alt };
+    };
+    return { m, cylish, f, l0, Xc, Yc, fwd, inv, period: f * 2 * Math.PI, jump: Math.max(W, H) * 0.5, dpp: 1 / (f * D),
+      modeIx: ['equi', 'cyl', 'merc', 'stereo', 'panini', 'planet'].indexOf(m) };
+  }
+  /* a line through the projection: filled in every degree and a half so it bends as the picture does,
+     broken where it runs off the projection or round the back */
+  projLine(ctx, P, pts, close) {
+    if (!pts || pts.length < 2) return;
+    const dense = [], seg = (a, b) => { const da = b[0] - a[0], de = b[1] - a[1], n = Math.max(1, Math.ceil(Math.max(Math.abs(da), Math.abs(de)) / 1.5)); for (let i = 0; i < n; i++) dense.push([a[0] + da * i / n, a[1] + de * i / n]); };
+    for (let i = 0; i < pts.length - 1; i++) seg(pts[i], pts[i + 1]);
+    if (close) { seg(pts[pts.length - 1], pts[0]); dense.push(pts[0]); } else dense.push(pts[pts.length - 1]);
+    (P.cylish ? [-1, 0, 1] : [0]).forEach(k => {
+      ctx.beginPath(); let pen = false, prev = null, ref = null;
+      dense.forEach(([az, alt]) => {
+        const q = P.fwd(alt, az, P.cylish ? ref : null);
+        if (!q) { pen = false; prev = null; return; }
+        if (P.cylish) ref = q.dl;
+        const x = q.x + k * P.period, y = q.y;
+        if (pen && prev && Math.hypot(x - prev.x, y - prev.y) > P.jump) pen = false;
+        if (pen) ctx.lineTo(x, y); else { ctx.moveTo(x, y); pen = true; }
+        prev = { x, y };
+      });
+      ctx.stroke();
+    });
+  }
+  projOutline(b) {
+    const pts = [], n = Math.max(8, Math.ceil(b.w)), k = Math.max(4, Math.ceil(b.hi - b.lo));
+    for (let i = 0; i <= n; i++) pts.push([b.az + b.w * i / n, b.hi]);
+    for (let i = 1; i <= k; i++) pts.push([b.az + b.w, b.hi - (b.hi - b.lo) * i / k]);
+    for (let i = 1; i <= n; i++) pts.push([b.az + b.w - b.w * i / n, b.lo]);
+    for (let i = 1; i < k; i++) pts.push([b.az, b.lo + (b.hi - b.lo) * i / k]);
+    return pts;
+  }
+  /* the shape the stitched panorama comes out as, across by down, centred as a stitcher centres it.
+     null when the panorama is too wide for the projection to hold */
+  projAspect(b, m) {
+    m = m || this.projMode(); const D = Math.PI / 180, c = b.az + b.w / 2;
+    if ((m === 'stereo' || m === 'panini') && b.w > 300) return null;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const [az, alt] of this.projOutline(b)) {
+      const r = this.projFwd(m, (az - c) * D, Math.min(89, alt) * D); if (!r) return null;
+      x0 = Math.min(x0, r[0]); x1 = Math.max(x1, r[0]); y0 = Math.min(y0, r[1]); y1 = Math.max(y1, r[1]);
+    }
+    return y1 > y0 ? (x1 - x0) / (y1 - y0) : null;
+  }
+  ratioLabel(r) { return r == null ? '' : r >= 1 ? (r < 10 ? r.toFixed(1) : Math.round(r)) + ':1' : '1:' + (1 / r).toFixed(1); }
+  /* everything outside the stitched rectangle dimmed, and the rectangle named with its shape */
+  projCrop(ctx, W, H, P, b, dpr) {
+    const asp = this.projAspect(b, P.m); if (asp == null) return;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, ref = null;
+    for (const [az, alt] of this.projOutline(b)) {
+      const q = P.fwd(Math.min(89, alt), az, P.cylish ? ref : null); if (!q) return;
+      if (P.cylish) ref = q.dl;
+      x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y);
+    }
+    if (!(x1 > x0 && y1 > y0)) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.fill('evenodd');
+    ctx.strokeStyle = 'rgba(240,236,228,.38)'; ctx.lineWidth = dpr; ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); ctx.setLineDash([]);
+    ctx.fillStyle = '#D6B368'; ctx.font = '600 ' + Math.round(12 * dpr) + 'px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+    /* above the rectangle, as the frame's label sits; inside it when the top panel would cover that */
+    const above = y0 > 200 * dpr, tx = Math.max(8 * dpr, Math.min(W - 220 * dpr, x0 + (above ? 0 : 8 * dpr))), ty = above ? y0 - 8 * dpr : Math.max(y0, 150 * dpr) + 18 * dpr;
+    ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 3 * dpr;
+    ctx.fillText(this.projName(P.m) + ' \u00b7 ' + this.ratioLabel(asp), tx, ty);
+    ctx.restore();
+  }
+  PROJ_VS = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }';
+  PROJ_FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D tex; uniform vec2 res; uniform float f, Xc, Yc, l0, mode, top, bot;
+const float PI = 3.141592653589793;
+void main() {
+  float X = (gl_FragCoord.x - res.x * 0.5) / f + Xc, Y = (gl_FragCoord.y - res.y * 0.5) / f + Yc;
+  float l = X, p = 0.0;
+  if (mode < 1.5) { p = atan(Y); }
+  else if (mode < 2.5) { p = 2.0 * atan(exp(Y)) - PI * 0.5; }
+  else if (mode < 3.5) { float r = length(vec2(X, Y)); if (r < 1e-6) { l = 0.0; p = 0.0; } else { float c = 2.0 * atan(r / 2.0); l = atan(X * sin(c), r * cos(c)); p = asin(clamp(Y * sin(c) / r, -1.0, 1.0)); } }
+  else if (mode < 4.5) { l = 2.0 * atan(X / 2.0); float S = 2.0 / (1.0 + cos(l)); p = atan(Y / S); }
+  else { float r = length(vec2(X, Y)); l = r < 1e-6 ? 0.0 : atan(X, Y); p = 2.0 * atan(r / 2.0) - PI * 0.5; }
+  float az = l0 + degrees(l), alt = degrees(p);
+  if (alt > top) { gl_FragColor = vec4(0.0); return; }
+  vec4 c = texture2D(tex, vec2(fract(az / 360.0), clamp((top - alt) / (top - bot), 0.0, 1.0)));
+  if (alt < bot) { c.rgb = mix(c.rgb, vec3(0.024, 0.027, 0.051), clamp((bot - alt) / 25.0, 0.0, 1.0)); c.a = 1.0; }
+  gl_FragColor = c;
+}`;
+  /* one small WebGL1 canvas for the remap, made the first time a projection is wanted; null where the
+     browser has none, and then only equirectangular is offered */
+  projGL() {
+    if (this._pgl !== undefined) return this._pgl;
+    this._pgl = null;
+    try {
+      const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true });
+      if (!gl) return null;
+      const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, this.PROJ_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, this.PROJ_FS)); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+      gl.useProgram(pr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+      const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, val]) => gl.texParameteri(gl.TEXTURE_2D, k, val));
+      const U = {}; ['tex', 'res', 'f', 'Xc', 'Yc', 'l0', 'mode', 'top', 'bot'].forEach(n => { U[n] = gl.getUniformLocation(pr, n); });
+      this._pgl = { cv, gl, U, max: gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096, rev: -1, src: null };
+    } catch (e) { console.warn('Scout: panorama projections unavailable', e); this._pgl = null; }
+    return this._pgl;
+  }
+  projDraw(ctx, W, H, P) {
+    const G = this.projGL(), out = this._wideCv; if (!G || !out || !out.width) return;
+    const { cv, gl, U } = G, S = this.S;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    gl.viewport(0, 0, W, H);
+    /* the strip goes up to the card only when it has changed: a new tier, a new moment, a new look */
+    if (G.rev !== this._wideRev || G.src !== out) {
+      let src = out;
+      if (out.width > G.max || out.height > G.max) { const k = G.max / Math.max(out.width, out.height), t = G.tmp || (G.tmp = document.createElement('canvas')); t.width = Math.floor(out.width * k); t.height = Math.floor(out.height * k); t.getContext('2d').drawImage(out, 0, 0, t.width, t.height); src = t; }
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      G.rev = this._wideRev; G.src = out;
+    }
+    gl.uniform1i(U.tex, 0); gl.uniform2f(U.res, W, H); gl.uniform1f(U.f, P.f); gl.uniform1f(U.Xc, P.Xc); gl.uniform1f(U.Yc, P.Yc);
+    gl.uniform1f(U.l0, P.l0); gl.uniform1f(U.mode, P.modeIx); gl.uniform1f(U.top, S.pano ? S.pano.TOP : 90); gl.uniform1f(U.bot, S.pano ? S.pano.BOT : -40);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    ctx.drawImage(cv, 0, 0);
   }
   fitPano(b) { const v = this._view; v.az = b.az + b.w / 2; v.alt = (b.lo + b.hi) / 2; v.hfov = Math.max(v.hfov, Math.min(360, b.w >= 359 ? 360 : b.w * 1.15 + 12)); }
   /* Star trails, drawn as trails: every star's path from when the trails started to the time shown,
@@ -3190,7 +3667,7 @@ class Component extends DCLogic {
       g.beginPath(); let pen = false, any = false;
       for (let k = 0; k <= N; k++) {
         const ha = (lst0 + dL * k / N - s.ra) * D, ch = Math.cos(ha), sa = sd * sl + cd * cl * ch;
-        if (sa < -0.02) { pen = false; continue; }
+        if (sa < (this.state.noGround ? -1.1 : -0.02)) { pen = false; continue; }
         const q = pr(Math.asin(sa) / D, Math.atan2(-cd * Math.sin(ha), sd * cl - cd * sl * ch) / D);
         if (!q || q.x < -60 || q.x > W + 60 || q.y < -60 || q.y > H + 60) { pen = false; continue; }
         if (pen) { g.lineTo(q.x, q.y); any = true; } else { g.moveTo(q.x, q.y); pen = true; }
@@ -3237,7 +3714,7 @@ class Component extends DCLogic {
     if (st.pano && v.hfov > 95 && !st.playing) this.wideStrip(when, p, gain);
     const sx = this._sky.getContext('2d');
     sx.setTransform(1, 0, 0, 1, 0, 0); sx.globalAlpha = 1; sx.globalCompositeOperation = 'source-over';
-    const r = S.drawSky(sx, W, H, view, when, p.lat, p.lon, { gain, dpr, coarse: st.playing || !!st.live || moving, map: S.skyDataReady() ? { stars: true, lines: !!(st.show && st.show.cons), grid: !!(st.show && st.show.grid) } : null, labels: this.showOpts() });
+    const r = S.drawSky(sx, W, H, view, when, p.lat, p.lon, { gain, dpr, below: !!st.noGround, coarse: st.playing || !!st.live || moving, map: S.skyDataReady() ? { stars: true, lines: !!(st.show && st.show.cons), grid: !!(st.show && st.show.grid) } : null, labels: this.showOpts() });
     if (st.ha && this._ha) this.drawHa(sx, W, H, view, when, p, r.sky, gain);
     if (st.dso !== false) this.drawDso(sx, W, H, view, when, p, r.sky, gain);
     /* the moon's own wash over the sky, and the towns' domes on the horizon */
@@ -3251,7 +3728,10 @@ class Component extends DCLogic {
       if (this._trailFrom == null || this._min < this._trailFrom) this._trailFrom = this._min;
       this.drawTrails(cx, W, H, view, this.noon() + this._trailFrom * 60000, when.getTime(), p, r.sky.sun.alt, dpr);
     }
-    if (sc && sc.ok && sc.rings.some(Boolean) && !(st.live && st.liveMode === 'live' && st.noGround)) {
+    /* Sky only (st.noGround, in every mode): no ground at all; the sky carries on below the horizon
+       under a see-through wash, for a plain planetarium, or for when the terrain is wrong */
+    if (st.noGround && S.belowWash) S.belowWash(cx, W, H, S.projector(view.alt, view.az, view.hfov, view.vfov, W, H), view, { dpr });
+    else if (sc && sc.ok && sc.rings.some(Boolean)) {
       const g = sc.canvas;
       if (g.width !== W || g.height !== H) { g.width = W; g.height = H; }
       const s = r.sky;
@@ -3903,12 +4383,18 @@ class Component extends DCLogic {
     const st = this.state, S = this.S;
     if (!st.pano || !S || !S.pano || !this._view) return { panoPillOn: false, panoDetailOn: false, panoOn: false, panoRows: [], panoWidths: [], panoTops: [], panoOvs: [] };
     const E = this.E, b = this.panoBox(), L = this.lens(), ov = this.panoOv(), g = S.pano.grid(b, L, ov);
+    const projOk = !!this.projGL(), asp = this.projAspect(b);
     const a360 = a => Math.round(((a % 360) + 360) % 360), cmp = a => (E && E.compass ? ' ' + E.compass(((a % 360) + 360) % 360) : '');
     const dg = a => { const q = Math.round(a); return (q < 0 ? '\u2212' : '+') + Math.abs(q) + '\u00b0'; };
     const setBox = patch => { const nb = Object.assign({}, b, patch); if (patch.w != null) nb.az = b.az + b.w / 2 - patch.w / 2; this.fitPano(nb); this.setState({ panoBox: nb }, () => { this.syncView(); this.dirty(); }); };
     return {
       panoOn: true, panoPillOn: !st.panoDetail, panoDetailOn: !!st.panoDetail,
-      panoSize: Math.round(b.w) + '\u00b0 \u00d7 ' + Math.round(b.hi - b.lo) + '\u00b0',
+      panoSize: Math.round(b.w) + '\u00b0 \u00d7 ' + Math.round(b.hi - b.lo) + '\u00b0' + (asp != null ? ' \u00b7 ' + this.ratioLabel(asp) : ''),
+      /* projections: offered only where the browser can draw them */
+      projPickOn: projOk, projValue: this.projMode(), onProj: e => this.projSet(e.target.value),
+      projOpts: this.PROJS.map(q => ({ value: q.key, label: q.label })),
+      panoProjs: projOk ? this.PROJS.map(q => ({ label: q.label, ...(this.projMode() === q.key ? ON : OFF), pick: () => this.projSet(q.key) })) : [],
+      panoOut: this.projName() + (asp != null ? ': comes out about ' + this.ratioLabel(asp) + ' once stitched' : ': too wide to stitch this way, try Cylindrical or Little planet'),
       panoDetailToggle: () => this.setState({ panoDetail: !st.panoDetail }),
       ...(() => { const on = st.panoFrames !== false; return { panoFramesPressed: on ? 'true' : 'false', panoFramesLabel: on ? 'Hide the frames' : 'Show the frames',
         panoFramesEdge: on ? '#D6B368' : 'rgba(240,236,228,.2)', panoFramesBg: on ? 'rgba(214,179,104,.14)' : 'none', panoFramesFg: on ? '#D6B368' : '#ADA79B',
@@ -4466,6 +4952,9 @@ class Component extends DCLogic {
       },
       credits: st.mapOn && st.mapBase === 'map' ? 'Map \u00a9 OpenStreetMap contributors' : this.creditsLine(),
       mapBases: [['sat', 'Satellite'], ['map', 'Map']].map(([k, label]) => ({ label, ...((st.mapBase || 'sat') === k ? ON : OFF), pick: () => this.setState({ mapBase: k }, () => this.drawMapView()) })),
+      /* names over the satellite photo, each kind its own switch (the Map has its own names) */
+      namesChipsOn: (st.mapBase || 'sat') === 'sat',
+      nameChips: [['peaks', 'Peaks'], ['water', 'Water'], ['places', 'Places']].map(([k, label]) => { const on = !!this.namesCfg()[k]; return { label, ...(on ? ON : OFF), pressed: on ? 'true' : 'false', pick: () => this.namesFlip(k) }; }),
       timeLabel: fl,
       dateLabel: DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' \u00b7 ' + this.zoneLabel(ms),
       ...this.calVals(ON, n), ...this.planVals(), ...this.walkVals(ON, OFF), ...this.findVals(ON, OFF),
@@ -4524,7 +5013,9 @@ class Component extends DCLogic {
         if (d.crashed && d.cap) return 'Now ' + name + ': lowered after Scout closed unexpectedly.' + (this.isPhone() ? '' : ' Pick a level to try again.');
         if (!this.hd) return 'Simple ground: ' + d.why;
         return 'Now ' + name + (d.pick === 'auto' ? '. ' + d.why : '.'); })(),
-      grounds: this.GROUNDS.map(([k, label]) => ({ label, ...(st.ground === k ? ON : { ...OFF, bg: 'rgba(10,10,11,.6)' }), pick: set('ground', k) })),
+      /* Sky only sits with the grounds because it is one: no ground at all */
+      grounds: this.GROUNDS.map(([k, label]) => ({ label, ...(!st.noGround && st.ground === k ? ON : { ...OFF, bg: 'rgba(10,10,11,.6)' }), pick: () => this.skyOnlySet(false, k) }))
+        .concat([{ label: 'Sky only', ...(st.noGround ? ON : { ...OFF, bg: 'rgba(10,10,11,.6)' }), pick: () => this.skyOnlySet(true) }]),
       toggles: [
         { label: 'Frame', ...(st.frame ? ON : OFF), flip: () => this.setState({ frame: !st.frame, pano: false }, () => this.dirty()) },
         { label: 'Panorama', ...(st.pano ? ON : OFF), flip: () => this.setPano(!st.pano) },
