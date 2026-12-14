@@ -272,7 +272,7 @@ function buildLighthouse(L){ const S = new Soup(); lighthouse(S, L);
 function buildMill(P){ const S = new Soup(); if (P.type === 'P') post(S, P); else tower(S, P); return S; }
 
 /* ---------------- the catalogue ---------------- */
-const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=3', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=3'; } })();
+const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=4', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=4'; } })();
 const BASE = DATA_URL.replace(/[^/]*$/, ''), FG_DIR = '../foregrounds/';
 const RANGE = 20000;                 /* metres: as far as Scout draws its own lighthouses */
 const SAME = 30;                     /* metres: Scout's own rule for a landmark drawn by hand and its list block beside it */
@@ -308,7 +308,7 @@ const BUNDLES = new Map();
 function bundle(name){
   let b = BUNDLES.get(name); if (b) return b;
   BUNDLES.set(name, b = { buf: null });
-  fetch(BASE + FG_DIR + name + '?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(buf => { if (buf) { b.buf = buf; gen++; repaint(); } }).catch(() => {});
+  fetch(BASE + FG_DIR + name + '?v=2').then(r => r.ok ? r.arrayBuffer() : null).then(buf => { if (buf) { b.buf = buf; gen++; repaint(); } }).catch(() => {});
   return b;
 }
 function fileOf(m){
@@ -326,7 +326,18 @@ function fileOf(m){
 function offset(m, x, y){ return { lat: m.lat + y / 111320, lon: m.lon + x / (111320 * Math.cos(m.lat * D2R)) }; }
 /* the ground a model stands on, from Scout: at its origin, or for a model file at the reference point beside it that was on my own ground */
 function standOn(sc, m){
-  if (m.k === 'M') { if (m.e.sea) return 0; const r = offset(m, m.e.ref[0], m.e.ref[1]); return sc.groundAt(r.lat, r.lon); }
+  if (m.k === 'M') {
+    if (m.e.sea) return 0;
+    /* a model with its own height above sea level (z0: a dam, measured on the laser survey) stands at that height, moved by
+       however much Scout's ground differs from the survey's at a few points of bare ground round it (g0) */
+    if (m.e.z0 != null) {
+      const d = [];
+      for (const p of m.e.g0 || []) { const q = offset(m, p[0], p[1]), g = sc.groundAt(q.lat, q.lon); if (g != null && g === g) d.push(g - p[2]); }
+      d.sort((a, b) => a - b); const n = d.length, k = !n ? 0 : n % 2 ? d[n >> 1] : (d[n / 2 - 1] + d[n / 2]) / 2;
+      return m.e.z0 + Math.max(-30, Math.min(30, k));
+    }
+    const r = offset(m, m.e.ref[0], m.e.ref[1]); return sc.groundAt(r.lat, r.lon);
+  }
   return sc.groundAt(m.lat, m.lon);
 }
 /* how far a model file reaches from its origin: for a windmill, its sails */
@@ -349,8 +360,12 @@ async function structures(o, list){
     if (m.k === 'M') {
       /* a model file's footprint: one outline a piece, in metres from its origin */
       const cl = Math.cos(m.lat * D2R);
-      for (const p of m.e.fp) { const pts = new Float64Array(p.length * 2); p.forEach((q, i) => { pts[i * 2] = m.lon + q[0] / (111320 * cl); pts[i * 2 + 1] = m.lat + q[1] / 111320; });
-        out.push({ h: 0.01, mh: 0, pts, c: [m.lon, m.lat], d, taper: 1, roof: { shape: 'flat', rh: 0 }, hand: 'model ' + m.name, fg: m.id, fgH: m.h, thin: m.id.slice(0, 3) === 'wm-' ? reach(m) + 1.5 : 0, sink: m.e.sink }); }
+      /* cf (a dam): Scout's surface is cut to the bare ground inside the whole outline, as for any model, and goes down out of
+         sight (sink) only inside cf, 3 m in from the edge, where the model's own ground covers it */
+      const put = (p, sink) => { const pts = new Float64Array(p.length * 2); p.forEach((q, i) => { pts[i * 2] = m.lon + q[0] / (111320 * cl); pts[i * 2 + 1] = m.lat + q[1] / 111320; });
+        out.push({ h: 0.01, mh: 0, pts, c: [m.lon, m.lat], d, taper: 1, roof: { shape: 'flat', rh: 0 }, hand: 'model ' + m.name, fg: m.id, fgH: m.h, thin: m.id.slice(0, 3) === 'wm-' ? reach(m) + 1.5 : 0, sink }); };
+      if (m.e.cf) { for (const p of m.e.fp) put(p, undefined); for (const p of m.e.cf) put(p, m.e.sink); }
+      else for (const p of m.e.fp) put(p, m.e.sink);
       continue;
     }
     /* thin: the radius of a windmill's sails. Scout HD cuts the thin lump the survey made of the real sails inside it */
@@ -370,11 +385,31 @@ function bearingDist(lat0, lon0, lat, lon){
   const a = Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
   return { br: Math.atan2(y, x), d: 2 * 6371000 * Math.asin(Math.sqrt(Math.min(1, a))) };
 }
+/* a model that brings its own ground (fe: a dam, with a strip of bare ground round the wall) is eased into Scout's ground at its edge:
+   within fe metres of its outline each point's height goes over to Scout's own bare ground, a little under it at the very edge so
+   that Scout's surface laps over the seam. Without it, where Scout's ground is smoothed more than the survey's (the river below a
+   dam), a step of Scout's ground showed beside the model, and elsewhere the model's edge stood above the hillside */
+function feather(sc, m, F, g0){
+  const P = F.pos, n = P.length / 3, Z = new Float32Array(n), fe = m.e.fe, polys = m.e.fp, cl = Math.cos(m.lat * D2R);
+  for (let v = 0; v < n; v++) {
+    const x = P[v * 3], y = P[v * 3 + 1]; let d = 1e9;
+    for (const p of polys) for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      const ax = p[j][0], ay = p[j][1], bx = p[i][0] - ax, by = p[i][1] - ay, L = bx * bx + by * by;
+      const s = L > 0 ? Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / L)) : 0; d = Math.min(d, Math.hypot(x - ax - s * bx, y - ay - s * by)); }
+    Z[v] = P[v * 3 + 2];
+    if (d >= fe) continue;
+    const g = sc.groundAt(m.lat + y / 111320, m.lon + x / (111320 * cl)); if (g == null || g !== g) continue;
+    const w = 1 - d / fe, tz = g - g0 - 0.2 * w; Z[v] = Z[v] + (tz - Z[v]) * w;
+  }
+  return Z;
+}
 function meshFor(sc, placed){
   let nt = 0; for (const q of placed) nt += q.m.k === 'M' ? q.f.nt : soupOf(q.m).m.length;
   const pos = new Float32Array(nt * 9), uv = new Float32Array(nt * 6), nrm = new Float32Array(nt * 9); let o = 0;
   /* the colours, as a strip one texel each: paint colours first, then each new colour a model file brings, to 6 bits a channel */
-  const pal = [], seen = new Map(), slot = (r, g, b) => { const k = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2); let i = seen.get(k); if (i === undefined) { i = pal.length; pal.push([r, g, b]); seen.set(k, i); } return i; };
+  /* once the strip is full (4096 colours), a new colour takes the nearest one already in it */
+  const pal = [], seen = new Map(), slot = (r, g, b) => { const k = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2); let i = seen.get(k);
+    if (i === undefined) { if (pal.length < 4096) { i = pal.length; pal.push([r, g, b]); } else { let best = 1e9; for (let j = 0; j < pal.length; j++) { const p = pal[j], d = (p[0] - r) ** 2 + (p[1] - g) ** 2 + (p[2] - b) ** 2; if (d < best) { best = d; i = j; } } } seen.set(k, i); } return i; };
   const pk = PK.map(k => slot(PAL[k][0], PAL[k][1], PAL[k][2])), cu = [];
   const tri = (ax, ay, az, bx, by, bz, cx, cy, cz, ia, ib, ic) => {
     let nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay), ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az), nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
@@ -387,10 +422,13 @@ function meshFor(sc, placed){
     /* a tower standing in the sea is modelled in metres above Ordnance Datum; everything else stands on the ground under it */
     const ox = bd.d * Math.sin(bd.br), oy = bd.d * Math.cos(bd.br), oz = (sea ? 0 : q.g) - bd.d * bd.d / (2 * R_EFF);
     if (m.k === 'M') {
-      const F = q.f, P = F.pos, C = F.col, I = F.idx, ci = new Int32Array(P.length / 3).fill(-1);
-      const col = v => ci[v] >= 0 ? ci[v] : (ci[v] = slot(C[v * 3], C[v * 3 + 1], C[v * 3 + 2]));
+      const F = q.f, P = F.pos, C = F.col, I = F.idx, Z = m.e.fe ? feather(sc, m, F, q.g) : null;
+      /* one colour a triangle, the mean of its corners: the colours are looked up in a strip, so a triangle whose corners had
+         different colours ran through every colour that lay between them in the strip, in bands (green rings on a dam's wall) */
+      const z = v => Z ? Z[v] : P[v * 3 + 2];
       for (let t = 0; t < F.nt; t++) { const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2];
-        tri(ox + P[a * 3], oy + P[a * 3 + 1], oz + P[a * 3 + 2], ox + P[b * 3], oy + P[b * 3 + 1], oz + P[b * 3 + 2], ox + P[c * 3], oy + P[c * 3 + 1], oz + P[c * 3 + 2], col(a), col(b), col(c)); }
+        const k = slot((C[a * 3] + C[b * 3] + C[c * 3]) / 3 | 0, (C[a * 3 + 1] + C[b * 3 + 1] + C[c * 3 + 1]) / 3 | 0, (C[a * 3 + 2] + C[b * 3 + 2] + C[c * 3 + 2]) / 3 | 0);
+        tri(ox + P[a * 3], oy + P[a * 3 + 1], oz + z(a), ox + P[b * 3], oy + P[b * 3 + 1], oz + z(b), ox + P[c * 3], oy + P[c * 3 + 1], oz + z(c), k, k, k); }
       continue;
     }
     const S = soupOf(m);
@@ -483,17 +521,36 @@ async function search(q, n){
    1.7 m up to two thirds of the way up the model must pass over everything between. North of the model comes first (south of it
    below the equator), so the sky beyond it is the night sky's side; then the nearest distance. Returns null if from is already clear
    or nothing is. */
+/* the tops of the trees Scout draws one by one near the eye (they are not in its surface, which is cut to the ground under a
+   wood), on the grid of its nearest ring, so that a clear view is not one straight into a wood */
+function treeTops(sc){
+  const x = sc.rings && sc.rings[0], T = x && x.data && x.data.trees; if (!T || !T.length || !x.r) return null;
+  const r = x.r, W = x.data.W, top = new Float32Array(W * W).fill(-1e9), mpp = r.mPerPx || 1;
+  for (let t = 0; t < T.length; t += 6) { const px = T[t], py = T[t + 1], zt = T[t + 5] + T[t + 2], rad = Math.max(1, Math.ceil(Math.max(1.5, T[t + 2] * 0.3) / mpp));
+    for (let j = Math.max(0, Math.floor(py) - rad); j <= Math.min(W - 1, Math.floor(py) + rad); j++) for (let i = Math.max(0, Math.floor(px) - rad); i <= Math.min(W - 1, Math.floor(px) + rad); i++) if (top[j * W + i] < zt) top[j * W + i] = zt; }
+  const n = Math.pow(2, r.z);
+  return (lat, lon) => { const fx = ((lon + 180) / 360 * n - r.x0) * 256, s = Math.sin(lat * D2R), fy = ((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n - r.y0) * 256;
+    if (fx < 0 || fy < 0 || fx >= W || fy >= W) return -1e9; return top[Math.floor(fy) * W + Math.floor(fx)]; };
+}
 function clearSpot(sc, r, from){
   if (!sc || !sc.heightAt || !sc.groundAt) return null;
   const g0 = sc.groundAt(r.lat, r.lon); if (g0 == null || g0 !== g0) return null;
-  const tz = g0 + Math.max(2, (r.h || 10) * 0.67), cl = Math.cos(r.lat * D2R), ns = r.lat >= 0 ? 0 : 180;
+  /* aim at two thirds of the way up the model: for a model file, from the ground it stands on (a dam's foot, not the top of the
+     wall where its origin is); vw: the side to see it from (a dam's downstream face), tried first */
+  const mm = DATA && DATA.all.find(x => x.id === r.fg), base = mm && mm.k === 'M' ? standOn(sc, mm) : g0, top = mm && mm.k === 'M' ? mm.e.t : r.h;
+  const tz = (base == null || base !== base ? g0 : base) + Math.max(2, (top || 10) * 0.67), cl = Math.cos(r.lat * D2R), ns = mm && mm.e.vw != null ? mm.e.vw : r.lat >= 0 ? 0 : 180;
   const at = (b, d) => ({ lat: r.lat + d * Math.cos(b * D2R) / 111320, lon: r.lon + d * Math.sin(b * D2R) / (111320 * cl) });
+  const TT = treeTops(sc), tree = (la, lo) => TT ? TT(la, lo) : -1e9;
   const clear = p => {
-    const g = sc.groundAt(p.lat, p.lon), h = sc.heightAt(p.lat, p.lon); if (g == null || h == null || g !== g || h - g > 0.5) return false;
+    const g = sc.groundAt(p.lat, p.lon), h = sc.heightAt(p.lat, p.lon); if (g == null || h == null || g !== g || h - g > 0.5 || tree(p.lat, p.lon) > g + 2) return false;
     if (sc.waterAt && sc.waterAt(p.lat, p.lon) === true) return false;
+    /* round a dam (z0) the reservoir is not marked as water in Scout's land cover, but the survey's ground over water is nearly
+       flat: there, ground within 12 m that is level to 60 cm is taken for water (a flat field is passed over too, which does no harm) */
+    if (mm && mm.e.z0 != null) { let lo = 1e9, hi = -1e9; for (const dy of [-12, 0, 12]) for (const dx of [-12, 0, 12]) { const q = sc.groundAt(p.lat + dy / 111320, p.lon + dx / (111320 * cl)); if (q != null && q === q) { lo = Math.min(lo, q); hi = Math.max(hi, q); } }
+      if (hi - lo < 0.6) return false; }
     const ez = g + 1.7, D = metres(p.lat, p.lon, r.lat, r.lon), keep = Math.max(15, footprintR(r) + 5);
-    for (let s = 5; s < D - keep; s += 5) { const f = s / D, la = p.lat + (r.lat - p.lat) * f, lo = p.lon + (r.lon - p.lon) * f, hh = sc.heightAt(la, lo);
-      if (hh == null || hh !== hh) continue; if (hh > ez + (tz - ez) * f - 0.3) return false; }
+    for (let s = 3; s < D - keep; s += 3) { const f = s / D, la = p.lat + (r.lat - p.lat) * f, lo = p.lon + (r.lon - p.lon) * f, hh = Math.max(sc.heightAt(la, lo) ?? -1e9, tree(la, lo));
+      if (hh == null || hh !== hh || hh < -1e8) continue; if (hh > ez + (tz - ez) * f - 0.3) return false; }
     return true;
   };
   if (from && clear(from)) return null;
@@ -505,7 +562,8 @@ function clearSpot(sc, r, from){
 }
 function footprintR(r){ const m = DATA && DATA.all.find(x => x.id === r.fg); return !m ? 10 : m.k === 'M' ? reach(m) : footprint(m); }
 function standFor(r){
-  const d = Math.max(120, Math.min(600, (r.h || 20) * 8)), ns = r.lat >= 0 ? 1 : -1;
+  const d = Math.max(120, Math.min(600, (r.h || 20) * 8)), ns = r.lat >= 0 ? 1 : -1, m = DATA && DATA.all.find(x => x.id === r.fg);
+  if (m && m.e.vw != null) { const b = m.e.vw * D2R; return { lat: r.lat + d * Math.cos(b) / 111320, lon: r.lon + d * Math.sin(b) / (111320 * Math.cos(r.lat * D2R)), d }; }
   return { lat: r.lat + ns * d / 111320, lon: r.lon, d };
 }
 

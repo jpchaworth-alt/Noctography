@@ -26,7 +26,7 @@
   <script src="../noctography-sync.js?v=4"></script>
   <script src="./noctography-surfaces.js?v=test1"></script>
   <script src="./noctography-scout-hd.js?v=test5"></script>
-  <script src="./noctography-foregrounds.js?v=test5"></script>
+  <script src="./noctography-foregrounds.js?v=test6"></script>
   <script src="../noctography-ar.js?v=3.0.13"></script>
 <script src="../noctography-eclipse-data.js?v=3"></script>
 <script src="../noctography-eclipse.js?v=7"></script>
@@ -1284,17 +1284,19 @@ class Component extends DCLogic {
   /* a search result: a foreground model opens with the pin on it, anything else as a place to stand */
   openFound(r) { return r.fg ? this.openModel(r) : this.openPlace(r._recent || { name: r.name, area: r.coord ? 'Coordinates' : r.name, lat: r.lat, lon: r.lon }, { map: !r._recent, fresh: true }); }
   /* a foreground model picked from the search: the pin goes on it and you stand a few of its heights to the north of it
-     (to the south, below the equator), facing it, with the map open so you can choose your own spot */
+     (to the south, below the equator; a dam, on its downstream side), facing it, with the map open so you can choose your own spot */
   async openModel(r) {
-    const NF = window.NoctoForegrounds, st = NF && NF.standFor ? NF.standFor(r) : { lat: r.lat, lon: r.lon };
-    await this.openPlace({ name: r.name, area: r.name, lat: st.lat, lon: st.lon }, { map: true, fresh: true });
+    const NF = window.NoctoForegrounds, st = NF && NF.standFor ? NF.standFor(r) : { lat: r.lat, lon: r.lon }, D = Math.PI / 180;
+    /* the way to face from a spot: towards the model */
+    const face = p => (Math.atan2(Math.sin((r.lon - p.lon) * D) * Math.cos(r.lat * D), Math.cos(p.lat * D) * Math.sin(r.lat * D) - Math.sin(p.lat * D) * Math.cos(r.lat * D) * Math.cos((r.lon - p.lon) * D)) / D + 360) % 360;
+    await this.openPlace({ name: r.name, area: r.name, lat: st.lat, lon: st.lon, az: face(st), alt: 4 }, { map: true, fresh: true });
     this.fgSet({ lat: r.lat, lon: r.lon });
     /* once Scout has the ground and the survey round it, move to a spot with a clear view of the model, unless you have moved since */
     if (!NF || !NF.clearSpot) return;
     const here = () => { const p = this.loc(); return p && Math.abs(p.lat - st.lat) < 1e-7 && Math.abs(p.lon - st.lon) < 1e-7; };
     for (let i = 0; i < 40; i++) { await new Promise(q => setTimeout(q, 500)); const sc = this.sc; if (!here()) return; if (sc && Math.abs(sc.lat - st.lat) < 1e-7 && sc.surfaceInfo && sc.surfaceInfo.state !== 'loading') break; }
     const p = here() ? NF.clearSpot(this.sc, r, st) : null;
-    if (p && here()) { await this.openPlace({ name: r.name, area: r.name, lat: p.lat, lon: p.lon }, { map: this.state.mapOn, fresh: true }); this.fgSet({ lat: r.lat, lon: r.lon }); }
+    if (p && here()) { await this.openPlace({ name: r.name, area: r.name, lat: p.lat, lon: p.lon, az: face(p), alt: 4 }, { map: this.state.mapOn, fresh: true }); this.fgSet({ lat: r.lat, lon: r.lon }); }
   }
   fgPin() {
     if (this._fgPin === undefined) { try { this._fgPin = JSON.parse(localStorage.getItem('noctography.scout.fgpin') || 'null'); } catch (e) { this._fgPin = null; } }
