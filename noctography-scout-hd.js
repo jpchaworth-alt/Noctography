@@ -198,30 +198,7 @@ function wcs(base, id){
     if (!r.ok) { clearTimeout(tm); return null; }
     const buf = await r.arrayBuffer(); clearTimeout(tm);
     const t = readTiff(buf);
-    if (!t) return null;
-    /* The picture is laid where it says it is, not where it was asked to be: wcs3857 in noctography-surfaces.js
-       has the account. This older reader runs only if that file has not loaded. */
-    const mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2;
-    const g = t.box && t.box[0] < mx && t.box[2] > mx && t.box[1] < my && t.box[3] > my ? t.box : [b.x0, b.y0, b.x1, b.y1];
-    const sx = (b.x1 - b.x0) / nx, sy = (b.y1 - b.y0) / ny;
-    if (t.W === nx && t.H === ny && Math.abs(g[0] - b.x0) < 0.3 * sx && Math.abs(g[2] - b.x1) < 0.3 * sx && Math.abs(g[1] - b.y0) < 0.3 * sy && Math.abs(g[3] - b.y1) < 0.3 * sy) return t.data;
-    const out = new Float32Array(nx * ny).fill(NaN), d = t.data;
-    for (let j = 0; j < ny; j++) {
-      let fy = (g[3] - (b.y1 - (j + 0.5) * sy)) / (g[3] - g[1]) * t.H - 0.5;
-      if (fy < -0.5 || fy > t.H - 0.5) continue;
-      fy = Math.min(t.H - 1, Math.max(0, fy));
-      const y0 = Math.floor(fy), y1 = Math.min(t.H - 1, y0 + 1), v = fy - y0;
-      for (let i = 0; i < nx; i++) {
-        let fx = (b.x0 + (i + 0.5) * sx - g[0]) / (g[2] - g[0]) * t.W - 0.5;
-        if (fx < -0.5 || fx > t.W - 0.5) continue;
-        fx = Math.min(t.W - 1, Math.max(0, fx));
-        const x0 = Math.floor(fx), x1 = Math.min(t.W - 1, x0 + 1), u = fx - x0;
-        let s = 0, w = 0;
-        for (const [val, q] of [[d[y0 * t.W + x0], (1 - u) * (1 - v)], [d[y0 * t.W + x1], u * (1 - v)], [d[y1 * t.W + x0], (1 - u) * v], [d[y1 * t.W + x1], u * v]]) if (val === val) { s += val * q; w += q; }
-        if (w > 0.25) out[j * nx + i] = s / w;
-      }
-    }
-    return out;
+    return t && t.W === nx && t.H === ny ? t.data : null;
   };
 }
 const EA = 'https://environment.data.gov.uk/spatialdata/';
@@ -253,20 +230,7 @@ function readTiff(buf){
   };
   if (T[322]) { const tw = T[322][0], th = T[323][0], across = Math.ceil(W / tw); T[324].forEach((o, i) => put(o, (i % across) * tw, Math.floor(i / across) * th, tw, th)); }
   else { const rps = T[278] ? T[278][0] : H; T[273].forEach((o, i) => put(o, 0, i * rps, W, Math.min(rps, H - i * rps))); }
-  /* where the picture says it is, [west, south, east, north]: from its transformation, or its tie point and pixel size */
-  const dbl = (tag, need) => {
-    for (let i = 0; i < n; i++) {
-      const e = ifd + 2 + i * 12;
-      if (g16(e) === tag && g16(e + 2) === 12 && g32(e + 4) >= need) { const off = g32(e + 8), v = []; for (let k = 0; k < need; k++) v.push(dv.getFloat64(off + k * 8, le)); return v; }
-    }
-    return null;
-  };
-  let box = null;
-  const M = dbl(34264, 16), ps = dbl(33550, 2), tp = dbl(33922, 6);
-  if (M && M[1] === 0 && M[4] === 0 && M[0] > 0 && M[5] < 0) box = [M[3], M[7] + H * M[5], M[3] + W * M[0], M[7]];
-  else if (ps && tp && ps[0] > 0 && ps[1] > 0) box = [tp[3] - tp[0] * ps[0], tp[4] + (tp[1] - H) * ps[1], tp[3] + (W - tp[0]) * ps[0], tp[4] + tp[1] * ps[1]];
-  if (box && !box.every(Number.isFinite)) box = null;
-  return { W, H, data: out, box };
+  return { W, H, data: out };
 }
 
 function lonToX(lon, z){ return (lon + 180) / 360 * Math.pow(2, z); }
@@ -988,9 +952,7 @@ class Scene {
       const ctx = { W, box, lat, lon, lonOf, latOf, m: r.mPerPx, mMerc: (box.x1 - box.x0) / W, H: Float32Array.from(x.data.base), patient: !!again,
         geo: { n: yToLat(r.y0, r.z), s: yToLat(r.y0 + r.n, r.z), w: xToLon(r.x0, r.z), e: xToLon(r.x0 + r.n, r.z) } };
       let res = null;
-      /* surface7: copies kept before 13 December 2026 (surface6) hold England's laser survey drawn too near the
-         middle of the ring, so they are not read again */
-      const O = window.NoctoOffline, ck = 'https://offline.noctography.net/surface7/' + r.z + '/' + r.x0 + '/' + r.y0 + (NS.bldSource && NS.bldSource() === 'overture' ? '/ov' : '');
+      const O = window.NoctoOffline, ck = 'https://offline.noctography.net/surface6/' + r.z + '/' + r.x0 + '/' + r.y0 + (NS.bldSource && NS.bldSource() === 'overture' ? '/ov' : '');
       const packed = O && !again ? await O.get(ck) : null;
       if (packed) {
         try {
@@ -1124,26 +1086,6 @@ class Scene {
                 for (let a = 0, b = n2 - 1; a < n2; b = a++) { const xa = PX[a * 2], ya = PX[a * 2 + 1], xb = PX[b * 2], yb = PX[b * 2 + 1]; if ((ya > y0) !== (yb > y0) && x0 < (xb - xa) * (y0 - ya) / (yb - ya) + xa) c = !c; }
                 if (c) cut[jj * W + ii] = 1;
               }
-            /* a windmill model's sails (s.thin: their reach in metres, from noctography-foregrounds.js). The survey caught
-               the real sails as a thin lump beside the tower, wherever they stood on the day. Inside the sail circle a
-               cell that stands well clear of the ground is cut as well, unless it is part of something at least
-               three cells across (two where a cell is 2 m or more) and of much the same height: a shed or a house stays,
-               a sail lying over a roof goes */
-            if (s.thin > 0) {
-              const Rp = s.thin / m, nb = m < 2 ? 3 : 2;
-              const up = (ii, jj) => { if (ii < 0 || jj < 0 || ii >= W || jj >= W) return false; const v = med[jj * W + ii], b0 = bareAt(ii, jj); return v === v && b0 === b0 && v - b0 > 2.5; };
-              for (let jj = Math.max(0, Math.floor(oy - Rp)); jj <= Math.min(W - 1, Math.ceil(oy + Rp)); jj++)
-                for (let ii = Math.max(0, Math.floor(ox - Rp)); ii <= Math.min(W - 1, Math.ceil(ox + Rp)); ii++) {
-                  if (Math.hypot(ii + 0.5 - ox, jj + 0.5 - oy) > Rp || !up(ii, jj)) continue;
-                  let wide = false;
-                  for (let dj = 1 - nb; dj <= 0 && !wide; dj++) for (let di = 1 - nb; di <= 0 && !wide; di++) {
-                    let all = true;
-                    for (let b = 0; b < nb && all; b++) for (let a = 0; a < nb && all; a++) { const i2 = ii + di + a, j2 = jj + dj + b; if (!up(i2, j2) || Math.abs(med[j2 * W + i2] - med[jj * W + ii]) > 3) all = false; }
-                    wide = all;
-                  }
-                  if (!wide) cut[jj * W + ii] = 1;
-                }
-            }
             continue;
           }
           const rad = Math.hypot((s.pts[1] - s.c[1]) * 111320, (s.pts[0] - s.c[0]) * 111320 * Math.cos(s.c[1] * D2R)) + 3;
@@ -1380,9 +1322,6 @@ class Scene {
      mode, lpArt, hazeKm, haze, hazeRow (128 RGBA), nv } */
   render(view, light){
     const G = this.G; if (!G || this.lost) return;
-    /* foreground models (noctography-foregrounds.js) keep themselves in step with the scene as one more ring at the end
-       of the list. Nearly always this finds nothing has changed and returns at once */
-    if (window.NoctoForegrounds && window.NoctoForegrounds.sync) { try { window.NoctoForegrounds.sync(this); } catch (e) {} }
     const gl = G.gl, cv = this.canvas;
     const sl = this.rings.some(Boolean) ? this.shadowLight(light) : null;
     if (sl && light.shadowStep) sl.step = light.shadowStep;
