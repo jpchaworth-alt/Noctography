@@ -272,21 +272,21 @@ function buildLighthouse(L){ const S = new Soup(); lighthouse(S, L);
 function buildMill(P){ const S = new Soup(); if (P.type === 'P') post(S, P); else tower(S, P); return S; }
 
 /* ---------------- the catalogue ---------------- */
-const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=2', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=2'; } })();
-const BASE = DATA_URL.replace(/[^/]*$/, '');
+const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=3', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=3'; } })();
+const BASE = DATA_URL.replace(/[^/]*$/, ''), FG_DIR = '../foregrounds/';
 const RANGE = 20000;                 /* metres: as far as Scout draws its own lighthouses */
 const SAME = 30;                     /* metres: Scout's own rule for a landmark drawn by hand and its list block beside it */
 let dataP = null, DATA = null, failAt = 0;
 const KIND = { L: 'Lighthouse', W: 'Windmill' };
 /* what a model file holds, from the start of its id */
-const MKIND = { cs: 'Castle', ch: 'Church', tw: 'Tower', mn: 'Monument', md: 'Landmark', br: 'Bridge', st: 'Standing stones', ua: 'Lighthouse', tr: 'Tree', nb: 'Sea stack', dm: 'Tower', wm: 'Windmill' };
+const MKIND = { cs: 'Castle', ch: 'Church', tw: 'Tower', mn: 'Monument', md: 'Landmark', br: 'Bridge', st: 'Standing stones', ua: 'Lighthouse', tr: 'Tree', nb: 'Sea stack', na: 'Coastal rock', dm: 'Dam', wm: 'Windmill' };
 let gen = 0;                         /* goes up each time a model file arrives, so the scene is rebuilt with it */
 const FILES = new Map();
 function index(j){
   const all = [];
   for (const e of j.L || []) all.push({ k: 'L', id: e.i, name: e.n, area: e.a || '', lat: e.la, lon: e.lo, h: e.h, e });
   for (const e of j.W || []) all.push({ k: 'W', id: e.i, name: e.n, area: e.a || '', lat: e.la, lon: e.lo, h: e.h, e });
-  for (const e of j.M || []) all.push({ k: 'M', id: e.i, name: e.n, area: e.a || '', lat: e.la, lon: e.lo, h: e.h, e, label: MKIND[e.i.slice(0, 2)] || 'Landmark' });
+  for (const e of j.M || []) all.push({ k: 'M', id: e.i, name: e.n, area: e.a || '', lat: e.la, lon: e.lo, h: e.h, e, label: e.lb || MKIND[e.i.slice(0, 2)] || 'Landmark' });
   for (const m of all) { m.key = norm(m.name); m.range = m.k === 'M' ? Math.max(2500, Math.min(RANGE, m.h * 120)) : RANGE; }
   return { v: j.v, all };
 }
@@ -302,19 +302,25 @@ function near(lat, lon, rMax){ return DATA ? DATA.all.filter(m => metres(lat, lo
 /* how far round its middle a model stands on the ground */
 function footprint(m){ const e = m.e; if (m.k === 'M') return 0; return m.k === 'L' ? e.p.profile[0][1] + 0.5 : e.type === 'P' ? Math.max(e.buck.w * 0.9, (e.base && e.base.r) || 0) + 0.5 : e.tower.r0 + 0.5; }
 function soupOf(m){ return m.soup || (m.soup = m.k === 'L' ? buildLighthouse(m.e) : buildMill(m.e)); }
-/* a model file: positions packed as 16-bit steps over the model's box, a colour a vertex, triangles. Fetched once, the first time it is in range */
+/* a model file: positions packed as 16-bit steps over the model's box, a colour a vertex, triangles. Model files come in bundles,
+   one for each area about 110 km by 100 km (foregrounds/fg_<lat>_<lon>.bin); a bundle is fetched once, the first time a model in it is in range */
+const BUNDLES = new Map();
+function bundle(name){
+  let b = BUNDLES.get(name); if (b) return b;
+  BUNDLES.set(name, b = { buf: null });
+  fetch(BASE + FG_DIR + name + '?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(buf => { if (buf) { b.buf = buf; gen++; repaint(); } }).catch(() => {});
+  return b;
+}
 function fileOf(m){
-  let f = FILES.get(m.id); if (f) return f.data;
-  FILES.set(m.id, f = { data: null });
-  fetch(BASE + '../fg/' + m.id + '.bin?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(buf => {
-    if (!buf) return; const dv = new DataView(buf), hl = dv.getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
-    let o = 4 + hl; const q = new Uint16Array(buf.slice(o, o + H.nv * 6)); o += H.nv * 6;
-    const col = new Uint8Array(buf, o, H.nv * 3); o += H.nv * 3; o += (4 - o % 4) % 4;
-    const idx = H.i32 ? new Uint32Array(buf, o, H.nt * 3) : new Uint16Array(buf, o, H.nt * 3), pos = new Float32Array(H.nv * 3);
-    for (let i = 0; i < H.nv; i++) for (let a = 0; a < 3; a++) pos[i * 3 + a] = H.lo[a] + q[i * 3 + a] * H.step[a];
-    f.data = { pos, col, idx, nt: H.nt }; gen++; repaint();
-  }).catch(() => {});
-  return null;
+  let f = FILES.get(m.id); if (f) return f;
+  const b = bundle(m.e.bf); if (!b.buf) return null;
+  const buf = b.buf.slice(m.e.bo, m.e.bo + m.e.b), dv = new DataView(buf), hl = dv.getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
+  let o = 4 + hl; const q = new Uint16Array(buf.slice(o, o + H.nv * 6)); o += H.nv * 6;
+  const col = new Uint8Array(buf, o, H.nv * 3); o += H.nv * 3; o += (4 - o % 4) % 4;
+  const idx = H.i32 ? new Uint32Array(buf, o, H.nt * 3) : new Uint16Array(buf, o, H.nt * 3), pos = new Float32Array(H.nv * 3);
+  for (let i = 0; i < H.nv; i++) for (let a = 0; a < 3; a++) pos[i * 3 + a] = H.lo[a] + q[i * 3 + a] * H.step[a];
+  FILES.set(m.id, f = { pos, col, idx, nt: H.nt });
+  return f;
 }
 /* a point the given number of metres east and north of a model's origin */
 function offset(m, x, y){ return { lat: m.lat + y / 111320, lon: m.lon + x / (111320 * Math.cos(m.lat * D2R)) }; }
@@ -323,6 +329,8 @@ function standOn(sc, m){
   if (m.k === 'M') { if (m.e.sea) return 0; const r = offset(m, m.e.ref[0], m.e.ref[1]); return sc.groundAt(r.lat, r.lon); }
   return sc.groundAt(m.lat, m.lon);
 }
+/* how far a model file reaches from its origin: for a windmill, its sails */
+function reach(m){ let r = 0; for (const p of m.e.fp) for (const q of p) r = Math.max(r, Math.hypot(q[0], q[1])); return r; }
 function inPoly(p, x, y){ let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 
 /* ---------------- 1. Scout's own copy of each model is taken out ----------------
@@ -342,7 +350,7 @@ async function structures(o, list){
       /* a model file's footprint: one outline a piece, in metres from its origin */
       const cl = Math.cos(m.lat * D2R);
       for (const p of m.e.fp) { const pts = new Float64Array(p.length * 2); p.forEach((q, i) => { pts[i * 2] = m.lon + q[0] / (111320 * cl); pts[i * 2 + 1] = m.lat + q[1] / 111320; });
-        out.push({ h: 0.01, mh: 0, pts, c: [m.lon, m.lat], d, taper: 1, roof: { shape: 'flat', rh: 0 }, hand: 'model ' + m.name, fg: m.id, fgH: m.h, thin: 0 }); }
+        out.push({ h: 0.01, mh: 0, pts, c: [m.lon, m.lat], d, taper: 1, roof: { shape: 'flat', rh: 0 }, hand: 'model ' + m.name, fg: m.id, fgH: m.h, thin: m.id.slice(0, 3) === 'wm-' ? reach(m) + 1.5 : 0, sink: m.e.sink }); }
       continue;
     }
     /* thin: the radius of a windmill's sails. Scout HD cuts the thin lump the survey made of the real sails inside it */
@@ -458,7 +466,7 @@ function topAt(sc, lat, lon){
 /* ---------------- 3. the search box ----------------
    The place search knows towns and viewpoints, and drops towers and lighthouses on purpose. The models are
    looked up here by name, so a search for one finds it. Every word typed has to be in the name. */
-function norm(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function norm(s){ return String(s || '').replace(/['\u2019]/g, '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
 async function search(q, n){
   const want = norm(q); if (want.length < 3 || !NF.on) return [];
   const D = await load(); if (!D) return [];
@@ -470,12 +478,38 @@ async function search(q, n){
 }
 /* where to stand for a first look at a model picked from the search: a few of its heights to the north of it
    (to the south, below the equator), so that Scout's opening view, which faces the Milky Way's side, has it in frame */
+/* a spot to stand with a clear view of a model: from the place first opened (from), 16 directions and three distances round the
+   model are tried against Scout's own heights. A spot must be open ground (nothing standing on it, and not water), and the line from an eye
+   1.7 m up to two thirds of the way up the model must pass over everything between. North of the model comes first (south of it
+   below the equator), so the sky beyond it is the night sky's side; then the nearest distance. Returns null if from is already clear
+   or nothing is. */
+function clearSpot(sc, r, from){
+  if (!sc || !sc.heightAt || !sc.groundAt) return null;
+  const g0 = sc.groundAt(r.lat, r.lon); if (g0 == null || g0 !== g0) return null;
+  const tz = g0 + Math.max(2, (r.h || 10) * 0.67), cl = Math.cos(r.lat * D2R), ns = r.lat >= 0 ? 0 : 180;
+  const at = (b, d) => ({ lat: r.lat + d * Math.cos(b * D2R) / 111320, lon: r.lon + d * Math.sin(b * D2R) / (111320 * cl) });
+  const clear = p => {
+    const g = sc.groundAt(p.lat, p.lon), h = sc.heightAt(p.lat, p.lon); if (g == null || h == null || g !== g || h - g > 0.5) return false;
+    if (sc.waterAt && sc.waterAt(p.lat, p.lon) === true) return false;
+    const ez = g + 1.7, D = metres(p.lat, p.lon, r.lat, r.lon), keep = Math.max(15, footprintR(r) + 5);
+    for (let s = 5; s < D - keep; s += 5) { const f = s / D, la = p.lat + (r.lat - p.lat) * f, lo = p.lon + (r.lon - p.lon) * f, hh = sc.heightAt(la, lo);
+      if (hh == null || hh !== hh) continue; if (hh > ez + (tz - ez) * f - 0.3) return false; }
+    return true;
+  };
+  if (from && clear(from)) return null;
+  const d0 = from ? metres(from.lat, from.lon, r.lat, r.lon) : Math.max(120, Math.min(600, (r.h || 20) * 8)), tries = [];
+  for (const k of [1, 0.6, 1.6]) for (let i = 0; i < 16; i++) { const b = ns + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 22.5; tries.push({ b, d: Math.max(60, Math.min(1000, d0 * k)) }); }
+  tries.sort((a, b) => (Math.abs(((a.b - ns + 540) % 360) - 180) > 90 ? 1 : 0) - (Math.abs(((b.b - ns + 540) % 360) - 180) > 90 ? 1 : 0));
+  for (const t of tries) { const p = at(t.b, t.d); if (clear(p)) return p; }
+  return null;
+}
+function footprintR(r){ const m = DATA && DATA.all.find(x => x.id === r.fg); return !m ? 10 : m.k === 'M' ? reach(m) : footprint(m); }
 function standFor(r){
   const d = Math.max(120, Math.min(600, (r.h || 20) * 8)), ns = r.lat >= 0 ? 1 : -1;
   return { lat: r.lat + ns * d / 111320, lon: r.lon, d };
 }
 
-const NF = window.NoctoForegrounds = { on: true, facing: 225, url: null, load, near, structures, sync, topAt, search, standFor, footprint,
+const NF = window.NoctoForegrounds = { on: true, facing: 225, url: null, load, near, structures, sync, topAt, search, standFor, clearSpot, footprint,
   get count(){ return DATA ? DATA.all.length : 0; },
   /* turn every windmill's sails to face a compass bearing: the models are rebuilt on the next frame */
   setFacing(deg){ NF.facing = ((+deg % 360) + 360) % 360; repaint(); },

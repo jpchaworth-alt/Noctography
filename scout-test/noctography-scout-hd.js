@@ -1098,7 +1098,7 @@ class Scene {
        surface model a lighthouse on legs in the sea looked like a clump of trees and was flattened
        within 400 m (Dovercourt's Low Light vanished from the beach beside the High Light). Their
        footprints, and 3 m round them, are treated as buildings. */
-    let smask = null, cut = null;
+    let smask = null, cut = null, sinkZ = null;
     if (NS && NS.farStructures) {
       const SL = await NS.farStructures({ lat, lon, rMax: r.n * TILE * r.mPerPx * 0.75 }).catch(() => null);
       if (this.token !== token || this.rings[0] !== x) return;
@@ -1122,7 +1122,7 @@ class Scene {
               for (let ii = Math.max(0, Math.floor(ox - R)); ii <= Math.min(W - 1, Math.ceil(ox + R)); ii++) {
                 const x0 = ii + 0.5, y0 = jj + 0.5; let c = false;
                 for (let a = 0, b = n2 - 1; a < n2; b = a++) { const xa = PX[a * 2], ya = PX[a * 2 + 1], xb = PX[b * 2], yb = PX[b * 2 + 1]; if ((ya > y0) !== (yb > y0) && x0 < (xb - xa) * (y0 - ya) / (yb - ya) + xa) c = !c; }
-                if (c) cut[jj * W + ii] = 1;
+                if (c) { cut[jj * W + ii] = 1; if (s.sink != null) (sinkZ || (sinkZ = new Float32Array(H.length).fill(NaN)))[jj * W + ii] = s.sink; }
               }
             /* a windmill model's sails (s.thin: their reach in metres, from noctography-foregrounds.js). The survey caught
                the real sails as a thin lump beside the tower, wherever they stood on the day. Inside the sail circle a
@@ -1154,7 +1154,9 @@ class Scene {
         }
       }
     }
-    if (cut) for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!cut[k]) continue; const b0 = bareAt(i, j); if (b0 === b0) med[k] = b0; }
+    /* a foreground model of rock (a sea stack, an arch, an island: s.sink, from noctography-foregrounds.js) takes the place of the
+       ground itself, so inside its outline the surface goes down to the sea bed under it, not to the bare ground */
+    if (cut) for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!cut[k]) continue; const sz = sinkZ ? sinkZ[k] : NaN; if (sz === sz) { med[k] = sz; continue; } const b0 = bareAt(i, j); if (b0 === b0) med[k] = b0; }
     let got = 0;
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
       const k = j * W + i, v = med[k];

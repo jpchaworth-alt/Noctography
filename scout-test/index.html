@@ -25,8 +25,8 @@
   <script src="../noctography-comp.js?v=2.0.1"></script>
   <script src="../noctography-sync.js?v=4"></script>
   <script src="./noctography-surfaces.js?v=test1"></script>
-  <script src="./noctography-scout-hd.js?v=test2"></script>
-  <script src="./noctography-foregrounds.js?v=test3"></script>
+  <script src="./noctography-scout-hd.js?v=test5"></script>
+  <script src="./noctography-foregrounds.js?v=test5"></script>
   <script src="../noctography-ar.js?v=3.0.13"></script>
 <script src="../noctography-eclipse-data.js?v=3"></script>
 <script src="../noctography-eclipse.js?v=7"></script>
@@ -1289,6 +1289,12 @@ class Component extends DCLogic {
     const NF = window.NoctoForegrounds, st = NF && NF.standFor ? NF.standFor(r) : { lat: r.lat, lon: r.lon };
     await this.openPlace({ name: r.name, area: r.name, lat: st.lat, lon: st.lon }, { map: true, fresh: true });
     this.fgSet({ lat: r.lat, lon: r.lon });
+    /* once Scout has the ground and the survey round it, move to a spot with a clear view of the model, unless you have moved since */
+    if (!NF || !NF.clearSpot) return;
+    const here = () => { const p = this.loc(); return p && Math.abs(p.lat - st.lat) < 1e-7 && Math.abs(p.lon - st.lon) < 1e-7; };
+    for (let i = 0; i < 40; i++) { await new Promise(q => setTimeout(q, 500)); const sc = this.sc; if (!here()) return; if (sc && Math.abs(sc.lat - st.lat) < 1e-7 && sc.surfaceInfo && sc.surfaceInfo.state !== 'loading') break; }
+    const p = here() ? NF.clearSpot(this.sc, r, st) : null;
+    if (p && here()) { await this.openPlace({ name: r.name, area: r.name, lat: p.lat, lon: p.lon }, { map: this.state.mapOn, fresh: true }); this.fgSet({ lat: r.lat, lon: r.lon }); }
   }
   fgPin() {
     if (this._fgPin === undefined) { try { this._fgPin = JSON.parse(localStorage.getItem('noctography.scout.fgpin') || 'null'); } catch (e) { this._fgPin = null; } }
