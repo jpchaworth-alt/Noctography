@@ -58,7 +58,10 @@ async function decodeTiff(buf){
   const tif = await G.fromArrayBuffer(at ? buf.slice(at) : buf);
   const img = await tif.getImage();
   const r = await img.readRasters({ interleave: false });
-  return { W: img.getWidth(), H: img.getHeight(), data: r[0], nodata: img.getGDALNoData() };
+  /* where the picture says it is, when it says: [west, south, east, north] in its own coordinates */
+  let box = null;
+  try { const g = img.getBoundingBox(); if (g && g.length === 4 && g.every(Number.isFinite) && g[2] > g[0] && g[3] > g[1]) box = g; } catch (e) {}
+  return { W: img.getWidth(), H: img.getHeight(), data: r[0], nodata: img.getGDALNoData(), box };
 }
 function clean(t, lo, hi){
   if (!t) return null;
@@ -67,7 +70,7 @@ function clean(t, lo, hi){
     const v = t.data[i];
     out[i] = (v === nd || !(v > (lo == null ? -500 : lo) && v < (hi == null ? 9000 : hi))) ? NaN : v;
   }
-  return { W: t.W, H: t.H, data: out };
+  return { W: t.W, H: t.H, data: out, box: t.box || null };
 }
 
 /* ---------------- projections ---------------- */
@@ -162,6 +165,35 @@ const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(n
 
 /* ---------------- source kinds ---------------- */
 /* WCS 2.0 that reprojects to Web Mercator itself: the answer lands on the ring grid as it is */
+/* A picture on the ring's own projection but in its own frame g ([west, south, east, north], Web Mercator metres),
+   laid onto the ring's cells: the four values round each cell centre, weighed by nearness; a cell with too little
+   data round it stays empty. Half a cell past the picture's edge still counts as on it. */
+function place(ctx, t, g){
+  const W = ctx.W, out = new Float32Array(W * W).fill(NaN), d = t.data, tw = t.W, th = t.H;
+  const X = new Float64Array(W), Y = new Float64Array(W);
+  for (let i = 0; i < W; i++) {
+    X[i] = (MR * ctx.lonOf[i] * D2R - g[0]) / (g[2] - g[0]) * tw - 0.5;
+    Y[i] = (g[3] - MR * Math.log(Math.tan(Math.PI / 4 + ctx.latOf[i] * D2R / 2))) / (g[3] - g[1]) * th - 0.5;
+  }
+  for (let j = 0; j < W; j++) {
+    let fy = Y[j]; if (fy < -0.5 || fy > th - 0.5) continue;
+    fy = Math.min(th - 1, Math.max(0, fy));
+    const y0 = Math.floor(fy), y1 = Math.min(th - 1, y0 + 1), v = fy - y0, r0 = y0 * tw, r1 = y1 * tw;
+    for (let i = 0; i < W; i++) {
+      let fx = X[i]; if (fx < -0.5 || fx > tw - 0.5) continue;
+      fx = Math.min(tw - 1, Math.max(0, fx));
+      const x0 = Math.floor(fx), x1 = Math.min(tw - 1, x0 + 1), u = fx - x0;
+      const a = d[r0 + x0], b = d[r0 + x1], c = d[r1 + x0], e = d[r1 + x1];
+      let s = 0, w = 0, q;
+      if (a === a) { q = (1 - u) * (1 - v); s += a * q; w += q; }
+      if (b === b) { q = u * (1 - v); s += b * q; w += q; }
+      if (c === c) { q = (1 - u) * v; s += c * q; w += q; }
+      if (e === e) { q = u * v; s += e * q; w += q; }
+      if (w > 0.25) out[j * W + i] = s / w;
+    }
+  }
+  return out;
+}
 function wcs3857(base, id, ax, wrap){
   ax = ax || ['X', 'Y'];
   return async ctx => {
@@ -172,10 +204,20 @@ function wcs3857(base, id, ax, wrap){
       '&scalesize=' + (ax[2] || ax[0]) + '(' + ctx.W + '),' + (ax[3] || ax[1]) + '(' + ctx.W + ')');
     const t = clean(await decodeTiff(await fetchBuf(url, ctx.race ? 140000 : undefined, ctx)));
     if (!t) return null;
-    if (t.W === ctx.W && t.H === ctx.W) return t.data;
-    /* some services (Finland) ignore the size asked for and answer on their own grid over the same box */
-    const mx = lo => MR * lo * D2R, my = la => MR * Math.log(Math.tan(Math.PI / 4 + la * D2R / 2));
-    return resample(ctx, [{ W: t.W, H: t.H, data: t.data, px: (la, lo) => [(mx(lo) - b.x0) / (b.x1 - b.x0) * t.W, (b.y1 - my(la)) / (b.y1 - b.y0) * t.H] }]);
+    /* The picture is laid where it says it is, not where it was asked to be. The two differ when a service works
+       on a grid of its own. The Environment Agency's is the British grid, turned from true north by up to three
+       degrees at the ends of England: asked for a square, it answers with the square that holds the square that
+       holds it, up to a tenth wider in Cornwall, Norfolk and Kent (nothing on 2 degrees west), in the number of
+       cells asked for. Until 13 December 2026 that answer was taken to be the square asked for, which drew
+       England's laser survey that much too near the middle of the ring. Finland keeps to its own cells over the
+       box asked. A picture that does not say where it is, or names somewhere that cannot be this place, is taken
+       to cover what was asked. */
+    const mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2, wide = b.x1 - b.x0;
+    let g = t.box;
+    if (!g || !(g[0] < mx && g[2] > mx && g[1] < my && g[3] > my && g[2] - g[0] > wide / 3 && g[2] - g[0] < wide * 3)) g = [b.x0, b.y0, b.x1, b.y1];
+    const tol = 0.3 * wide / ctx.W;
+    if (t.W === ctx.W && t.H === ctx.W && Math.abs(g[0] - b.x0) < tol && Math.abs(g[2] - b.x1) < tol && Math.abs(g[1] - b.y0) < tol && Math.abs(g[3] - b.y1) < tol) return t.data;
+    return place(ctx, t, g);
   };
 }
 /* WCS 2.0 on a latitude and longitude grid (ETRS89 or WGS84), resampled here */
@@ -677,6 +719,10 @@ async function farStructures(o){
     cla /= m; clo /= m; const d = near(cla, clo); if (d < 0) continue;
     list.push({ h, mh, pts, c: [clo, cla], d, taper, roof: { shape, rh }, abs: !!abs, hand: nm });
   }
+  /* foreground models (noctography-foregrounds.js): each one in range joins the list as the outline of a landmark
+     drawn by hand, a centimetre high, so the rule below and the ones in Scout HD take Scout's own copy of it out */
+  const NF = window.NoctoForegrounds;
+  if (NF && NF.structures) { try { const all = await NF.structures(o, list); if (all && all !== list) { list.length = 0; for (const q of all) list.push(q); } } catch (e) {} }
   /* a lighthouse or a dome drawn by hand is not drawn again from the list beside it */
   const hands = list.filter(q => q.hand);
   return { list: hands.length ? list.filter(q => q.hand || !hands.some(h2 => Math.hypot((h2.c[1] - q.c[1]) * 111320, (h2.c[0] - q.c[0]) * 111320 * cl) < 30)) : list };
