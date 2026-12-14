@@ -272,16 +272,22 @@ function buildLighthouse(L){ const S = new Soup(); lighthouse(S, L);
 function buildMill(P){ const S = new Soup(); if (P.type === 'P') post(S, P); else tower(S, P); return S; }
 
 /* ---------------- the catalogue ---------------- */
-const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=1', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=1'; } })();
+const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=2', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=2'; } })();
+const BASE = DATA_URL.replace(/[^/]*$/, '');
 const RANGE = 20000;                 /* metres: as far as Scout draws its own lighthouses */
 const SAME = 30;                     /* metres: Scout's own rule for a landmark drawn by hand and its list block beside it */
 let dataP = null, DATA = null, failAt = 0;
-const KIND = { L: 'lighthouse', W: 'windmill' };
+const KIND = { L: 'Lighthouse', W: 'Windmill' };
+/* what a model file holds, from the start of its id */
+const MKIND = { cs: 'Castle', ch: 'Church', tw: 'Tower', mn: 'Monument', md: 'Landmark', br: 'Bridge', st: 'Standing stones', ua: 'Lighthouse', tr: 'Tree', nb: 'Sea stack', dm: 'Tower', wm: 'Windmill' };
+let gen = 0;                         /* goes up each time a model file arrives, so the scene is rebuilt with it */
+const FILES = new Map();
 function index(j){
   const all = [];
   for (const e of j.L || []) all.push({ k: 'L', id: e.i, name: e.n, area: e.a || '', lat: e.la, lon: e.lo, h: e.h, e });
   for (const e of j.W || []) all.push({ k: 'W', id: e.i, name: e.n, area: e.a || '', lat: e.la, lon: e.lo, h: e.h, e });
-  for (const m of all) m.key = norm(m.name);
+  for (const e of j.M || []) all.push({ k: 'M', id: e.i, name: e.n, area: e.a || '', lat: e.la, lon: e.lo, h: e.h, e, label: MKIND[e.i.slice(0, 2)] || 'Landmark' });
+  for (const m of all) { m.key = norm(m.name); m.range = m.k === 'M' ? Math.max(2500, Math.min(RANGE, m.h * 120)) : RANGE; }
   return { v: j.v, all };
 }
 /* the data file is asked for once, the first time anything needs it. If it cannot be had, it is not asked for again for a minute */
@@ -292,10 +298,32 @@ function load(){
   return dataP = fetch(NF.url || DATA_URL).then(r => r.ok ? r.json() : null).then(j => { if (!j) return lost(); DATA = index(j); return DATA; }).catch(lost);
 }
 function metres(lat0, lon0, lat, lon){ return Math.hypot((lat - lat0) * 111320, (lon - lon0) * 111320 * Math.cos(lat0 * D2R)); }
-function near(lat, lon, rMax){ return DATA ? DATA.all.filter(m => metres(lat, lon, m.lat, m.lon) <= rMax) : []; }
+function near(lat, lon, rMax){ return DATA ? DATA.all.filter(m => metres(lat, lon, m.lat, m.lon) <= Math.min(rMax, m.range)) : []; }
 /* how far round its middle a model stands on the ground */
-function footprint(m){ const e = m.e; return m.k === 'L' ? e.p.profile[0][1] + 0.5 : e.type === 'P' ? Math.max(e.buck.w * 0.9, (e.base && e.base.r) || 0) + 0.5 : e.tower.r0 + 0.5; }
+function footprint(m){ const e = m.e; if (m.k === 'M') return 0; return m.k === 'L' ? e.p.profile[0][1] + 0.5 : e.type === 'P' ? Math.max(e.buck.w * 0.9, (e.base && e.base.r) || 0) + 0.5 : e.tower.r0 + 0.5; }
 function soupOf(m){ return m.soup || (m.soup = m.k === 'L' ? buildLighthouse(m.e) : buildMill(m.e)); }
+/* a model file: positions packed as 16-bit steps over the model's box, a colour a vertex, triangles. Fetched once, the first time it is in range */
+function fileOf(m){
+  let f = FILES.get(m.id); if (f) return f.data;
+  FILES.set(m.id, f = { data: null });
+  fetch(BASE + 'fg/' + m.id + '.bin?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(buf => {
+    if (!buf) return; const dv = new DataView(buf), hl = dv.getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
+    let o = 4 + hl; const q = new Uint16Array(buf.slice(o, o + H.nv * 6)); o += H.nv * 6;
+    const col = new Uint8Array(buf, o, H.nv * 3); o += H.nv * 3; o += (4 - o % 4) % 4;
+    const idx = H.i32 ? new Uint32Array(buf, o, H.nt * 3) : new Uint16Array(buf, o, H.nt * 3), pos = new Float32Array(H.nv * 3);
+    for (let i = 0; i < H.nv; i++) for (let a = 0; a < 3; a++) pos[i * 3 + a] = H.lo[a] + q[i * 3 + a] * H.step[a];
+    f.data = { pos, col, idx, nt: H.nt }; gen++; repaint();
+  }).catch(() => {});
+  return null;
+}
+/* a point the given number of metres east and north of a model's origin */
+function offset(m, x, y){ return { lat: m.lat + y / 111320, lon: m.lon + x / (111320 * Math.cos(m.lat * D2R)) }; }
+/* the ground a model stands on, from Scout: at its origin, or for a model file at the reference point beside it that was on my own ground */
+function standOn(sc, m){
+  if (m.k === 'M') { if (m.e.sea) return 0; const r = offset(m, m.e.ref[0], m.e.ref[1]); return sc.groundAt(r.lat, r.lon); }
+  return sc.groundAt(m.lat, m.lon);
+}
+function inPoly(p, x, y){ let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 
 /* ---------------- 1. Scout's own copy of each model is taken out ----------------
    Each model in range is handed to Scout as the outline of a landmark drawn by hand, a centimetre high. Scout
@@ -309,7 +337,14 @@ async function structures(o, list){
   const D = await load(); if (!D) return list;
   /* a landmark Scout already draws by hand is dropped where a model now stands */
   const out = list.filter(q => !(q.hand && !q.fg && q.c && D.all.some(m => Math.abs(m.lat - q.c[1]) < 0.001 && metres(m.lat, m.lon, q.c[1], q.c[0]) < SAME)));
-  for (const m of D.all) { const d = metres(o.lat, o.lon, m.lat, m.lon); if (d > o.rMax) continue;
+  for (const m of D.all) { const d = metres(o.lat, o.lon, m.lat, m.lon); if (d > Math.min(o.rMax, m.range)) continue;
+    if (m.k === 'M') {
+      /* a model file's footprint: one outline a piece, in metres from its origin */
+      const cl = Math.cos(m.lat * D2R);
+      for (const p of m.e.fp) { const pts = new Float64Array(p.length * 2); p.forEach((q, i) => { pts[i * 2] = m.lon + q[0] / (111320 * cl); pts[i * 2 + 1] = m.lat + q[1] / 111320; });
+        out.push({ h: 0.01, mh: 0, pts, c: [m.lon, m.lat], d, taper: 1, roof: { shape: 'flat', rh: 0 }, hand: 'model ' + m.name, fg: m.id, fgH: m.h, thin: 0 }); }
+      continue;
+    }
     /* thin: the radius of a windmill's sails. Scout HD cuts the thin lump the survey made of the real sails inside it */
     out.push({ h: 0.01, mh: 0, pts: circle(m.lat, m.lon, footprint(m), 16), c: [m.lon, m.lat], d, taper: 1, roof: { shape: 'flat', rh: 0 }, hand: 'model ' + m.name, fg: m.id, fgH: m.h,
       thin: m.k === 'W' && m.e.sails ? m.e.sails.R + 1.5 : 0 }); }
@@ -328,23 +363,37 @@ function bearingDist(lat0, lon0, lat, lon){
   return { br: Math.atan2(y, x), d: 2 * 6371000 * Math.asin(Math.sqrt(Math.min(1, a))) };
 }
 function meshFor(sc, placed){
-  let nt = 0; for (const q of placed) nt += soupOf(q.m).m.length;
+  let nt = 0; for (const q of placed) nt += q.m.k === 'M' ? q.f.nt : soupOf(q.m).m.length;
   const pos = new Float32Array(nt * 9), uv = new Float32Array(nt * 6), nrm = new Float32Array(nt * 9); let o = 0;
+  /* the colours, as a strip one texel each: paint colours first, then each new colour a model file brings, to 6 bits a channel */
+  const pal = [], seen = new Map(), slot = (r, g, b) => { const k = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2); let i = seen.get(k); if (i === undefined) { i = pal.length; pal.push([r, g, b]); seen.set(k, i); } return i; };
+  const pk = PK.map(k => slot(PAL[k][0], PAL[k][1], PAL[k][2])), cu = [];
+  const tri = (ax, ay, az, bx, by, bz, cx, cy, cz, ia, ib, ic) => {
+    let nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay), ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az), nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    pos.set([ax, ay, az, bx, by, bz, cx, cy, cz], o * 9); nrm.set([nx, ny, nz, nx, ny, nz, nx, ny, nz], o * 9); cu.push(ia, ib, ic); o++;
+  };
   for (const q of placed) {
-    const m = q.m, S = soupOf(m), sea = m.k === 'L' && m.e.p.sea;
+    const m = q.m, sea = m.k === 'L' && m.e.p.sea;
     const rot = m.k === 'W' ? -NF.facing * D2R : 0, cr = Math.cos(rot), sr = Math.sin(rot);
     const bd = bearingDist(sc.lat, sc.lon, m.lat, m.lon);
     /* a tower standing in the sea is modelled in metres above Ordnance Datum; everything else stands on the ground under it */
     const ox = bd.d * Math.sin(bd.br), oy = bd.d * Math.cos(bd.br), oz = (sea ? 0 : q.g) - bd.d * bd.d / (2 * R_EFF);
+    if (m.k === 'M') {
+      const F = q.f, P = F.pos, C = F.col, I = F.idx, ci = new Int32Array(P.length / 3).fill(-1);
+      const col = v => ci[v] >= 0 ? ci[v] : (ci[v] = slot(C[v * 3], C[v * 3 + 1], C[v * 3 + 2]));
+      for (let t = 0; t < F.nt; t++) { const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2];
+        tri(ox + P[a * 3], oy + P[a * 3 + 1], oz + P[a * 3 + 2], ox + P[b * 3], oy + P[b * 3 + 1], oz + P[b * 3 + 2], ox + P[c * 3], oy + P[c * 3 + 1], oz + P[c * 3 + 2], col(a), col(b), col(c)); }
+      continue;
+    }
+    const S = soupOf(m);
     for (let t = 0; t < S.m.length; t++) {
-      const k = PK.indexOf(S.m[t]), u = ((k < 0 ? 0 : k) + 0.5) / PK.length;
+      const k = PK.indexOf(S.m[t]), u = pk[k < 0 ? 0 : k];
       const a = S.p[t * 3], b = S.p[t * 3 + 1], c = S.p[t * 3 + 2];
-      const ax = ox + a[0] * cr - a[1] * sr, ay = oy + a[0] * sr + a[1] * cr, az = oz + a[2], bx = ox + b[0] * cr - b[1] * sr, by = oy + b[0] * sr + b[1] * cr, bz = oz + b[2], cx = ox + c[0] * cr - c[1] * sr, cy = oy + c[0] * sr + c[1] * cr, cz = oz + c[2];
-      let nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay), ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az), nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      pos.set([ax, ay, az, bx, by, bz, cx, cy, cz], o * 9); nrm.set([nx, ny, nz, nx, ny, nz, nx, ny, nz], o * 9); uv.set([u, 0.5, u, 0.5, u, 0.5], o * 6); o++;
+      tri(ox + a[0] * cr - a[1] * sr, oy + a[0] * sr + a[1] * cr, oz + a[2], ox + b[0] * cr - b[1] * sr, oy + b[0] * sr + b[1] * cr, oz + b[2], ox + c[0] * cr - c[1] * sr, oy + c[0] * sr + c[1] * cr, oz + c[2], u, u, u);
     }
   }
-  return { pos, uv, nrm, count: nt * 3 };
+  const n = Math.min(pal.length, 4096); for (let i = 0; i < cu.length; i++) { uv[i * 2] = (Math.min(cu[i], n - 1) + 0.5) / n; uv[i * 2 + 1] = 0.5; }
+  return { pos, uv, nrm, count: nt * 3, pal: pal.slice(0, n) };
 }
 function drop(sc, ring){
   const i = sc.rings.indexOf(ring); if (i >= 0) sc.rings.splice(i, 1);
@@ -362,13 +411,15 @@ function sync(sc){
   if (!NF.on) { if (has) { drop(sc, st.ring); st.ring = null; st.key = ''; sc.version++; } return; }
   if (!DATA) { if (!dataP && Date.now() - failAt >= 60000) load().then(d => { if (d) repaint(); }); return; }
   /* nothing has moved since the last look, and the ring is where it was left (or there was nothing to draw) */
-  if (st.seen === sc.version && st.facing === NF.facing && (has || !st.count)) return;
+  if (st.seen === sc.version && st.facing === NF.facing && st.gen === gen && (has || !st.count)) return;
   /* not until every ring of the ground is in: a first load fills its list ring by ring */
   const want = sc.plan && sc.plan.rings ? sc.plan.rings.length : 0, got = sc.rings.filter(x => x && !x.__fg).length;
   if (!want || got < want) return;
   const placed = []; let key = sc.lat.toFixed(5) + ',' + sc.lon.toFixed(5) + '|' + NF.facing;
-  for (const m of near(sc.lat, sc.lon, RANGE)) { const g = sc.groundAt(m.lat, m.lon); if (g == null || g !== g) continue; placed.push({ m, g }); key += '|' + m.id + ':' + g.toFixed(1); }
-  st.seen = sc.version; st.facing = NF.facing;
+  for (const m of near(sc.lat, sc.lon, RANGE)) {
+    const f = m.k === 'M' ? fileOf(m) : null; if (m.k === 'M' && !f) continue;
+    const g = standOn(sc, m); if (g == null || g !== g) continue; placed.push({ m, g, f }); key += '|' + m.id + ':' + g.toFixed(1); }
+  st.seen = sc.version; st.facing = NF.facing; st.gen = gen;
   if (has && key === st.key) return;
   const had = !!st.ring;
   if (st.ring) drop(sc, st.ring);
@@ -380,8 +431,8 @@ function sync(sc){
     const buf = (d, t) => { const b = gl.createBuffer(); gl.bindBuffer(t || gl.ARRAY_BUFFER, b); gl.bufferData(t || gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; };
     const idx = new Uint32Array(m.count); for (let i = 0; i < m.count; i++) idx[i] = i;
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-    const px = new Uint8Array(PK.length * 4); PK.forEach((k, i) => { px.set(PAL[k], i * 4); px[i * 4 + 3] = 255; });
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, PK.length, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const px = new Uint8Array(m.pal.length * 4); m.pal.forEach((c, i) => { px.set(c, i * 4); px[i * 4 + 3] = 255; });
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, m.pal.length, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     /* 'can' at (0, 0): not tree canopy and not a map block, so the paint colour is used as it is. data with no
@@ -397,7 +448,10 @@ function sync(sc){
 /* the top of a model standing at a spot, in metres above sea level, or null: for the pin's read-out */
 function topAt(sc, lat, lon){
   if (!DATA || !NF.on || !sc) return null;
-  for (const m of DATA.all) { if (Math.abs(m.lat - lat) > 0.001 || metres(lat, lon, m.lat, m.lon) > footprint(m) + 2) continue; const g = sc.groundAt ? sc.groundAt(m.lat, m.lon) : null; return g == null ? null : (m.k === 'L' && m.e.p.sea ? 0 : g) + m.h; }
+  for (const m of DATA.all) {
+    if (Math.abs(m.lat - lat) > 0.02) continue;
+    if (m.k === 'M') { const x = (lon - m.lon) * 111320 * Math.cos(m.lat * D2R), y = (lat - m.lat) * 111320; if (Math.hypot(x, y) > 12 && !m.e.fp.some(p => inPoly(p, x, y))) continue; const g = standOn(sc, m); return g == null ? null : g + m.e.t; }
+    if (metres(lat, lon, m.lat, m.lon) > footprint(m) + 2) continue; const g = sc.groundAt ? sc.groundAt(m.lat, m.lon) : null; return g == null ? null : (m.k === 'L' && m.e.p.sea ? 0 : g) + m.h; }
   return null;
 }
 
@@ -412,7 +466,7 @@ async function search(q, n){
   for (const m of D.all) { if (!words.every(w => m.key.indexOf(w) >= 0)) continue;
     hits.push({ m, rank: m.key === want ? 0 : m.key.indexOf(want) === 0 ? 1 : m.key.indexOf(' ' + want) >= 0 ? 2 : 3 }); }
   hits.sort((a, b) => a.rank - b.rank || a.m.name.length - b.m.name.length || (a.m.name < b.m.name ? -1 : 1));
-  return hits.slice(0, n || 4).map(({ m }) => ({ name: m.name, sub: 'Foreground model: ' + KIND[m.k] + (m.area ? ', ' + m.area : ''), lat: m.lat, lon: m.lon, fg: m.id, h: m.h }));
+  return hits.slice(0, n || 4).map(({ m }) => ({ name: m.name, sub: (m.label || KIND[m.k]) + (m.area ? ', ' + m.area : ''), lat: m.lat, lon: m.lon, fg: m.id, h: m.h }));
 }
 /* where to stand for a first look at a model picked from the search: a few of its heights to the north of it
    (to the south, below the equator), so that Scout's opening view, which faces the Milky Way's side, has it in frame */

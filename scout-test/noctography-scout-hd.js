@@ -1127,7 +1127,8 @@ class Scene {
             /* a windmill model's sails (s.thin: their reach in metres, from noctography-foregrounds.js). The survey caught
                the real sails as a thin lump beside the tower, wherever they stood on the day. Inside the sail circle a
                cell that stands well clear of the ground is cut as well, unless it is part of something at least
-               three cells across (two where a cell is 2 m or more): a shed or a house stays */
+               three cells across (two where a cell is 2 m or more) and of much the same height: a shed or a house stays,
+               a sail lying over a roof goes */
             if (s.thin > 0) {
               const Rp = s.thin / m, nb = m < 2 ? 3 : 2;
               const up = (ii, jj) => { if (ii < 0 || jj < 0 || ii >= W || jj >= W) return false; const v = med[jj * W + ii], b0 = bareAt(ii, jj); return v === v && b0 === b0 && v - b0 > 2.5; };
@@ -1137,7 +1138,7 @@ class Scene {
                   let wide = false;
                   for (let dj = 1 - nb; dj <= 0 && !wide; dj++) for (let di = 1 - nb; di <= 0 && !wide; di++) {
                     let all = true;
-                    for (let b = 0; b < nb && all; b++) for (let a = 0; a < nb && all; a++) if (!up(ii + di + a, jj + dj + b)) all = false;
+                    for (let b = 0; b < nb && all; b++) for (let a = 0; a < nb && all; a++) { const i2 = ii + di + a, j2 = jj + dj + b; if (!up(i2, j2) || Math.abs(med[j2 * W + i2] - med[jj * W + ii]) > 3) all = false; }
                     wide = all;
                   }
                   if (!wide) cut[jj * W + ii] = 1;
