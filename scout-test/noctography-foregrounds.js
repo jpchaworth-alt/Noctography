@@ -306,7 +306,7 @@ function soupOf(m){ return m.soup || (m.soup = m.k === 'L' ? buildLighthouse(m.e
 function fileOf(m){
   let f = FILES.get(m.id); if (f) return f.data;
   FILES.set(m.id, f = { data: null });
-  fetch(BASE + 'fg/' + m.id + '.bin?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(buf => {
+  fetch(BASE + '../fg/' + m.id + '.bin?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(buf => {
     if (!buf) return; const dv = new DataView(buf), hl = dv.getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
     let o = 4 + hl; const q = new Uint16Array(buf.slice(o, o + H.nv * 6)); o += H.nv * 6;
     const col = new Uint8Array(buf, o, H.nv * 3); o += H.nv * 3; o += (4 - o % 4) % 4;
