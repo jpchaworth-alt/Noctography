@@ -1088,6 +1088,25 @@ function direct(base, id, ax){
     return r;
   };
 }
+/* Canada's box reaches south over the northern US states, and asking the Canadian survey about Seattle or Chicago cost
+   some seconds before the US source was tried. This says no only where the place is plainly south of the border; near the
+   border and on the lakes it says yes, and the survey is asked as before. Rough on purpose: a wrong yes costs a wait, a
+   wrong no would lose Canada its survey. */
+function notUSA(lat, lon){
+  if (lon < -122.76) return lat >= 48.2;
+  if (lon < -95.16) return lat >= 48.99;
+  if (lon < -89.5) return lat >= 47.95;
+  if (lon < -84.8) return lat >= 46.4;
+  if (lon < -83.6) return lat >= 45.9;
+  if (lon < -82.7) return !(lat > 42.5 && lat < 45.3);
+  if (lon < -82.4) return true;
+  if (lon < -79.1) return lat >= 41.43 + (lon + 82.4) / 3;
+  if (lon < -78.85) return true;
+  if (lon < -76.5) return lat >= 43.3;
+  if (lon < -74.7) return lat >= 43.95;
+  if (lon < -67.5) return lat >= 44.98;
+  return true;
+}
 const SOURCES = [
   { id: 'ea', name: 'Environment Agency LIDAR', credit: 'LIDAR \u00a9 Environment Agency', box: [49.85, 55.82, -6.45, 1.8], scales: true,
     surface: direct(EA + 'lidar-composite-digital-surface-model-first-return-dsm-1m/wcs', 'df4e3ec3-315e-48aa-aaaf-b5ae74d7b2bb__Lidar_Composite_Elevation_FZ_DSM_1m', ['X', 'Y', 'i', 'j']),
@@ -1096,7 +1115,7 @@ const SOURCES = [
     surface: srsp('dsm'), terrain: srsp('dtm') },
   { id: 'fr', name: 'IGN France', credit: 'RGE ALTI, LiDAR HD \u00a9 IGN, Licence Ouverte', box: [41.3, 51.1, -5.2, 9.6], scales: true,
     surface: ignBil('ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES.MNS'), terrain: ignBil('ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES') },
-  { id: 'ca', name: 'NRCan HRDEM (Canada)', credit: 'HRDEM \u00a9 Natural Resources Canada, OGL-Canada', box: [41.6, 83.2, -141.1, -52.5],
+  { id: 'ca', name: 'NRCan HRDEM (Canada)', credit: 'HRDEM \u00a9 Natural Resources Canada, OGL-Canada', box: [41.6, 83.2, -141.1, -52.5], where: notUSA,
     surface: hrdem('dsm'), terrain: hrdem('dtm') },
   { id: 'nl', name: 'AHN (Netherlands)', credit: 'AHN \u00a9 Rijkswaterstaat, CC0', box: [50.7, 53.7, 3.2, 7.3], scales: true,
     surface: wcs3857('https://service.pdok.nl/rws/ahn/wcs/v1_0', 'dsm_05m', ['x', 'y']),
@@ -1444,7 +1463,7 @@ function ptCarve(ctx, S, terrain, bld){
 async function fetchFor(ctx){
   /* coverage boxes are rough and overlap at borders, so every source whose box holds the pin is
      tried in turn until one has data here */
-  const cands = SOURCES.filter(s => ctx.lat >= s.box[0] && ctx.lat <= s.box[1] && ctx.lon >= s.box[2] && ctx.lon <= s.box[3] && (!s.needs || CFG.tokens[s.needs]) && (!s.proxy || CFG.proxy));
+  const cands = SOURCES.filter(s => ctx.lat >= s.box[0] && ctx.lat <= s.box[1] && ctx.lon >= s.box[2] && ctx.lon <= s.box[3] && (!s.where || s.where(ctx.lat, ctx.lon)) && (!s.needs || CFG.tokens[s.needs]) && (!s.proxy || CFG.proxy));
   const credits = [], names = [];
   let surface = null, terrain = null, pending = null, kind = null, degraded = false;
   for (const src of cands) {
@@ -1516,7 +1535,7 @@ async function fetchFor(ctx){
    answer on the server are asked for a grid this coarse: the others would send every metre of it. */
 async function obstacles(ctx){
   const N = ctx.W * ctx.W, nd = new Float32Array(N).fill(NaN), names = [], credits = [];
-  const cands = SOURCES.filter(s => s.scales && s.surface && s.terrain && ctx.lat >= s.box[0] && ctx.lat <= s.box[1] && ctx.lon >= s.box[2] && ctx.lon <= s.box[3] && (!s.needs || CFG.tokens[s.needs]) && (!s.proxy || CFG.proxy));
+  const cands = SOURCES.filter(s => s.scales && s.surface && s.terrain && ctx.lat >= s.box[0] && ctx.lat <= s.box[1] && ctx.lon >= s.box[2] && ctx.lon <= s.box[3] && (!s.where || s.where(ctx.lat, ctx.lon)) && (!s.needs || CFG.tokens[s.needs]) && (!s.proxy || CFG.proxy));
   let got = 0;
   for (const src of cands) {
     const [a, b] = await Promise.all([within(src.surface(ctx).catch(() => null), 150000), within(src.terrain(ctx).catch(() => null), 150000)]);
@@ -1540,12 +1559,12 @@ async function obstacles(ctx){
 
 /* the national survey Shotfinder would read buildings and trees from here, by name, or null for maps */
 function surveyAt(lat, lon){
-  const s = SOURCES.find(s => s.scales && s.surface && s.terrain && lat >= s.box[0] && lat <= s.box[1] && lon >= s.box[2] && lon <= s.box[3] && (!s.needs || CFG.tokens[s.needs]) && (!s.proxy || CFG.proxy));
+  const s = SOURCES.find(s => s.scales && s.surface && s.terrain && lat >= s.box[0] && lat <= s.box[1] && lon >= s.box[2] && lon <= s.box[3] && (!s.where || s.where(lat, lon)) && (!s.needs || CFG.tokens[s.needs]) && (!s.proxy || CFG.proxy));
   return s ? s.name : null;
 }
 
 function config(o){ if (o) { if (o.tokens) Object.assign(CFG.tokens, o.tokens); if (o.proxy != null) CFG.proxy = o.proxy; if (o.canopyBlock) CFG.canopyBlock = o.canopyBlock; if (o.overture) CFG.overture = o.overture; if (o.overtureBase) CFG.overtureBase = o.overtureBase; if (o.lidar != null) CFG.lidar = o.lidar; } return { ...CFG }; }
-function coverage(lat, lon){ const s = SOURCES.find(s => lat >= s.box[0] && lat <= s.box[1] && lon >= s.box[2] && lon <= s.box[3] && (!s.needs || CFG.tokens[s.needs])); return s ? s.name : null; }
+function coverage(lat, lon){ const s = SOURCES.find(s => lat >= s.box[0] && lat <= s.box[1] && lon >= s.box[2] && lon <= s.box[3] && (!s.where || s.where(lat, lon)) && (!s.needs || CFG.tokens[s.needs])); return s ? s.name : null; }
 
 window.NoctoSurfaces = { points: PT, usgsPoints, obstacles, surveyAt, metaCanopy, buildings, overtureBuildings, farBuildings, farStructures, osmTowers, bldSource, ofmPaths, ofmStructures, SOURCES, fetchFor, config, coverage, lv95, nztm, nzTiles, osgb, osgbSquare, lcc3979 };
 })();
