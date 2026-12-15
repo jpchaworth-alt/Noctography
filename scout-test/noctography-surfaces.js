@@ -1139,9 +1139,227 @@ const SOURCES = [
   { id: 'es-mds-can', name: 'IGN Espa\u00f1a MDS', credit: 'MDS \u00a9 Instituto Geogr\u00e1fico Nacional', box: [27.6, 29.5, -18.2, -13.3], proxy: true,
     surface: viaProxy(async (ctx, get) => { const b = ctx.geo, p = 0.0005; const t = clean(await decodeTiff(await get('https://servicios.idee.es/wcs-inspire/mds?service=WCS&request=GetCoverage&version=2.0.1&CoverageId=Elevacion4258_5&format=image/tiff&subset=Lat(' + (b.s - p) + ',' + (b.n + p) + ')&subset=Long(' + (b.w - p) + ',' + (b.e + p) + ')')));
       if (!t) return null; return resample(ctx, [{ W: t.W, H: t.H, data: t.data, px: (la, lo) => [(lo - b.w + p) / (b.e - b.w + 2 * p) * t.W, (b.n + p - la) / (b.n - b.s + 2 * p) * t.H] }]); }) },
-  { id: 'us', name: 'USGS 3DEP', credit: '3DEP \u00a9 USGS', box: [18.0, 72.0, -180.0, -64.0], terrainOnly: true,
-    terrain: arcgis3857('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer') },
+  /* the bare ground as before, and now the survey's own points over it where the USGS's public copy has them (usgsPoints) */
+  { id: 'us', name: 'USGS 3DEP', credit: '3DEP \u00a9 USGS', box: [18.0, 72.0, -180.0, -64.0],
+    terrain: ctx => usTerrain(ctx), surface: ctx => usgsPoints(ctx) },
 ];
+
+/* ---------------- USGS 3DEP point clouds (15 December 2026) ----------------
+   The US survey's laser points themselves, from the USGS's public copy on Amazon (usgs-lidar-public: one Entwine octree
+   a survey, in Web Mercator, laszip files). Until now the US had the survey's bare ground only, with trees from Meta's
+   satellite model and buildings from Overture, many of them guessed. The points give measured trees, roofs, rock spires
+   and arches, as England has from the Environment Agency's survey.
+   - Which survey: noctography-usgs.json, coarse outlines of the 2,287 surveys (to about 2 km), newest first; the octree
+     itself says whether it has points at the place.
+   - How much: an octree holds every point once, thinned into levels. Round the pin (PT.core metres each way) levels are
+     read down to about a point a pixel, and round the subject Scout is aimed at (PT.focus); the rest of the ring two
+     levels short of that, drawn four pixels wide. The plan
+     is cut back a level at a time to stay under PT.budget points (a level is about three quarters of everything above it).
+   - Decoding: laz-perf (WebAssembly) in a few workers, which also drop every point outside the ring.
+   - Heights: the points' own heights can be in feet or on another datum, so they are slid onto the 3DEP bare ground by
+     the middle difference at their own ground points, and kept as heights above that ground.
+   - What is solid: a raised pixel is rock or a structure where Meta's model sees no tree there (ptKind); everything else
+     raised is left to be drawn as trees. */
+const PT = { base: 'https://s3-us-west-2.amazonaws.com/usgs-lidar-public/', lib: 'https://cdn.jsdelivr.net/npm/laz-perf@0.0.7/lib/worker/',
+  index: (() => { try { return new URL('noctography-usgs.json?v=1', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-usgs.json?v=1'; } })(),
+  core: 300, fcore: 300, focus: null, budget: 5e6, outer: true, on: true, stats: null };
+let ptIdxP = null, ptPool = null; const ptJobs = new Map();
+function ptIndex(){ return ptIdxP || (ptIdxP = fetch(PT.index).then(r => r.ok ? r.json() : null).then(j => j && j.r ? j.r : null).catch(() => { ptIdxP = null; return null; })); }
+const PT_WORKER = `importScripts(LIB + 'laz-perf.js'); let LP = null; const ready = createLazPerf({ locateFile: f => LIB + f }).then(m => { LP = m; });
+onmessage = async e => { const q = e.data; try { await ready;
+  const r = await fetch(q.url); if (!r.ok) throw new Error('http ' + r.status);
+  const d = new Uint8Array(await r.arrayBuffer()), dv = new DataView(d.buffer), fmt = dv.getUint8(104) & 63;
+  const sx = dv.getFloat64(131, true), sy = dv.getFloat64(139, true), sz = dv.getFloat64(147, true), ox = dv.getFloat64(155, true), oy = dv.getFloat64(163, true), oz = dv.getFloat64(171, true);
+  const fp = LP._malloc(d.length); LP.HEAPU8.set(d, fp); const z = new LP.LASZip(); z.open(fp, d.length);
+  const n = z.getCount(), pl = z.getPointLength(), pp = LP._malloc(pl), W = q.W, cb = fmt >= 6 ? 16 : 15, cm = fmt >= 6 ? 255 : 31;
+  let px = new Int32Array(n), pz = new Float32Array(n), pc = new Uint8Array(n), m = 0;
+  for (let i = 0; i < n; i++) { z.getPoint(pp); const I = LP.HEAP32, U = LP.HEAPU8, a = pp >> 2;
+    const ii = Math.floor((I[a] * sx + ox - q.x0) * q.k), jj = Math.floor((q.y1 - (I[a + 1] * sy + oy)) * q.k);
+    if (ii < 0 || jj < 0 || ii >= W || jj >= W) continue;
+    const rb = U[pp + 14], one = (fmt >= 6 ? rb >> 4 : (rb >> 3) & 7) <= 1 ? 32 : 0;
+    px[m] = jj * W + ii; pz[m] = I[a + 2] * sz + oz; pc[m] = (U[pp + cb] & cm & 31) | one; m++; }
+  z.delete(); LP._free(fp); LP._free(pp);
+  if (m < n) { px = px.slice(0, m); pz = pz.slice(0, m); pc = pc.slice(0, m); }
+  postMessage({ id: q.id, px, pz, pc, n, bytes: d.length }, [px.buffer, pz.buffer, pc.buffer]);
+} catch (err) { postMessage({ id: q.id, err: String(err) }); } };`;
+function ptWorkers(){
+  if (ptPool) return ptPool;
+  const n = Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 1)), url = URL.createObjectURL(new Blob(['const LIB = ' + JSON.stringify(PT.lib) + ';\n' + PT_WORKER], { type: 'text/javascript' }));
+  const ws = [], wait = new Map(); let seq = 0, next = 0;
+  for (let i = 0; i < n; i++) { const w = new Worker(url); w.onmessage = e => { const f = wait.get(e.data.id); if (f) { wait.delete(e.data.id); f(e.data); } }; w.onerror = () => {}; ws.push(w); }
+  return ptPool = { n, run: q => new Promise(res => { const id = ++seq; wait.set(id, res); setTimeout(() => { if (wait.has(id)) { wait.delete(id); res({ err: 'timeout' }); } }, 60000); ws[next++ % n].postMessage({ ...q, id }); }) };
+}
+const mercX = lon => lon * 20037508.342789244 / 180, mercY = lat => Math.log(Math.tan((90 + lat) * Math.PI / 360)) * 6378137;
+/* the surveys whose outline holds the pin (or a spot 1.5 km from it: the outlines are coarse), newest first */
+function ptCands(idx, lat, lon){
+  const inR = (x, y, r) => { let c = false; for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2) { const xi = r[i], yi = r[i + 1], xk = r[k], yk = r[k + 1]; if ((yi > y) !== (yk > y) && x < (xk - xi) * (y - yi) / (yk - yi) + xi) c = !c; } return c; };
+  const pts = [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].map(d => [(lon + d[0] / 100) * 100, (lat + d[1] / 100) * 100]);
+  return idx.filter(s => s[2].some(r => pts.some(p => inR(p[0], p[1], r)))).sort((a, b) => (b[1] || 2013.5) - (a[1] || 2013.5));
+}
+/* one survey's points for the ring: { hs: metres above the bare ground (NaN: no point), na, ns: pulses and whole pulses a pixel,
+   c6: classed as building, st } or null where it has nothing here */
+async function ptRead(ctx, name, terr, st){
+  const base = PT.base + name + '/', ept = await fetch(base + 'ept.json').then(r => r.ok ? r.json() : null);
+  if (!ept || !ept.bounds || String((ept.srs || {}).horizontal) !== '3857' || ept.dataType !== 'laszip') return null;
+  const b = ept.bounds, S = b[3] - b[0], span = ept.span || 128, W = ctx.W, B = ctx.box, mm = (B.x1 - B.x0) / W;
+  const sp = d => S / span / Math.pow(2, d);
+  let Dc = 0; while (Dc < 22 && sp(Dc) > 1.15 * mm) Dc++;
+  const Do = Math.max(0, Dc - 2), Dmin = PT.outer ? Math.max(0, Do - 1) : Do + 1;
+  /* full detail round the eye and round the subject (PT.focus: the pin Scout is aimed at), where it is in the ring */
+  const mk = (la, lo, r) => { const x = mercX(lo), y = mercY(la), c = r / Math.cos(la * D2R); return { x0: Math.max(B.x0, x - c), x1: Math.min(B.x1, x + c), y0: Math.max(B.y0, y - c), y1: Math.min(B.y1, y + c) }; };
+  const cores = [mk(ctx.lat, ctx.lon, PT.core)], fo = ctx.ptFocus;
+  if (fo) { const c2 = mk(fo.lat, fo.lon, PT.fcore); if (c2.x1 > c2.x0 && c2.y1 > c2.y0) cores.push(c2); }
+  const H = new Map(), key = n => n.join('-');
+  const loadH = async k => { const j = await fetch(base + 'ept-hierarchy/' + k + '.json').then(r => r.ok ? r.json() : null); if (j) for (const q in j) H.set(q, j[q]); else H.set(k, 0); };
+  await loadH('0-0-0-0');
+  let level = [[0, 0, 0, 0]]; const picks = [];
+  for (let d = 0; d <= Dc && level.length; d++) {
+    const ptr = level.filter(n => H.get(key(n)) === -1);
+    for (let i = 0; i < ptr.length; i += 6) await Promise.all(ptr.slice(i, i + 6).map(n => loadH(key(n))));
+    const next = [], size = S / Math.pow(2, d + 1), boxes = d + 1 <= Do ? [B] : cores;
+    for (const n of level) {
+      const c = H.get(key(n)); if (c === undefined || c === -1) continue;
+      if (c > 0 && d >= Dmin) picks.push({ k: key(n), c, d });
+      if (d < Dc) for (let q = 0; q < 8; q++) {
+        const x = n[1] * 2 + (q & 1), y = n[2] * 2 + ((q >> 1) & 1), z = n[3] * 2 + (q >> 2), x0 = b[0] + x * size, y0 = b[1] + y * size;
+        if (!boxes.some(box => !(x0 > box.x1 || x0 + size < box.x0 || y0 > box.y1 || y0 + size < box.y0))) continue;
+        const ck = (d + 1) + '-' + x + '-' + y + '-' + z; if (H.has(ck)) next.push([d + 1, x, y, z]);
+      }
+    }
+    level = next;
+  }
+  if (!picks.some(p => p.d >= Do)) return null;
+  /* over the budget: the deepest level goes, then the next */
+  let dmax = picks.reduce((m, p) => Math.max(m, p.d), 0);
+  const total = () => picks.reduce((s, p) => s + (p.d <= dmax ? p.c : 0), 0);
+  while (total() > PT.budget && dmax > Math.max(Dmin, Do)) dmax--;
+  const jobs = picks.filter(p => p.d <= dmax);
+  st.by = {}; for (const j of jobs) { const e = st.by[j.d] || (st.by[j.d] = [0, 0]); e[0]++; e[1] += j.c; }
+  st.survey = name; st.nodes = jobs.length; st.planned = total(); st.depths = [Dmin, Do, Dc, dmax]; st.spacing = +(sp(dmax) * Math.cos(ctx.lat * D2R)).toFixed(2);
+  const pool = ptWorkers(), q = { W, x0: B.x0, y1: B.y1, k: W / (B.x1 - B.x0) }, got = [];
+  st.bytes = 0; st.read = 0; st.failed = 0;
+  await Promise.all(jobs.map(async j => { const r = await pool.run({ ...q, url: base + 'ept-data/' + j.k + '.laz' }); if (!r || r.err) { st.failed++; return; } st.bytes += r.bytes; st.read += r.n; r.d = j.d; got.push(r); }));
+  if (!got.length || st.failed > jobs.length / 3) throw new Error('points failed');
+  const t0 = performance.now(), N = W * W;
+  /* feet or metres, and the slide onto the bare ground, from the points classed as ground (or the lowest fifth of all) */
+  const dif = [], rat = [], low = [];
+  for (const r of got) { const step = Math.max(1, Math.floor(r.px.length / 4000));
+    for (let i = 0; i < r.px.length; i += step) { const t = terr[r.px[i]]; if (!(t === t) || t === 0) continue; const c = r.pc[i] & 31; if (c === 7 || c === 18) continue;
+      if (c === 2) { dif.push(r.pz[i] - t); if (t > 30) rat.push(r.pz[i] / t); } else low.push(r.pz[i] - t); } }
+  const med = (a, f) => { if (!a.length) return NaN; a.sort((x, y) => x - y); return a[Math.floor(a.length * (f == null ? 0.5 : f))]; };
+  const rr = med(rat), ft = rr > 3.1 && rr < 3.45 ? 0.3048 : 1;
+  let dz;
+  if (ft !== 1) { const d2 = []; for (const r of got) { const step = Math.max(1, Math.floor(r.px.length / 4000)); for (let i = 0; i < r.px.length; i += step) { const t = terr[r.px[i]]; if ((r.pc[i] & 31) === 2 && t === t && t !== 0) d2.push(r.pz[i] * ft - t); } } dz = med(d2); }
+  else dz = dif.length >= 200 ? med(dif) : med(low, 0.15);
+  st.feet = ft !== 1; st.dz = +(+dz).toFixed(2);
+  if (!(Math.abs(dz) < 80)) return null;
+  const hs = new Float32Array(N).fill(NaN), na = new Uint8Array(N), ns = new Uint8Array(N), c6 = new Uint8Array(N);
+  /* where the deepest level was read, a point is one pixel; elsewhere it is drawn wide, but never into those pixels */
+  const fine = new Uint8Array(N);
+  if (dmax > Do) for (const j of jobs) { if (j.d !== dmax) continue; const a = j.k.split('-'), sz = S / Math.pow(2, dmax), nx = b[0] + a[1] * sz, ny = b[1] + a[2] * sz;
+    const i0 = Math.max(0, Math.floor((nx - B.x0) * q.k)), i1 = Math.min(W, Math.ceil((nx + sz - B.x0) * q.k)), j0 = Math.max(0, Math.floor((B.y1 - ny - sz) * q.k)), j1 = Math.min(W, Math.ceil((B.y1 - ny) * q.k));
+    for (let y = j0; y < j1; y++) fine.fill(1, y * W + i0, y * W + i1); }
+  const ro = Math.max(0, Math.ceil(sp(Math.min(Do, dmax)) / mm / 2)), full = dmax >= Dc; let used = 0;
+  for (const r of got) { const px = r.px, pz = r.pz, pc = r.pc;
+    for (let i = 0; i < px.length; i++) {
+      const p = px[i], c = pc[i] & 31; if (c === 7 || c === 18) continue;
+      const t = terr[p]; if (!(t === t) || t === 0) continue;
+      const h = pz[i] * ft - dz - t; if (h < -4 || h > 330) continue;
+      used++;
+      if (na[p] < 255) na[p]++; if ((pc[i] & 32) && ns[p] < 255) ns[p]++; if (c === 6) c6[p] = 1;
+      const ii = p % W, jj = (p - ii) / W, rad = fine[p] ? (full ? 0 : 1) : ro;
+      if (!rad) { if (!(hs[p] >= h)) hs[p] = h; continue; }
+      for (let y = Math.max(0, jj - rad); y <= Math.min(W - 1, jj + rad); y++) for (let x = Math.max(0, ii - rad), o = y * W; x <= Math.min(W - 1, ii + rad); x++) if (!(hs[o + x] >= h) && (rad < 2 || !fine[o + x])) hs[o + x] = h;
+    } }
+  /* single empty pixels among full ones take the middle of what is round them, twice over */
+  for (let pass = 0; pass < 2; pass++) { const add = [];
+    for (let j = 1; j < W - 1; j++) for (let i = 1, o = j * W; i < W - 1; i++) { const p = o + i; if (hs[p] === hs[p]) continue; const t = terr[p]; if (!(t === t) || t === 0) continue;
+      const v = []; for (let b2 = -1; b2 <= 1; b2++) for (let a = -1; a <= 1; a++) { const u = hs[p + b2 * W + a]; if (u === u) v.push(u); }
+      if (v.length >= 5) { v.sort((x, y) => x - y); add.push(p, v[v.length >> 1]); } }
+    for (let i = 0; i < add.length; i += 2) hs[add[i]] = add[i + 1]; }
+  st.used = used; st.gridMs = Math.round(performance.now() - t0);
+  return { hs, na, ns, c6 };
+}
+async function ptJob(ctx, st){
+  const t0 = performance.now(), idx = await ptIndex(); if (!idx) throw new Error('no index');
+  const cands = ptCands(idx, ctx.lat, ctx.lon); st.cands = cands.map(c => c[0]);
+  if (!cands.length) return null;
+  const terr = await usTerrain(ctx); if (!terr) throw new Error('no ground');
+  for (const c of cands.slice(0, 3)) {
+    const g = await ptRead(ctx, c[0], terr, st); if (!g) continue;
+    const N = ctx.W * ctx.W, out = new Float32Array(N).fill(NaN); let n = 0;
+    for (let i = 0; i < N; i++) { const h = g.hs[i]; if (h === h) { out[i] = terr[i] + (h > 0.3 ? h : 0); n++; } }
+    st.share = +(n / N).toFixed(3); st.ms = Math.round(performance.now() - t0);
+    if (n < N * 0.02) continue;
+    out.pt = g; out.label = 'USGS 3DEP lidar' + (c[1] ? ' (' + c[1] + ')' : '');
+    return out;
+  }
+  return null;
+}
+/* The ring's surface from the points. They can take a while (20 MB is not unusual), and the ground is already on screen, so
+   the first ask waits six seconds and then lets the trees and buildings from elsewhere go up; the job carries on, and Scout
+   comes back for it (ctx.ptPending, as it does for late tree heights) */
+async function usgsPoints(ctx){
+  if (!PT.on || typeof Worker === 'undefined') return null;
+  const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  if (coarse && !PT.set) { PT.core = Math.min(PT.core, 150); PT.fcore = Math.min(PT.fcore, 200); PT.outer = false; PT.budget = Math.min(PT.budget, 1.4e6); PT.set = 1; }
+  const fo = PT.focus && PT.focus.lat === PT.focus.lat ? PT.focus : null; ctx.ptFocus = fo;
+  const k = [ctx.box.x0, ctx.box.y0, ctx.W, fo ? fo.lat.toFixed(4) + ',' + fo.lon.toFixed(4) : ''].join('/');
+  let job = ptJobs.get(k);
+  if (!job) { const st = { at: Date.now() }; job = ptJob(ctx, st).then(v => { st.ok = !!v; return v; }, e => { st.err = String(e); ptJobs.delete(k); throw e; }); job.st = st; PT.stats = st;
+    ptJobs.set(k, job); if (ptJobs.size > 3) ptJobs.delete(ptJobs.keys().next().value); }
+  if (ctx.patient) return within(job, 120000);
+  const v = await Promise.race([job, new Promise(r => setTimeout(() => r(undefined), 6000))]);
+  if (v === undefined) { ctx.ptPending = job.then(x => !!x, () => false); return null; }
+  return v;
+}
+const usTerrain = ctx => ctx._ust || (ctx._ust = arcgis3857('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer')(ctx).catch(() => null));
+/* which raised pixels of a point surface are solid: 2 where the points class it a building; 5 (rock, or a structure no map
+   has: drawn as ground at its full height, with the photograph over it) where Meta's tree model (can) sees no tree and four
+   in ten pulses or more came back whole, or with no tree model, where nearly all did. Overture's outlines make their own
+   pixels buildings afterwards. A solid pixel with fewer than three raised neighbours is a wire or a bird, and goes back to
+   the ground */
+function ptKind(ctx, surface, terrain, can){
+  const g = surface.pt, W = ctx.W, N = W * W, kind = new Uint8Array(N), hs = g.hs; let solid = 0;
+  for (let p = 0; p < N; p++) { const h = hs[p]; if (!(h >= 2.5)) continue;
+    const a = g.na[p], fs = a ? g.ns[p] / a : -1, c = can ? can[p] : NaN;
+    if (g.c6[p]) kind[p] = 2; else if (c === c ? c < 1.5 : fs >= 0.85) kind[p] = 5; }
+  for (let j = 1; j < W - 1; j++) for (let i = 1, o = j * W; i < W - 1; i++) { const p = o + i; if (kind[p] !== 5) continue;
+    let n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if ((a || b) && hs[p + b * W + a] >= 2.5) n++;
+    if (n < 3) { kind[p] = 0; g.drop = g.drop || []; g.drop.push(p); } else solid++; }
+  /* the edge of a roof or a rock face sends pulses back in pieces, as a tree does: a raised pixel with three solid neighbours
+     or more at much its own height is solid too */
+  const add = [];
+  for (let j = 1; j < W - 1; j++) for (let i = 1, o = j * W; i < W - 1; i++) { const p = o + i, h = hs[p]; if (kind[p] || !(h >= 2.5)) continue;
+    let n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = p + b * W + a; if (kind[q] && Math.abs(hs[q] - h) < 3) n++; }
+    if (n >= 3) add.push(p); }
+  for (const p of add) kind[p] = 5;
+  if (g.drop) for (const p of g.drop) { hs[p] = 0; if (terrain && terrain[p] === terrain[p]) surface[p] = terrain[p]; }
+  if (PT.stats) PT.stats.solid = solid;
+  return kind;
+}
+/* Overture's parts that start in the air, over a point surface: the points have the part too, but as a surface they fill it
+   down to the ground (the Space Needle's saucer, a column 40 m wide). Inside such a part's outline, pixels the points
+   raise to the part's own height go back down to Overture's ground-standing building there, or to the ground, and the
+   part is stood up as a block as elsewhere */
+function ptCarve(ctx, S, terrain, bld){
+  if (!bld || !bld.hang || !terrain) return bld ? bld.hang : null;
+  const W = ctx.W, B = ctx.box, k = W / (B.x1 - B.x0), tmp = new Float32Array(W * W).fill(NaN);
+  for (const b of bld.hang) {
+    const ring = []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < b.pts.length; i += 2) { const x = (mercX(b.pts[i]) - B.x0) * k, y = (B.y1 - mercY(b.pts[i + 1])) * k; ring.push([x, y]); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    /* the points draw the part a few metres wider than the map does: the outline is grown by three and a half pixels */
+    { let cx = 0, cy = 0, R = 0; for (const p of ring) { cx += p[0]; cy += p[1]; } cx /= ring.length; cy /= ring.length; for (const p of ring) R += Math.hypot(p[0] - cx, p[1] - cy); R = Math.max(1, R / ring.length);
+      const s = (R + 3.5) / R; for (const p of ring) { p[0] = cx + (p[0] - cx) * s; p[1] = cy + (p[1] - cy) * s; } x0 -= 4; x1 += 4; y0 -= 4; y1 += 4; }
+    fillRings(tmp, W, [ring], 1);
+    for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(W - 1, Math.ceil(y1)); y++) for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(W - 1, Math.ceil(x1)); x++) {
+      const p = y * W + x; if (!(tmp[p] === tmp[p])) continue; tmp[p] = NaN;
+      const t = terrain[p], v = S[p]; if (!(t === t) || !(v === v) || v - t < b.mh - 3) continue;
+      const gh = bld.heights[p]; S[p] = t + (gh === gh ? Math.min(v - t, gh) : 0);
+    }
+  }
+  return bld.hang;
+}
 
 /* The whole answer for one ring: national surface and terrain where there is one, then trees and
    buildings from the global sources over whatever is left bare. */
@@ -1157,8 +1375,12 @@ async function fetchFor(ctx){
     const [a, b] = await Promise.all([src.surface ? src.surface(ctx).catch(() => { degraded = true; return null; }) : null, src.terrain ? src.terrain(ctx).catch(() => { degraded = true; return null; }) : null]);
     if (share(a) > 0.05 && agrees(a, ctx.H)) surface = a;
     if (share(b) > 0.05 && agrees(b, ctx.H)) terrain = b;
-    if (surface || terrain) { credits.push(src.credit); names.push(src.name); break; }
+    if (surface || terrain) { credits.push(src.credit); names.push(surface && surface.label || src.name); break; }
   }
+  /* a point surface still on its way: Scout comes back for it; one that is here says which of its raised pixels are solid */
+  if (ctx.ptPending) pending = ctx.ptPending;
+  let ptk = null;
+  if (surface && surface.pt) { const can = await within(metaCanopy(ctx).catch(() => null), ctx.patient ? 30000 : 12000); ptk = ptKind(ctx, surface, terrain, can); }
   let hang = null;
   /* national surface covers most of the ring: done. Otherwise lay trees and buildings on the ground */
   if (share(surface) < 0.6) {
@@ -1167,7 +1389,7 @@ async function fetchFor(ctx){
     const canP = metaCanopy(ctx).catch(() => null);
     const [can, bld] = await Promise.all([within(canP, ctx.patient ? 30000 : 12000), within(buildings(ctx), 20000)]);
     /* tree height still on its way: say so, and let the caller come back for it */
-    if (!can && !ctx.patient) pending = canP.then(v => !!v);
+    if (!can && !ctx.patient) { const p0 = pending, p1 = canP.then(v => !!v); pending = p0 ? Promise.all([p0, p1]).then(a => a[0] || a[1]) : p1; }
     if (can || bld) {
       const out = surface ? Float32Array.from(surface) : new Float32Array(ctx.W * ctx.W).fill(NaN);
       /* what each raised pixel is, so trees and houses can be drawn as themselves: 1 tree, 2 building */
@@ -1182,7 +1404,7 @@ async function fetchFor(ctx){
         out[i] = v;
       }
       /* Overture's parts that start in the air, where no national survey covers the patch under them */
-      if (bld && bld.hang) { const had = surface; hang = had ? bld.hang.filter(b => !(had[b.k] === had[b.k])) : bld.hang; }
+      if (bld && bld.hang) { const had = surface; hang = had && had.pt ? ptCarve(ctx, out, terrain || base, bld) : had ? bld.hang.filter(b => !(had[b.k] === had[b.k])) : bld.hang; }
       surface = out;
       if (can) { credits.push('Canopy height \u00a9 Meta and WRI'); names.push('Meta tree height'); }
       if (bld) { credits.push(bld.credit || 'Buildings \u00a9 OpenStreetMap contributors'); names.push(bld.name || bld.count + ' OpenStreetMap buildings'); }
@@ -1195,6 +1417,7 @@ async function fetchFor(ctx){
     const [bld, brg] = await Promise.all([within(buildings(ctx).catch(() => null), 8000), within(ofmStructures(ctx).catch(() => null), 8000)]);
     if (bld || brg) {
       kind = new Uint8Array(surface.length);
+      if (bld && surface.pt) hang = ptCarve(ctx, surface, terrain, bld);
       /* 3: a bridge or viaduct, drawn solid like a building, never as trees; 4: water */
       if (brg && brg.water) for (let i = 0; i < kind.length; i++) if (brg.water[i]) kind[i] = 4;
       if (brg) for (let i = 0; i < kind.length; i++) if (brg.mask[i]) kind[i] = 3;
@@ -1202,6 +1425,7 @@ async function fetchFor(ctx){
       credits.push(bld && bld.src === 'overture' ? 'Building outlines \u00a9 Overture Maps Foundation \u00b7 bridges \u00a9 OpenStreetMap contributors' : 'Building and bridge outlines \u00a9 OpenStreetMap contributors');
     }
   }
+  if (ptk) { if (!kind) kind = ptk; else for (let i = 0; i < kind.length; i++) if (!kind[i] && ptk[i]) kind[i] = ptk[i]; }
   if (!surface && !terrain) return null;
   if (surface || terrain) degraded = degraded && !names.some(n => cands.some(c => c.name === n));
   return { surface, terrain, kind, name: names.join(' + '), credit: credits.join(' \u00b7 '), terrainOnly: !surface, pending, degraded, hang };
@@ -1245,5 +1469,5 @@ function surveyAt(lat, lon){
 function config(o){ if (o) { if (o.tokens) Object.assign(CFG.tokens, o.tokens); if (o.proxy != null) CFG.proxy = o.proxy; if (o.canopyBlock) CFG.canopyBlock = o.canopyBlock; if (o.overture) CFG.overture = o.overture; if (o.overtureBase) CFG.overtureBase = o.overtureBase; } return { ...CFG }; }
 function coverage(lat, lon){ const s = SOURCES.find(s => lat >= s.box[0] && lat <= s.box[1] && lon >= s.box[2] && lon <= s.box[3] && (!s.needs || CFG.tokens[s.needs])); return s ? s.name : null; }
 
-window.NoctoSurfaces = { obstacles, surveyAt, metaCanopy, buildings, overtureBuildings, farBuildings, farStructures, osmTowers, bldSource, ofmPaths, ofmStructures, SOURCES, fetchFor, config, coverage, lv95, nztm, nzTiles, osgb, osgbSquare, lcc3979 };
+window.NoctoSurfaces = { points: PT, usgsPoints, obstacles, surveyAt, metaCanopy, buildings, overtureBuildings, farBuildings, farStructures, osmTowers, bldSource, ofmPaths, ofmStructures, SOURCES, fetchFor, config, coverage, lv95, nztm, nzTiles, osgb, osgbSquare, lcc3979 };
 })();

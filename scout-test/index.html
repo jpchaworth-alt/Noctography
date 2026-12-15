@@ -24,8 +24,8 @@
   <script src="../noctography-offline.js?v=2"></script>
   <script src="../noctography-comp.js?v=2.0.1"></script>
   <script src="../noctography-sync.js?v=4"></script>
-  <script src="./noctography-surfaces.js?v=test4"></script>
-  <script src="./noctography-scout-hd.js?v=test8"></script>
+  <script src="./noctography-surfaces.js?v=test5"></script>
+  <script src="./noctography-scout-hd.js?v=test9"></script>
   <script src="./noctography-foregrounds.js?v=test10"></script>
   <script src="../noctography-ar.js?v=3.0.13"></script>
 <script src="../noctography-eclipse-data.js?v=3"></script>
@@ -1289,6 +1289,8 @@ class Component extends DCLogic {
     const NF = window.NoctoForegrounds, st = NF && NF.standFor ? NF.standFor(r) : { lat: r.lat, lon: r.lon }, D = Math.PI / 180;
     /* the way to face from a spot: towards the model */
     const face = p => (Math.atan2(Math.sin((r.lon - p.lon) * D) * Math.cos(r.lat * D), Math.cos(p.lat * D) * Math.sin(r.lat * D) - Math.sin(p.lat * D) * Math.cos(r.lat * D) * Math.cos((r.lon - p.lon) * D)) / D + 360) % 360;
+    /* the US survey points are read in full detail round the subject as well as round you (noctography-surfaces.js, PT.focus) */
+    try { const P = window.NoctoSurfaces && window.NoctoSurfaces.points; if (P) P.focus = { lat: r.lat, lon: r.lon }; } catch (e) {}
     await this.openPlace({ name: r.name, area: r.name, lat: st.lat, lon: st.lon, az: face(st), alt: 4 }, { map: true, fresh: true });
     this.fgSet({ lat: r.lat, lon: r.lon });
     /* once Scout has the ground and the survey round it, move to a spot with a clear view of the model, unless you have moved since */
@@ -1306,6 +1308,7 @@ class Component extends DCLogic {
     return this._fgPin;
   }
   fgSet(pin) {
+    try { const P = window.NoctoSurfaces && window.NoctoSurfaces.points; if (P) P.focus = pin ? { lat: pin.lat, lon: pin.lon } : null; } catch (e) {}
     this._fgPin = pin; try { if (pin) localStorage.setItem('noctography.scout.fgpin', JSON.stringify(pin)); else localStorage.removeItem('noctography.scout.fgpin'); } catch (e) {}
     this.setState({ fgPick: false, fgTick: Date.now() }); this.drawMapSoon(); this.dirty();
   }

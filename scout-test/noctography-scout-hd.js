@@ -999,7 +999,7 @@ class Scene {
          middle of the ring, and copies kept on 14 December 2026 (surface7, from test files that were on the live site
          for a few hours) may hold plain OpenStreetMap buildings from the days Overture's release had gone. Neither
          is read again */
-      const O = window.NoctoOffline, ck = 'https://offline.noctography.net/surface8/' + r.z + '/' + r.x0 + '/' + r.y0 + (NS.bldSource && NS.bldSource() === 'overture' ? '/ov' : '');
+      const O = window.NoctoOffline, ck = 'https://offline.noctography.net/surface9/' + r.z + '/' + r.x0 + '/' + r.y0 + (NS.bldSource && NS.bldSource() === 'overture' ? '/ov' : '');
       const packed = O && !again ? await O.get(ck) : null;
       if (packed) {
         try {
@@ -1178,7 +1178,10 @@ class Scene {
       const k = j * W + i, v = med[k];
       if (v !== v) continue;
       got++;
+      /* 5: rock, or a structure no map has, from a point surface (ptKind in noctography-surfaces.js): ground at its full height,
+         never trees and never a grey block */
       const b0 = bareAt(i, j), isB = (!!kind && (kind[k] === 2 || kind[k] === 3) && (b0 !== b0 || v - b0 > 1.5)) || (!!flat[k] && b0 === b0 && v - b0 > 3) || (!!smask && !!smask[k] && (b0 !== b0 || v - b0 > 1.5));
+      if (!isB && kind && kind[k] === 5) { H[k] = v; continue; }
       if (isB) bldW[k] = 1;
       else if (b0 === b0) canopy[k] = ss(1.5, 5, v - b0);
       const d = Math.hypot(i - ci, j - cj) * m;
