@@ -712,7 +712,7 @@ function makeTexture(G, r, atlas){
    ground under the outline so nothing floats on a slope. Roofs take the photograph's colour at the
    building; walls get the pale render the shader gives buildings. */
 function farMesh(x, list, lat, lon){
-  const r = x.r, W = x.data.W, H = x.data.heights, BARE = x.data.bare, BASE = x.data.base;
+  const r = x.r, W = x.data.W, H = x.data.heights, BARE = x.data.bare, BASE = x.data.base, KIND = x.data.kind;
   /* the ground under a structure is the bare ground: the surface model has the structure itself in it */
   const gAt = (lo, la) => { const px = clamp(Math.floor((lonToX(lo, r.z) - r.x0) * TILE), 0, W - 1), py = clamp(Math.floor((latToY(la, r.z) - r.y0) * TILE), 0, W - 1), k = py * W + px, b = BARE && BARE[k]; return b === b && b != null && b !== 0 ? b : BASE ? BASE[k] : H[k]; };
   /* Where the ground is a surface model (the inner ring in Britain), a lighthouse, tower or chimney is
@@ -721,7 +721,7 @@ function farMesh(x, list, lat, lon){
      it to about its own height. Not near the eye, where buildings are lowered into the ground. */
   const mpp = r.mPerPx || 2;
   const held = b => {
-    if (!BARE || b.hand || b.abs) return false;
+    if (!BARE || b.hand || b.abs || b.hang) return false;
     if (bearingDist(lat, lon, b.c[1], b.c[0]).d < 40) return false;
     const rad = Math.hypot((b.pts[1] - b.c[1]) * 111320, (b.pts[0] - b.c[0]) * 111320 * Math.cos(b.c[1] * D2R)), rp = Math.max(10, 2 * rad + 6) / mpp;
     const cx = (lonToX(b.c[0], r.z) - r.x0) * TILE, cy = (latToY(b.c[1], r.z) - r.y0) * TILE;
@@ -737,7 +737,7 @@ function farMesh(x, list, lat, lon){
   };
   list = list.filter(b => !held(b));
   let nv = 0, ni = 0;
-  for (const b of list) { const m = b.pts.length / 2; nv += m * 22 + 2; ni += m * 30 + (m - 2) * 3; }
+  for (const b of list) { const m = b.pts.length / 2; nv += m * 22 + 2; ni += m * 30 + (m - 2) * 3; if (b.hang) { nv += m; ni += (m - 2) * 3; } }
   const pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), nrm = new Float32Array(nv * 3), can = new Float32Array(nv * 2), idx = new Uint32Array(ni);
   let v = 0, q = 0;
   const put = (X, Y, Z, nx, ny, nz, u0, v0) => { pos[v * 3] = X; pos[v * 3 + 1] = Y; pos[v * 3 + 2] = Z; nrm[v * 3] = nx; nrm[v * 3 + 1] = ny; nrm[v * 3 + 2] = nz; uv[v * 2] = u0; uv[v * 2 + 1] = v0; can[v * 2] = 0; can[v * 2 + 1] = 1; return v++; };
@@ -754,7 +754,11 @@ function farMesh(x, list, lat, lon){
     const ord = a >= 0 ? (i => i) : (i => m - 1 - i);
     const cb = bearingDist(lat, lon, b.c[1], b.c[0]), curv = cb.d * cb.d / (2 * R_EFF);
     const roof = b.roof || { shape: 'flat', rh: 0 };
-    const g0 = b.abs ? 0 : g, top = g0 + b.h - curv, zb = g0 + b.mh - curv;
+    const g0 = b.abs ? 0 : g, top = g0 + b.h - curv; let zb = g0 + b.mh - curv;
+    /* a part in the air over a lower roof (St Paul's in Melbourne: the dome's part starts above the height Overture gives the
+       church) is brought down to that roof, so no sky shows between them; over open ground or trees (a skybridge, the Space
+       Needle's saucer round its core) it stays where it is */
+    if (b.hang && BARE && KIND && b.k >= 0 && b.k < H.length && KIND[b.k] === 2) { const u = H[b.k] - BARE[b.k]; if (u > 2 && u < b.mh) zb = g0 + u - curv; }
     const zt = roof.shape === 'mid' ? top - roof.rh / 2 : roof.shape === 'flat' ? top : top - roof.rh;
     const u0 = ((lonToX(b.c[0], r.z) - r.x0) * TILE + 0.5) / W, v0 = ((latToY(b.c[1], r.z) - r.y0) * TILE + 0.5) / W;
     let ox = 0, oy = 0; for (let i = 0; i < m; i++) { ox += XY[i * 2]; oy += XY[i * 2 + 1]; } ox /= m; oy /= m;
@@ -766,6 +770,9 @@ function farMesh(x, list, lat, lon){
       const A = put(px, py, zb, nx, ny, 0, u0, v0), B = put(sx, sy, zb, nx, ny, 0, u0, v0), C = put(ox + (sx - ox) * tp, oy + (sy - oy) * tp, zt, nx, ny, 0, u0, v0), D = put(ox + (px - ox) * tp, oy + (py - oy) * tp, zt, nx, ny, 0, u0, v0);
       idx[q++] = A; idx[q++] = B; idx[q++] = C; idx[q++] = A; idx[q++] = C; idx[q++] = D;
     }
+    /* a part that starts in the air (hang) is closed underneath, or the sky shows through it from below */
+    if (b.hang) { const t1 = v; for (let k = 0; k < m; k++) { const p = ord(k); put(XY[p * 2], XY[p * 2 + 1], zb, 0, 0, -1, u0, v0); }
+      for (let k = 1; k < m - 1; k++) { idx[q++] = t1; idx[q++] = t1 + k + 1; idx[q++] = t1 + k; } }
     if (roof.shape === 'point' || roof.shape === 'dome') {
       /* a spire or pyramid straight to the apex; a dome in four bands, each ring drawn in toward the
          middle by the cosine of its angle and lifted by the sine */
@@ -1003,6 +1010,8 @@ class Scene {
             terrain: meta.t ? new Float32Array(packed.slice(off + (meta.s ? N * 4 : 0), off + (meta.s ? N * 8 : N * 4))) : null };
           const ko = off + (meta.s ? N * 4 : 0) + (meta.t ? N * 4 : 0);
           res.kind = meta.k ? new Uint8Array(packed.slice(ko, ko + N)) : null;
+          res.hang = meta.hg ? meta.hg.map(a => { const pts = Float64Array.from(a[2]), m = pts.length / 2; let cx = 0, cy = 0;
+            for (let i = 0; i < m; i++) { cx += pts[i * 2]; cy += pts[i * 2 + 1]; } return { h: a[0], mh: a[1], pts, c: [cx / m, cy / m], roof: a[3], hang: 1, k: a[4] }; }) : null;
           /* a fallback kept where a national survey should have answered is only trusted for three
              days: the survey may have been down, not absent */
           if (meta.soft && (!meta.at || Date.now() - meta.at > 3 * 86400000)) res = null;
@@ -1015,7 +1024,7 @@ class Scene {
              may have been failing (as in December 2026), and Overture's buildings have parts and more heights */
           const soft = !!(NS.coverage && NS.coverage(ctx.lat, ctx.lon) && !String(res.name).startsWith(NS.coverage(ctx.lat, ctx.lon)))
             || !!(NS.bldSource && NS.bldSource() === 'overture' && / OpenStreetMap buildings/.test(String(res.name)));
-          const meta = new TextEncoder().encode(JSON.stringify({ name: res.name, credit: res.credit, terrainOnly: res.terrainOnly, s: !!res.surface, t: !!res.terrain, k: !!res.kind, soft, at: Date.now() }));
+          const meta = new TextEncoder().encode(JSON.stringify({ name: res.name, credit: res.credit, terrainOnly: res.terrainOnly, s: !!res.surface, t: !!res.terrain, k: !!res.kind, soft, at: Date.now(), hg: res.hang ? res.hang.map(b => [b.h, b.mh, Array.from(b.pts, v => +v.toFixed(7)), b.roof, b.k]) : null }));
           const pad = (4 - (4 + meta.length) % 4) % 4, N = W * W;
           const out = new Uint8Array(4 + meta.length + pad + (res.surface ? N * 4 : 0) + (res.terrain ? N * 4 : 0) + (res.kind ? N : 0));
           new Uint32Array(out.buffer, 0, 1)[0] = meta.length; out.set(meta, 4);
@@ -1029,6 +1038,8 @@ class Scene {
       if (this.token !== token || this.rings[0] !== x) return;
       if (!res) { say({ state: 'none', name: guess, failed: !!guess }); return; }
       surf = res.surface || (res.terrain ? Float32Array.from(res.terrain) : null); bare = res.terrain; kind = res.kind || null;
+      /* Overture's parts that start in the air: stood up with the inner ring's blocks (addFar) */
+      x.data.hang = res.hang || null;
       src = { name: res.name, credit: res.credit, terrainOnly: res.terrainOnly };
       if (res.pending) res.pending.then(ok => { if (ok && this.token === token && this.rings[0] === x) this.addSurface(token, onSurface, true); });
     } else {
@@ -1249,7 +1260,7 @@ class Scene {
     this.version++;
     this.treeCount = mesh.trees || 0;
     /* the surface model may hold structures the blocks also draw: the inner ring's blocks again, now it can tell */
-    const ff = this._farFor; if (ff && ff.token === token && ff.groups[0] && ff.groups[0].length) { ff.build(0, ff.groups[0]); if (this.onFar) this.onFar(); }
+    const ff = this._farFor; if (ff && ff.token === token && ff.groups[0] && (ff.groups[0].length || x.data.hang)) { ff.build(0, ff.groups[0]); if (this.onFar) this.onFar(); }
     say({ state: 'on', name: src.name, credit: src.credit, terrainOnly: !!src.terrainOnly, share: got / H.length, trees: mesh.trees || 0, m: r.mPerPx, km: r.n * TILE * r.mPerPx / 1000 });
   }
   /* Buildings beyond the inner ring, stood up as blocks on the ground of whichever ring they fall in.
@@ -1281,13 +1292,13 @@ class Scene {
         if (b.c[1] < B.n && b.c[1] > B.s && b.c[0] > B.w && b.c[0] < B.e) { g[i].push(b); break; }
       }
       return g; };
-    const build = (i, list) => { const x = this.rings[i], mesh = farMesh(x, list, lat, lon);
+    const build = (i, list) => { const x = this.rings[i], mesh = farMesh(x, i === 0 && x.data && x.data.hang ? list.concat(x.data.hang) : list, lat, lon);
       if (!mesh.count) { if (x.bgpu) { [x.bgpu.pos, x.bgpu.uv, x.bgpu.nrm, x.bgpu.idx, x.bgpu.can].forEach(b => b && gl.deleteBuffer(b)); x.bgpu = null; } return false; }
       if (x.bgpu) [x.bgpu.pos, x.bgpu.uv, x.bgpu.nrm, x.bgpu.idx, x.bgpu.can].forEach(b => b && gl.deleteBuffer(b));
       x.bgpu = upload(this.G, mesh); return true; };
     const groups = groupOf(res ? res.list : []);
     let shown = 0;
-    groups.forEach((list, i) => { if (list.length && build(i, list)) shown += list.length; });
+    groups.forEach((list, i) => { if ((list.length || (i === 0 && x0.data && x0.data.hang)) && build(i, list)) shown += list.length; });
     /* kept so the inner ring's blocks can be rebuilt once its surface model lands */
     this._farFor = { token, groups, build };
     this.farCount = shown;

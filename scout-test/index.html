@@ -24,9 +24,9 @@
   <script src="../noctography-offline.js?v=2"></script>
   <script src="../noctography-comp.js?v=2.0.1"></script>
   <script src="../noctography-sync.js?v=4"></script>
-  <script src="./noctography-surfaces.js?v=test2"></script>
-  <script src="./noctography-scout-hd.js?v=test6"></script>
-  <script src="./noctography-foregrounds.js?v=test9"></script>
+  <script src="./noctography-surfaces.js?v=test4"></script>
+  <script src="./noctography-scout-hd.js?v=test8"></script>
+  <script src="./noctography-foregrounds.js?v=test10"></script>
   <script src="../noctography-ar.js?v=3.0.13"></script>
 <script src="../noctography-eclipse-data.js?v=3"></script>
 <script src="../noctography-eclipse.js?v=7"></script>
@@ -1296,7 +1296,10 @@ class Component extends DCLogic {
     const here = () => { const p = this.loc(); return p && Math.abs(p.lat - st.lat) < 1e-7 && Math.abs(p.lon - st.lon) < 1e-7; };
     for (let i = 0; i < 40; i++) { await new Promise(q => setTimeout(q, 500)); const sc = this.sc; if (!here()) return; if (sc && Math.abs(sc.lat - st.lat) < 1e-7 && sc.surfaceInfo && sc.surfaceInfo.state !== 'loading') break; }
     const p = here() ? NF.clearSpot(this.sc, r, st) : null;
-    if (p && here()) { await this.openPlace({ name: r.name, area: r.name, lat: p.lat, lon: p.lon, az: face(p), alt: 4 }, { map: this.state.mapOn, fresh: true }); this.fgSet({ lat: r.lat, lon: r.lon }); }
+    /* and look up or down to it from Scout's ground (aimAlt): a statue on a summit is well above the 4 degrees that suit level ground */
+    const up = q => { const a = NF.aimAlt ? NF.aimAlt(this.sc, r, q) : null; return a == null ? 4 : Math.round(a * 10) / 10; };
+    if (p && here()) { await this.openPlace({ name: r.name, area: r.name, lat: p.lat, lon: p.lon, az: face(p), alt: up(p) }, { map: this.state.mapOn, fresh: true }); this.fgSet({ lat: r.lat, lon: r.lon }); }
+    else if (here() && this._view) { this._view.alt = up(st); this.syncView(); this.dirty(); }
   }
   fgPin() {
     if (this._fgPin === undefined) { try { this._fgPin = JSON.parse(localStorage.getItem('noctography.scout.fgpin') || 'null'); } catch (e) { this._fgPin = null; } }

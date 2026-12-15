@@ -608,8 +608,22 @@ function clearSpot(sc, r, from){
   const d0 = from ? metres(from.lat, from.lon, r.lat, r.lon) : Math.max(120, Math.min(600, (r.h || 20) * 8)), tries = [];
   for (const k of [1, 0.6, 1.6]) for (let i = 0; i < 16; i++) { const b = ns + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 22.5; tries.push({ b, d: Math.max(60, Math.min(1000, d0 * k)) }); }
   tries.sort((a, b) => (Math.abs(((a.b - ns + 540) % 360) - 180) > 90 ? 1 : 0) - (Math.abs(((b.b - ns + 540) % 360) - 180) > 90 ? 1 : 0));
+  /* a subject on a summit or a cliff top (Christ the Redeemer stands 136 m above the slope 240 m from it): from close in the
+     hill hides it, so spots farther out are tried after the near ones, up to 3 km, as far as Scout's ground goes */
+  let low = g0; for (let i = 0; i < 8; i++) { const q = at(i * 45, d0), gq = sc.groundAt(q.lat, q.lon); if (gq != null && gq === gq && gq < low) low = gq; }
+  if (g0 - low > 30) for (const k of [4, 8, 14]) for (let i = 0; i < 16; i++) tries.push({ b: ns + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 22.5, d: Math.min(3000, (g0 - low) * k) });
   for (const t of tries) { const p = at(t.b, t.d); if (clear(p)) return p; }
   return null;
+}
+/* how far up to look from a spot to a model or a place: at half its height, from Scout's ground at both, so a statue on a summit
+   136 m above the spot is about 30 degrees up, not the 4 degrees that suits level ground. null where the ground is not in */
+function aimAlt(sc, r, p){
+  if (!sc || !sc.groundAt || !p) return null;
+  const g = sc.groundAt(p.lat, p.lon), g0 = sc.groundAt(r.lat, r.lon); if (g == null || g0 == null || g !== g || g0 !== g0) return null;
+  const mm = DATA && DATA.all.find(x => x.id === r.fg && x.e), base = mm && mm.k === 'M' ? standOn(sc, mm) : g0, top = mm && mm.k === 'M' ? mm.e.t : r.h;
+  const d = metres(p.lat, p.lon, r.lat, r.lon); if (d < 5) return null;
+  const tz = (base == null || base !== base ? g0 : base) + Math.max(2, (top || 10) * 0.5);
+  return Math.max(-10, Math.min(60, Math.atan2(tz - (g + 1.7), d) / D2R));
 }
 function footprintR(r){ const m = DATA && DATA.all.find(x => x.id === r.fg && x.e); return !m ? 10 : m.k === 'M' ? reach(m) : footprint(m); }
 function standFor(r){
@@ -620,7 +634,7 @@ function standFor(r){
   return { lat: r.lat + ns * d / 111320, lon: r.lon, d };
 }
 
-const NF = window.NoctoForegrounds = { on: true, facing: 225, url: null, load, near, structures, sync, topAt, search, standFor, clearSpot, footprint,
+const NF = window.NoctoForegrounds = { on: true, facing: 225, url: null, load, near, structures, sync, topAt, search, standFor, clearSpot, aimAlt, footprint,
   get count(){ return DATA ? DATA.all.length : 0; },
   /* turn every windmill's sails to face a compass bearing: the models are rebuilt on the next frame */
   setFacing(deg){ NF.facing = ((+deg % 360) + 360) % 360; repaint(); },

@@ -828,6 +828,11 @@ async function farBuildings(o){
    parts with heights of their own stand inside it, the tallest reaches three quarters of its height, and together
    they cover half its outline or more. inn: [{ h, ar }]; ar in any unit, the same as the outline's */
 function ovPartsWin(inn, h, ar){
+  /* a part that starts in the air (mh, 3 m or more) counts only where a part standing on the ground reaches up to it: the
+     Space Needle's saucer stands on its legs, but Torre del Oro's two top parts have only the outline under them, which
+     must then stay, or they float with nothing below (15 December 2026) */
+  const gt = inn.reduce((m, p) => p.mh >= 3 ? m : Math.max(m, p.h), 0);
+  inn = inn.filter(p => !(p.mh >= 3) || gt >= p.mh - 3);
   if (inn.length < 2) return false;
   let top = 0, sum = 0; for (const p of inn) { if (p.h > top) top = p.h; sum += p.ar || 0; }
   return top >= h - 1 || (top >= h * 0.75 && sum >= ar * 0.5);
@@ -843,7 +848,7 @@ function ovDrop(T){
     const [h, how] = ovHeight(f.properties); if (how === 'g') continue;
     const rg = f.loadGeometry()[0]; if (!rg || rg.length < 3) continue;
     let x = 0, y = 0; for (const p of rg) { x += p.x; y += p.y; }
-    pp.push({ x: x / rg.length, y: y / rg.length, h, ar: tileArea(rg) });
+    pp.push({ x: x / rg.length, y: y / rg.length, h, ar: tileArea(rg), mh: Math.max(0, +f.properties.min_height || 0) });
   }
   if (pp.length < 2) return drop;
   for (let k = 0; k < B.length; k++) {
@@ -863,6 +868,24 @@ async function overtureBuildings(ctx){
   const yOfLat = la => { let lo = 0, hi = W - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ctx.latOf[m] > la) lo = m; else hi = m; } return lo + (ctx.latOf[lo] - la) / (ctx.latOf[lo] - ctx.latOf[hi] || 1); };
   const stats = { m: 0, f: 0, g: 0, ml: 0 };
   let count = 0;
+  /* parts that start well above the ground (hang): the Space Needle's top, a skybridge, the upper floors of a tower that
+     oversail its base. A height for each patch of ground cannot hold them without filling down to the ground, which stood
+     the Needle up as a column as wide as its top. They are handed to Scout HD instead, to be stood up as blocks from their
+     own lowest height (15 December 2026). k: the pixel under the middle, so a national survey that covers it wins */
+  const hang = [];
+  const hangOf = (f, tx, ty, ext, q, h, mh) => {
+    const rg = (f.loadGeometry() || [])[0]; if (!rg || rg.length < 3) return;
+    const m = rg.length - (rg[0].x === rg[rg.length - 1].x && rg[0].y === rg[rg.length - 1].y ? 1 : 0); if (m < 3) return;
+    const pts = new Float64Array(m * 2); let cx = 0, cy = 0, a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (let i = 0; i < m; i++) {
+      const lo = (tx + rg[i].x / ext) / n * 360 - 180, la = R2D * Math.atan(Math.sinh(Math.PI - 2 * Math.PI * (ty + rg[i].y / ext) / n));
+      pts[i * 2] = lo; pts[i * 2 + 1] = la; cx += lo; cy += la; if (lo < a0) a0 = lo; if (lo > a1) a1 = lo; if (la < b0) b0 = la; if (la > b1) b1 = la;
+    }
+    cx /= m; cy /= m; if (cy > c.n || cy < c.s || cx < c.w || cx > c.e) return;
+    const wM = Math.max(1, Math.min((a1 - a0) * 111320 * Math.cos(cy * D2R), (b1 - b0) * 111320));
+    const pi = Math.max(0, Math.min(W - 1, Math.round(PX(cx)))), pj = Math.max(0, Math.min(W - 1, Math.round(yOfLat(cy))));
+    hang.push({ h, mh, pts, c: [cx, cy], roof: roofOf(q, h, mh, wM), hang: 1, k: pj * W + pi });
+  };
   const jobs = [];
   for (let tx = txOf(c.w); tx <= txOf(c.e); tx++) for (let ty = tyOf(c.n); ty <= tyOf(c.s); ty++) jobs.push([tx, ty]);
   await Promise.all(jobs.map(async ([tx, ty]) => {
@@ -890,6 +913,9 @@ async function overtureBuildings(ctx){
           return [PX(lon), yOfLat(R2D * Math.atan(Math.sinh(yy)))];
         }));
         const h = how === 'g' ? ovHeight(q, ringArea(rings[0]) * (ctx.m || 1) * (ctx.m || 1))[0] : h0;
+        const mh0 = Math.max(0, +q.min_height || 0);
+        /* a part with no thickness of its own (a deck or floor plate, as the Needle's has at 154 m) is stood up 1 m thick */
+        if (name === 'building_part' && mh0 >= 3) { hangOf(f, tx, ty, ext, q, Math.max(h, mh0 + 1), mh0); continue; }
         fillRings(out, W, rings, h, (() => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; (rings[0] || []).forEach(p => { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }); return roofOf(q, h, Math.max(0, +q.min_height || 0), Math.max(1, Math.min(x1 - x0, y1 - y0)) * (ctx.m || 1)); })());
         if (name === 'building' && rings[0] && rings[0].some(p => p[0] >= 0 && p[0] < W && p[1] >= 0 && p[1] < W)) { count++; stats[how]++; if (/Microsoft|Google|Esri/.test(q['@geometry_source'] || '')) stats.ml++; }
       }
@@ -897,7 +923,7 @@ async function overtureBuildings(ctx){
   }));
   if (!count) return null;
   const fmt = v => v.toLocaleString('en-GB');
-  return { heights: out, count, src: 'overture', stats,
+  return { heights: out, count, src: 'overture', stats, hang: hang.length ? hang : null,
     name: fmt(count) + ' Overture buildings (' + fmt(stats.m) + ' measured, ' + fmt(stats.f) + ' from floors, ' + fmt(stats.g) + ' guessed)',
     credit: 'Buildings \u00a9 Overture Maps Foundation, from OpenStreetMap, Microsoft, Google and Esri Community Maps' };
 }
@@ -1133,6 +1159,7 @@ async function fetchFor(ctx){
     if (share(b) > 0.05 && agrees(b, ctx.H)) terrain = b;
     if (surface || terrain) { credits.push(src.credit); names.push(src.name); break; }
   }
+  let hang = null;
   /* national surface covers most of the ring: done. Otherwise lay trees and buildings on the ground */
   if (share(surface) < 0.6) {
     const base = terrain || ctx.H;
@@ -1154,6 +1181,8 @@ async function fetchFor(ctx){
         if (bld && bld.heights[i] === bld.heights[i]) { v = Math.max(v, g + bld.heights[i]); kind[i] = 2; }
         out[i] = v;
       }
+      /* Overture's parts that start in the air, where no national survey covers the patch under them */
+      if (bld && bld.hang) { const had = surface; hang = had ? bld.hang.filter(b => !(had[b.k] === had[b.k])) : bld.hang; }
       surface = out;
       if (can) { credits.push('Canopy height \u00a9 Meta and WRI'); names.push('Meta tree height'); }
       if (bld) { credits.push(bld.credit || 'Buildings \u00a9 OpenStreetMap contributors'); names.push(bld.name || bld.count + ' OpenStreetMap buildings'); }
@@ -1175,7 +1204,7 @@ async function fetchFor(ctx){
   }
   if (!surface && !terrain) return null;
   if (surface || terrain) degraded = degraded && !names.some(n => cands.some(c => c.name === n));
-  return { surface, terrain, kind, name: names.join(' + '), credit: credits.join(' \u00b7 '), terrainOnly: !surface, pending, degraded };
+  return { surface, terrain, kind, name: names.join(' + '), credit: credits.join(' \u00b7 '), terrainOnly: !surface, pending, degraded, hang };
 }
 
 /* ---------------- obstacles, for Shotfinder ----------------
