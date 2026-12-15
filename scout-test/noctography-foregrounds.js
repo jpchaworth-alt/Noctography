@@ -272,7 +272,7 @@ function buildLighthouse(L){ const S = new Soup(); lighthouse(S, L);
 function buildMill(P){ const S = new Soup(); if (P.type === 'P') post(S, P); else tower(S, P); return S; }
 
 /* ---------------- the catalogue ---------------- */
-const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=4', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=4'; } })();
+const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=6', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=6'; } })();
 const BASE = DATA_URL.replace(/[^/]*$/, ''), FG_DIR = '../foregrounds/';
 const RANGE = 20000;                 /* metres: as far as Scout draws its own lighthouses */
 const SAME = 30;                     /* metres: Scout's own rule for a landmark drawn by hand and its list block beside it */
@@ -287,6 +287,8 @@ function index(j){
   for (const e of j.L || []) all.push({ k: 'L', id: e.i, name: e.n, area: e.a || '', lat: e.la, lon: e.lo, h: e.h, e });
   for (const e of j.W || []) all.push({ k: 'W', id: e.i, name: e.n, area: e.a || '', lat: e.la, lon: e.lo, h: e.h, e });
   for (const e of j.M || []) all.push({ k: 'M', id: e.i, name: e.n, area: e.a || '', lat: e.la, lon: e.lo, h: e.h, e, label: e.lb || MKIND[e.i.slice(0, 2)] || 'Landmark' });
+  /* lighthouses beyond the UK (X): only their names and places are here; their numbers are in area files (cat) */
+  for (const x of j.X || []) all.push({ k: 'L', id: x[0], name: x[1], area: x[2] || '', lat: x[3], lon: x[4], h: x[5], e: null, cat: x[6] });
   for (const m of all) { m.key = norm(m.name); m.range = m.k === 'M' ? Math.max(2500, Math.min(RANGE, m.h * 120)) : RANGE; }
   return { v: j.v, all };
 }
@@ -298,7 +300,27 @@ function load(){
   return dataP = fetch(NF.url || DATA_URL).then(r => r.ok ? r.json() : null).then(j => { if (!j) return lost(); DATA = index(j); return DATA; }).catch(lost);
 }
 function metres(lat0, lon0, lat, lon){ return Math.hypot((lat - lat0) * 111320, (lon - lon0) * 111320 * Math.cos(lat0 * D2R)); }
-function near(lat, lon, rMax){ return DATA ? DATA.all.filter(m => metres(lat, lon, m.lat, m.lon) <= Math.min(rMax, m.range)) : []; }
+/* An area file (foregrounds/cat_<lat>_<lon>.json, 30 degrees of latitude by 45 of longitude) holds the numbers of the lighthouses in it beyond the UK.
+   It is fetched the first time one of them is in range; until it has come, they are left out, and when it comes the scene is
+   rebuilt (gen). If it cannot be had, it is asked for again after a minute */
+const CATS = new Map();
+function catOf(m){
+  if (m.e || !m.cat) return m.e;
+  if (!CATS.has(m.cat)) {
+    const name = m.cat, c = {};
+    const drop = () => setTimeout(() => CATS.delete(name), 60000);
+    c.p = fetch(BASE + FG_DIR + name + '?v=1').then(r => r.ok ? r.json() : null).then(j => {
+      if (!j) { drop(); return; }
+      const by = new Map(DATA.all.filter(x => x.cat === name).map(x => [x.id, x]));
+      for (const e of j) { const x = by.get(e.i); if (x) x.e = e; }
+      gen++; repaint();
+    }).catch(drop);
+    CATS.set(name, c);
+  }
+  return null;
+}
+async function ready(m){ if (m.e) return true; catOf(m); const c = CATS.get(m.cat); if (c) await c.p; return !!m.e; }
+function near(lat, lon, rMax){ return DATA ? DATA.all.filter(m => metres(lat, lon, m.lat, m.lon) <= Math.min(rMax, m.range) && (m.e || catOf(m))) : []; }
 /* how far round its middle a model stands on the ground */
 function footprint(m){ const e = m.e; if (m.k === 'M') return 0; return m.k === 'L' ? e.p.profile[0][1] + 0.5 : e.type === 'P' ? Math.max(e.buck.w * 0.9, (e.base && e.base.r) || 0) + 0.5 : e.tower.r0 + 0.5; }
 function soupOf(m){ return m.soup || (m.soup = m.k === 'L' ? buildLighthouse(m.e) : buildMill(m.e)); }
@@ -357,6 +379,7 @@ async function structures(o, list){
   /* a landmark Scout already draws by hand is dropped where a model now stands */
   const out = list.filter(q => !(q.hand && !q.fg && q.c && D.all.some(m => Math.abs(m.lat - q.c[1]) < 0.001 && metres(m.lat, m.lon, q.c[1], q.c[0]) < SAME)));
   for (const m of D.all) { const d = metres(o.lat, o.lon, m.lat, m.lon); if (d > Math.min(o.rMax, m.range)) continue;
+    if (!m.e && !(await ready(m))) continue;
     if (m.k === 'M') {
       /* a model file's footprint: one outline a piece, in metres from its origin */
       const cl = Math.cos(m.lat * D2R);
@@ -495,7 +518,7 @@ function sync(sc){
 function topAt(sc, lat, lon){
   if (!DATA || !NF.on || !sc) return null;
   for (const m of DATA.all) {
-    if (Math.abs(m.lat - lat) > 0.02) continue;
+    if (Math.abs(m.lat - lat) > 0.02 || !m.e) continue;
     if (m.k === 'M') { const x = (lon - m.lon) * 111320 * Math.cos(m.lat * D2R), y = (lat - m.lat) * 111320; if (Math.hypot(x, y) > 12 && !m.e.fp.some(p => inPoly(p, x, y))) continue; const g = standOn(sc, m); return g == null ? null : g + m.e.t; }
     if (metres(lat, lon, m.lat, m.lon) > footprint(m) + 2) continue; const g = sc.groundAt ? sc.groundAt(m.lat, m.lon) : null; return g == null ? null : (m.k === 'L' && m.e.p.sea ? 0 : g) + m.h; }
   return null;
@@ -505,14 +528,41 @@ function topAt(sc, lat, lon){
    The place search knows towns and viewpoints, and drops towers and lighthouses on purpose. The models are
    looked up here by name, so a search for one finds it. Every word typed has to be in the name. */
 function norm(s){ return String(s || '').replace(/['\u2019]/g, '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+/* Places worth pointing a camera at that have no model (yet): the 12,303 of the candidate list, from lighthouses to mountains,
+   with a kind, the place and the country. Fetched once, the first time someone searches. A place found this way opens like a
+   model: the pin on it, and a spot with a clear view of it (subj) */
+const PLACES_URL = BASE + 'noctography-places.json?v=1';
+const PKIND = { L: ['Lighthouse', 20], C: ['Castle', 25], H: ['Church', 35], T: ['Temple', 25], W: ['Tower', 50], M: ['Monument', 25], B: ['Bridge', 40],
+  D: ['Landmark', 60], I: ['Windmill', 15], A: ['Ancient site', 5], N: ['Natural feature', 120], U: ['Hut', 6], R: ['Tree', 12] };
+let placesP = null, placesFail = 0;
+function places(){
+  if (placesP) return placesP;
+  if (Date.now() - placesFail < 60000) return Promise.resolve(null);
+  return placesP = fetch(NF.placesUrl || PLACES_URL).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.p) throw new Error('no places');
+    return j.p.map(p => ({ name: p[0], lat: p[1], lon: p[2], k: p[3], cc: j.cn[p[4]] || p[4], pl: p[5], h: p[6] || PKIND[p[3]][1], key: norm(p[0]) }));
+  }).catch(() => { placesP = null; placesFail = Date.now(); return null; });
+}
+const rankOf = (key, want) => key === want ? 0 : key.indexOf(want) === 0 ? 1 : key.indexOf(' ' + want) >= 0 ? 2 : 3;
 async function search(q, n){
   const want = norm(q); if (want.length < 3 || !NF.on) return [];
-  const D = await load(); if (!D) return [];
-  const words = want.split(' '), hits = [];
-  for (const m of D.all) { if (!words.every(w => m.key.indexOf(w) >= 0)) continue;
-    hits.push({ m, rank: m.key === want ? 0 : m.key.indexOf(want) === 0 ? 1 : m.key.indexOf(' ' + want) >= 0 ? 2 : 3 }); }
+  n = n || 4;
+  const D = await load(), words = want.split(' '), hits = [];
+  if (D) for (const m of D.all) { if (!words.every(w => m.key.indexOf(w) >= 0)) continue; hits.push({ m, rank: rankOf(m.key, want) }); }
   hits.sort((a, b) => a.rank - b.rank || a.m.name.length - b.m.name.length || (a.m.name < b.m.name ? -1 : 1));
-  return hits.slice(0, n || 4).map(({ m }) => ({ name: m.name, sub: (m.label || KIND[m.k]) + (m.area ? ', ' + m.area : ''), lat: m.lat, lon: m.lon, fg: m.id, h: m.h }));
+  const out = hits.slice(0, n).map(({ m }) => ({ name: m.name, sub: (m.label || KIND[m.k]) + (m.area ? ', ' + m.area : ''), lat: m.lat, lon: m.lon, fg: m.id, h: m.h }));
+  if (out.length >= n) return out;
+  /* then the places with no model, leaving out any within 150 m of a model already found or in the catalogue */
+  const P = await places(); if (!P) return out;
+  const ph = [];
+  for (const p of P) { if (!words.every(w => p.key.indexOf(w) >= 0)) continue; ph.push({ p, rank: rankOf(p.key, want) }); }
+  ph.sort((a, b) => a.rank - b.rank || a.p.name.length - b.p.name.length || (a.p.name < b.p.name ? -1 : 1));
+  for (const { p } of ph) {
+    if (out.length >= n) break;
+    if (D && D.all.some(m => Math.abs(m.lat - p.lat) < 0.002 && metres(p.lat, p.lon, m.lat, m.lon) < 150)) continue;
+    out.push({ name: p.name, sub: PKIND[p.k][0] + ', ' + (p.pl && p.pl !== p.cc ? p.pl + ', ' : '') + p.cc, lat: p.lat, lon: p.lon, subj: 1, h: p.h });
+  }
+  return out;
 }
 /* where to stand for a first look at a model picked from the search: a few of its heights to the north of it
    (to the south, below the equator), so that Scout's opening view, which faces the Milky Way's side, has it in frame */
@@ -537,7 +587,8 @@ function clearSpot(sc, r, from){
   const g0 = sc.groundAt(r.lat, r.lon); if (g0 == null || g0 !== g0) return null;
   /* aim at two thirds of the way up the model: for a model file, from the ground it stands on (a dam's foot, not the top of the
      wall where its origin is); vw: the side to see it from (a dam's downstream face), tried first */
-  const mm = DATA && DATA.all.find(x => x.id === r.fg), base = mm && mm.k === 'M' ? standOn(sc, mm) : g0, top = mm && mm.k === 'M' ? mm.e.t : r.h;
+  const mm0 = DATA && DATA.all.find(x => x.id === r.fg && x.e); if (mm0 && mm0.e.st) return null;
+  const mm = mm0, base = mm && mm.k === 'M' ? standOn(sc, mm) : g0, top = mm && mm.k === 'M' ? mm.e.t : r.h;
   const tz = (base == null || base !== base ? g0 : base) + Math.max(2, (top || 10) * 0.67), cl = Math.cos(r.lat * D2R), ns = mm && mm.e.vw != null ? mm.e.vw : r.lat >= 0 ? 0 : 180;
   const at = (b, d) => ({ lat: r.lat + d * Math.cos(b * D2R) / 111320, lon: r.lon + d * Math.sin(b * D2R) / (111320 * cl) });
   const TT = treeTops(sc), tree = (la, lo) => TT ? TT(la, lo) : -1e9;
@@ -560,9 +611,11 @@ function clearSpot(sc, r, from){
   for (const t of tries) { const p = at(t.b, t.d); if (clear(p)) return p; }
   return null;
 }
-function footprintR(r){ const m = DATA && DATA.all.find(x => x.id === r.fg); return !m ? 10 : m.k === 'M' ? reach(m) : footprint(m); }
+function footprintR(r){ const m = DATA && DATA.all.find(x => x.id === r.fg && x.e); return !m ? 10 : m.k === 'M' ? reach(m) : footprint(m); }
 function standFor(r){
-  const d = Math.max(120, Math.min(600, (r.h || 20) * 8)), ns = r.lat >= 0 ? 1 : -1, m = DATA && DATA.all.find(x => x.id === r.fg);
+  const d = Math.max(120, Math.min(600, (r.h || 20) * 8)), ns = r.lat >= 0 ? 1 : -1, m = DATA && DATA.all.find(x => x.id === r.fg && x.e);
+  /* st: a stand point set by hand, in metres east and north of the model (Garreg Ddu: the east bank, where the arches show) */
+  if (m && m.e.st) { const p = offset(m, m.e.st[0], m.e.st[1]); return { lat: p.lat, lon: p.lon, d: Math.hypot(m.e.st[0], m.e.st[1]) }; }
   if (m && m.e.vw != null) { const b = m.e.vw * D2R; return { lat: r.lat + d * Math.cos(b) / 111320, lon: r.lon + d * Math.sin(b) / (111320 * Math.cos(r.lat * D2R)), d }; }
   return { lat: r.lat + ns * d / 111320, lon: r.lon, d };
 }

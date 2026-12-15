@@ -988,9 +988,11 @@ class Scene {
       const ctx = { W, box, lat, lon, lonOf, latOf, m: r.mPerPx, mMerc: (box.x1 - box.x0) / W, H: Float32Array.from(x.data.base), patient: !!again,
         geo: { n: yToLat(r.y0, r.z), s: yToLat(r.y0 + r.n, r.z), w: xToLon(r.x0, r.z), e: xToLon(r.x0 + r.n, r.z) } };
       let res = null;
-      /* surface7: copies kept before 13 December 2026 (surface6) hold England's laser survey drawn too near the
-         middle of the ring, so they are not read again */
-      const O = window.NoctoOffline, ck = 'https://offline.noctography.net/surface7/' + r.z + '/' + r.x0 + '/' + r.y0 + (NS.bldSource && NS.bldSource() === 'overture' ? '/ov' : '');
+      /* surface8: copies kept before 13 December 2026 (surface6) hold England's laser survey drawn too near the
+         middle of the ring, and copies kept on 14 December 2026 (surface7, from test files that were on the live site
+         for a few hours) may hold plain OpenStreetMap buildings from the days Overture's release had gone. Neither
+         is read again */
+      const O = window.NoctoOffline, ck = 'https://offline.noctography.net/surface8/' + r.z + '/' + r.x0 + '/' + r.y0 + (NS.bldSource && NS.bldSource() === 'overture' ? '/ov' : '');
       const packed = O && !again ? await O.get(ck) : null;
       if (packed) {
         try {
@@ -1009,7 +1011,10 @@ class Scene {
       if (!res) {
         try { res = await NS.fetchFor(ctx); } catch (e) { res = null; }
         if (res && O && !res.pending && !res.degraded) {
-          const soft = !!(NS.coverage && NS.coverage(ctx.lat, ctx.lon) && !String(res.name).startsWith(NS.coverage(ctx.lat, ctx.lon)));
+          /* the same for OpenStreetMap buildings kept where Overture's should have answered: its archive or the worker
+             may have been failing (as in December 2026), and Overture's buildings have parts and more heights */
+          const soft = !!(NS.coverage && NS.coverage(ctx.lat, ctx.lon) && !String(res.name).startsWith(NS.coverage(ctx.lat, ctx.lon)))
+            || !!(NS.bldSource && NS.bldSource() === 'overture' && / OpenStreetMap buildings/.test(String(res.name)));
           const meta = new TextEncoder().encode(JSON.stringify({ name: res.name, credit: res.credit, terrainOnly: res.terrainOnly, s: !!res.surface, t: !!res.terrain, k: !!res.kind, soft, at: Date.now() }));
           const pad = (4 - (4 + meta.length) % 4) % 4, N = W * W;
           const out = new Uint8Array(4 + meta.length + pad + (res.surface ? N * 4 : 0) + (res.terrain ? N * 4 : 0) + (res.kind ? N : 0));

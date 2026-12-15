@@ -627,6 +627,25 @@ function bldSource(){
     return localStorage.getItem('noctography.scout.buildings') === 'osm' ? 'osm' : 'overture';
   } catch (e) { return 'overture'; }
 }
+/* Overture keeps only its newest releases in its archive. 2026-09-23.1, which this was pinned to, had gone by 14 December
+   2026, and with it the buildings of every place the worker had not already kept. So the pinned release is opened first, and
+   if the archive no longer has it, the archive's own list is read and the newest release it holds is used for the rest of
+   the visit. Nothing is asked of the archive until a tile is wanted from it: normally the worker's copy answers first. */
+const OV_PIN = '2026-11-18.0';
+function ovArchive(PM){
+  let open = null;
+  const base = CFG.overtureBase || 'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/';
+  const at = async rel => { const pm = new PM.PMTiles(base + rel + '/buildings.pmtiles'); await pm.getHeader(); return pm; };
+  const find = async () => {
+    try { return await at(CFG.overture || OV_PIN); } catch (e) {}
+    /* <Prefix>tiles/2026-11-18.0/</Prefix> and so on, one for each release the archive holds */
+    const r = await fetch(base.replace(/tiles\/$/, '') + '?list-type=2&prefix=tiles/&delimiter=/');
+    const rels = r.ok ? [...(await r.text()).matchAll(/<Prefix>tiles\/(\d{4}-\d\d-\d\d\.\d+)\/<\/Prefix>/g)].map(m => m[1]).sort() : [];
+    if (!rels.length) throw new Error('no Overture release in the archive');
+    return at(rels[rels.length - 1]);
+  };
+  return { getZxy: async (z, x, y) => (await (open || (open = find().catch(e => { open = null; throw e; })))).getZxy(z, x, y) };
+}
 let ovP = null;
 function overture(){
   return ovP || (ovP = Promise.all([
@@ -634,7 +653,7 @@ function overture(){
     import('https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.3/+esm'),
     import('https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm'),
   ]).then(([PM, VT, P]) => ({
-    pm: new PM.PMTiles((CFG.overtureBase || 'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/') + (CFG.overture || '2026-09-23.1') + '/buildings.pmtiles'),
+    pm: ovArchive(PM),
     VT, Pbf: P.default || P.Pbf || P,
   })).catch(e => { ovP = null; throw e; }));
 }
@@ -661,21 +680,22 @@ function ovHeight(q, area){
 /* A tile from the worker's own copy where it has the buildings route, otherwise straight from
    Overture. The worker answers 204 for a tile with nothing in it, and 404 if it has no buildings
    route yet, which sends every later tile straight to Overture for this session. */
-let ovViaProxy = null;
+let ovViaProxy = null, ovProxyBad = 0;
 async function ovTile(pm, z, tx, ty){
   if (CFG.proxy && ovViaProxy !== false) {
     try {
       const r = await fetch(CFG.proxy + '/buildings/' + z + '/' + tx + '/' + ty);
-      if (r.status === 204) { ovViaProxy = true; return null; }
+      if (r.status === 204) { ovViaProxy = true; ovProxyBad = 0; return null; }
       if (r.ok) {
-        ovViaProxy = true;
+        ovViaProxy = true; ovProxyBad = 0;
         let b = new Uint8Array(await r.arrayBuffer());
         /* normally unpacked by the browser on the way in; if it arrives still packed, unpack it here */
         if (b[0] === 0x1f && b[1] === 0x8b && typeof DecompressionStream !== 'undefined')
           b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
         return b;
       }
-      if (r.status === 404) ovViaProxy = false;
+      /* a worker that keeps failing (its own release gone from the archive, as in December 2026) is not asked again this visit */
+      if (r.status === 404 || (r.status >= 500 && ++ovProxyBad >= 4)) ovViaProxy = false;
     } catch (e) {}
   }
   const r = await pm.getZxy(z, tx, ty);
@@ -780,7 +800,8 @@ async function farBuildings(o){
           let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
           for (let i = 0; i < m; i++) { const lo = pts[i * 2], la = pts[i * 2 + 1]; if (lo < a0) a0 = lo; if (lo > a1) a1 = lo; if (la < b0) b0 = la; if (la > b1) b1 = la; }
           const mh = Math.max(0, +q.min_height || 0), wM = Math.max(1, Math.min((a1 - a0) * 111320 * cl, (b1 - b0) * 111320));
-          const e = { h, mh, pts, c: [cx, cy], d, roof: roofOf(q, h, mh, wM) };
+          let ar = 0; for (let i = 0, j = m - 1; i < m; j = i++) ar += (pts[j * 2] - pts[i * 2]) * (pts[j * 2 + 1] + pts[i * 2 + 1]);
+          const e = { h, mh, pts, c: [cx, cy], d, roof: roofOf(q, h, mh, wM), ar: Math.abs(ar) / 2 * 111320 * 111320 * cl };
           if (name === 'building_part') e.part = 1; else e.bb = [a0, a1, b0, b1];
           list.push(e);
         });
@@ -788,18 +809,51 @@ async function farBuildings(o){
     });
     /* A building drawn in parts is left to its parts, which know its shape: the Shard is eight leaning shards
        to 310 m, and its whole outline at the full height stood a 310 m block round them. An outline goes when
-       two or more parts stand inside it and one reaches its height; a podium under a tower keeps its own
-       outline, as it is lower than the tower */
+       two or more parts stand inside it (ovPartsWin). A podium under a tower keeps its own outline, as it is
+       lower than the tower */
     const parts = list.slice(i0).filter(q => q.part);
     if (parts.length > 1) for (let k = list.length - 1; k >= i0; k--) {
       const q = list[k], bb = q.bb; if (!bb) continue;
       const inn = parts.filter(p => p.c[0] > bb[0] && p.c[0] < bb[1] && p.c[1] > bb[2] && p.c[1] < bb[3]);
-      if (inn.length > 1 && inn.some(p => p.h >= q.h - 1)) list.splice(k, 1);
+      if (ovPartsWin(inn, q.h, q.ar)) list.splice(k, 1);
     }
   };
   for (let i = 0; i < jobs.length; i += o.par || 4) await Promise.all(jobs.slice(i, i + (o.par || 4)).map(one));
   if (o.cap && list.length > o.cap) { list.sort((a, b) => b.h / Math.max(1, b.d) - a.h / Math.max(1, a.d)); list.length = o.cap; }
   return { list, tiles: jobs.length };
+}
+/* An outline whose parts say more than it does. Before 15 December 2026 an outline went only when a part stood as
+   tall as it, so a tower whose outline carries its full height and whose parts stop a little short stayed a solid
+   column: the Space Needle's outline is 184 m, its legs, saucer and top stop at 170 m. Now it goes when two or more
+   parts with heights of their own stand inside it, the tallest reaches three quarters of its height, and together
+   they cover half its outline or more. inn: [{ h, ar }]; ar in any unit, the same as the outline's */
+function ovPartsWin(inn, h, ar){
+  if (inn.length < 2) return false;
+  let top = 0, sum = 0; for (const p of inn) { if (p.h > top) top = p.h; sum += p.ar || 0; }
+  return top >= h - 1 || (top >= h * 0.75 && sum >= ar * 0.5);
+}
+const tileArea = rg => { let a = 0; for (let i = 0, j = rg.length - 1; i < rg.length; j = i++) a += (rg[j].x - rg[i].x) * (rg[j].y + rg[i].y); return Math.abs(a) / 2; };
+/* the building outlines in one tile that its parts stand in for, by index */
+function ovDrop(T){
+  const drop = new Set(), P = T.layers.building_part, B = T.layers.building;
+  if (!P || !B || P.length < 2) return drop;
+  const pp = [];
+  for (let k = 0; k < P.length; k++) {
+    const f = P.feature(k); if (f.type !== 3) continue;
+    const [h, how] = ovHeight(f.properties); if (how === 'g') continue;
+    const rg = f.loadGeometry()[0]; if (!rg || rg.length < 3) continue;
+    let x = 0, y = 0; for (const p of rg) { x += p.x; y += p.y; }
+    pp.push({ x: x / rg.length, y: y / rg.length, h, ar: tileArea(rg) });
+  }
+  if (pp.length < 2) return drop;
+  for (let k = 0; k < B.length; k++) {
+    const f = B.feature(k); if (f.type !== 3) continue;
+    const rg = f.loadGeometry()[0]; if (!rg || rg.length < 3) continue;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of rg) { if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }
+    const inn = pp.filter(p => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1);
+    if (ovPartsWin(inn, ovHeight(f.properties)[0], tileArea(rg))) drop.add(k);
+  }
+  return drop;
 }
 async function overtureBuildings(ctx){
   const { pm, VT, Pbf } = await overture();
@@ -818,13 +872,15 @@ async function overtureBuildings(ctx){
     let T;
     try { T = new VT.VectorTile(new Pbf(data)); } catch (e) { return; }
     /* whole buildings first, then their parts on top: a tower on a podium is two parts, and only
-       the parts know the tower is the tall bit */
+       the parts know the tower is the tall bit. An outline its parts stand in for is left out (ovDrop) */
+    const drop = ovDrop(T);
     ['building', 'building_part'].forEach(name => {
       const L = T.layers[name]; if (!L) return;
       const ext = L.extent;
       for (let k = 0; k < L.length; k++) {
         const f = L.feature(k), q = f.properties;
         if (q.is_underground === true || q.is_underground === 'true' || f.type !== 3) continue;
+        if (name === 'building' && drop.has(k)) continue;
         const [h0, how] = ovHeight(q);
         /* a part with no height of its own says nothing new: guessing 7 m for it would flatten a
            tower or a sail down to a shed */
