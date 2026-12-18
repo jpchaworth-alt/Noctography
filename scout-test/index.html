@@ -20,7 +20,7 @@
   <script src="../noctography-png.js?v=3.0.2"></script>
   <script src="../noctography-moon.js?v=3"></script>
   <script src="../noctography-find.js?v=11"></script>
-  <script src="./noctography-scout.js?v=test2"></script>
+  <script src="./noctography-scout.js?v=test3"></script>
   <script src="../noctography-offline.js?v=2"></script>
   <script src="../noctography-comp.js?v=2.0.1"></script>
   <script src="../noctography-sync.js?v=4"></script>
@@ -1051,7 +1051,7 @@ class Component extends DCLogic {
       this._dirty = true; if (this.state.liveNote === 'Finding the sky\u2026') this.setState({ liveNote: null });
       /* the interface follows the aim four times a second at rest, once a second while turning: a full
          render of Scout's panels mid-turn took time from the sky */
-      if (t - (this._liveSync || 0) > (this._aimMoving ? (this.liveLite() ? 4000 : 1000) : 250)) { this._liveSync = t; this.syncView(); }
+      if (t - (this._liveSync || 0) > (this._aimMoving ? (this.liveLite() || this.vrLite() ? 4000 : 1000) : 250)) { this._liveSync = t; this.syncView(); }
     }
     if (this.state.liveFollow && !this.state.playing && t - (this._liveClk || 0) > 15000) {
       this._liveClk = t; this.liveClock(); this._dirty = true;
@@ -1223,7 +1223,7 @@ class Component extends DCLogic {
   /* the Milky Way under the light sky: a canvas of its own between the camera and the stars, drawn by
      the graphics chip (noctography-scout.js bandLayer). Made the first time it is wanted; without WebGL
      there is no band and nothing else changes. */
-  bandDraw(on, view, when, p, dark) {
+  bandDraw(on, view, when, p, dark, k) {
     const S = this.S, cv = this._cv;
     if (!on || !S || !S.bandLayer || !cv || !cv.parentNode) { if (this._bgl) this._bgl.style.display = 'none'; return; }
     if (this._bgl === undefined) {
@@ -1232,39 +1232,53 @@ class Component extends DCLogic {
       const Lr = S.bandLayer(c); if (Lr) { this._bgl = c; this._bglL = Lr; } else this._bgl = null;
     }
     const c = this._bgl; if (!c) return;
-    if (c.parentNode !== cv.parentNode || c.nextSibling !== cv) cv.parentNode.insertBefore(c, cv);
     const w = Math.max(2, Math.round(cv.clientWidth)), h = Math.max(2, Math.round(cv.clientHeight));
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    c.style.display = 'block'; c.style.transform = cv.style.transform;
-    this._bglL.draw(view, when, p.lat, p.lon, this.showOn('mw') ? 2.2 * dark : 0);
+    c.style.display = 'block';
+    this._bglL.draw(view, when, p.lat, p.lon, this.showOn('mw') ? (k || 2.2) * dark : 0);
   }
   /* Live over the camera draws the light sky unless the full scene is asked for (the ground button), or a
      recording is being made, which takes its frames from the full scene's working canvas */
-  liveLite() { const st = this.state; return !!(st.live && st.liveMode === 'live' && st.liveCam && !st.liveFull && !this._rec); }
-  /* the land's own skyline as one line, for the light Live: where the loaded ground puts the horizon in
-     each direction (skylineAlt), every half degree across the view. A direction not yet worked out costs
-     a march over the ground, so only a few new ones are done in a frame and the line fills in. */
-  drawSkyline(ctx, W, H, view, dpr) {
-    const S = this.S, sc = this.sc; if (!S || !sc || !sc.ok || !sc.heightAt) return;
-    const pr = S.projector(view.alt, view.az, view.hfov, view.vfov, W, H), M = this._skyl && this._skyl.m;
-    const half = Math.min(88, view.hfov / 2 + Math.abs(this._roll || 0) / 2 + 6), a0 = Math.floor((view.az - half) * 2) / 2;
-    let budget = 10, pen = false, any = false, waiting = false;
-    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = 1.5 * dpr; ctx.strokeStyle = 'rgba(240,236,228,.7)';
-    ctx.beginPath();
-    for (let a = a0; a <= view.az + half; a += 0.5) {
-      const az = ((a % 360) + 360) % 360, key = Math.round(az * 4) / 4;
-      let h = null;
-      if (this._skyl && this._skyl.ver === (sc.version || 0) && this._skyl.lat === sc.lat && this._skyl.lon === sc.lon && this._skyl.m.has(key)) { const c = this._skyl.m.get(key); h = c ? c.v : null; }
-      else if (budget > 0) { budget--; h = this.skylineAlt(az); }
-      else { waiting = true; pen = false; continue; }
-      const q = h == null ? null : pr(h, az);
-      if (!q) { pen = false; continue; }
-      if (pen) ctx.lineTo(q.x, q.y); else { ctx.moveTo(q.x, q.y); pen = true; }
-      any = true;
-    }
-    if (any) ctx.stroke();
-    ctx.restore();
-    if (waiting) this._dirty = true;
+  liveLite() { const st = this.state; return !!(st.live && st.liveMode === 'live' && st.liveCam && !st.liveFull && !this._rec && !this._fullOnce); }
+  /* the light sky's horizon: flat, at no height, whatever the land does (Paul, 18 December). The view is
+     drawn level and turned by the page, so the horizon is one straight line across it. */
+  drawHorizon(ctx, W, H, view, dpr) {
+    const q = this.S.projector(view.alt, view.az, view.hfov, view.vfov, W, H)(0, view.az); if (!q || q.y < -2 || q.y > H + 2) return;
+    ctx.save(); ctx.lineWidth = 1.5 * dpr; ctx.strokeStyle = 'rgba(240,236,228,.7)'; ctx.beginPath(); ctx.moveTo(0, q.y); ctx.lineTo(W, q.y); ctx.stroke(); ctx.restore();
+  }
+  /* The light VR (from 3.4). VR has no camera, so it needs the sky's colour and the ground as well as the
+     stars. Each is a layer of its own under the view canvas, put together by the phone's compositor:
+     the sky's colour (a 32 point wide canvas, stretched), the Milky Way (bandLayer), the stars and names
+     (the light sky, two pixels a point), then the 3D ground on its own WebGL canvas, shown as it is
+     rendered. The view canvas on top carries the paths, the lens frame and the pin. Before, every turn of
+     the phone drew the photographic sky in thousands of canvas calls and copied the ground and two more
+     full screens from canvas to canvas. Off for a panorama, star trails, an eclipse sequence, a recording
+     and the full scene, which keep the old way. */
+  vrLite() { const st = this.state; return !!(st.live && st.liveMode === 'vr' && !st.liveFull && !this._rec && !this._fullOnce && !st.pano && !st.trails && !(st.ecl && st.eclSeq) && this.isPhone()); }
+  layerSync(bgOn, stOn, ground, sil) {
+    const cv = this._cv, par = cv && cv.parentNode; if (!par) return;
+    const CSS = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
+    const mk = () => { const c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); c.style.cssText = CSS; return c; };
+    if (bgOn && !this._lbg) this._lbg = mk();
+    if (stOn && !this._lst) this._lst = mk();
+    if (this._lbg) this._lbg.style.display = bgOn ? 'block' : 'none';
+    if (this._lst) { this._lst.style.display = stOn ? 'block' : 'none'; if (!stOn && this._lst.width !== 2) { this._lst.width = 2; this._lst.height = 2; } }
+    if (this._gndIn && this._gndIn !== ground) { if (this._gndIn.parentNode) this._gndIn.remove(); this._gndIn.style.cssText = ''; this._gndIn = null; }
+    if (ground && this._gndIn !== ground) { ground.style.cssText = CSS; this._gndIn = ground; }
+    if (ground) ground.style.filter = sil ? 'brightness(0)' : 'none';
+    const tf = cv.style.transform, order = [this._lbg, this._bgl, this._lst, ground].filter(Boolean);
+    let ref = cv;
+    for (let k = order.length - 1; k >= 0; k--) { const el = order[k]; if (el.parentNode !== par || el.nextSibling !== ref) par.insertBefore(el, ref); if (el.style.transform !== tf) el.style.transform = tf; ref = el; }
+  }
+  /* a saved composition wants the whole picture, so the light Live and the light VR draw one full frame for
+     it and go straight back; nothing is painted in between */
+  fullShot(cam) {
+    if (!(this.liveLite() || this.vrLite())) return cam ? this.liveShot() : this._cv;
+    let out = null; this._fullOnce = true;
+    try { this.draw(); const src = cam ? this.liveShot() : this._cv;
+      if (src === this._cv) { out = document.createElement('canvas'); out.width = src.width; out.height = src.height; out.getContext('2d').drawImage(src, 0, 0); } else out = src;
+    } finally { this._fullOnce = false; this.draw(); }
+    return out;
   }
   frameNoteText() {
     const A = window.NoctoAR, cv = this._cv, v = this._view, L = this.lens(), R = Math.PI / 180;
@@ -3961,7 +3975,7 @@ void main() {
     const budget = Math.sqrt((ios ? 4.5e6 : 8.3e6) / Math.max(1, cv.clientWidth * cv.clientHeight));
     /* Live over the camera draws the light sky (liveLite): one canvas, at two pixels a point, with the
        three working canvases let go while it is on */
-    const lite = this.liveLite();
+    const vlite = this.vrLite(), lite = vlite || this.liveLite();
     const fullDpr = lite ? Math.max(1, Math.min(window.devicePixelRatio || 1, 2)) : Math.max(1, Math.min(window.devicePixelRatio || 1, this.hd && this.sc.P ? this.sc.P.dpr : 2, budget)), dpr = !lite && !ios && (st.playing || this._scrubbing || st.live || moving) ? Math.max(1, Math.min(fullDpr, fullDpr * 0.6)) : fullDpr;
     const W = Math.max(2, Math.round(cv.clientWidth * dpr)), H = Math.max(2, Math.round(cv.clientHeight * dpr));
     if (lite) { if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } [this._sky, this._tr, this._comp].forEach(c => { if (c.width !== 2) { c.width = 2; c.height = 2; this._trailsFresh = true; } }); }
@@ -3972,15 +3986,40 @@ void main() {
     const when = new Date(this.noon() + this._min * 60000);
     const gain = 0.25 + (this._liveexp != null ? this._liveexp : st.exp) / 100 * 1.5;
     let r, ctx;
-    if (lite) {
+    if (vlite) {
+      /* the light VR: see vrLite() */
+      ctx = cv.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H);
+      this.layerSync(true, true, this._gndIn, false);
+      const stc = this._lst; if (stc.width !== W || stc.height !== H) { stc.width = W; stc.height = H; }
+      const sx = stc.getContext('2d'); sx.setTransform(1, 0, 0, 1, 0, 0); sx.globalAlpha = 1; sx.globalCompositeOperation = 'source-over';
+      r = S.drawSky(sx, W, H, view, when, p.lat, p.lon, { gain, dpr, lite: true, coarse: true, below: !!st.noGround, bg: this._lbg,
+        map: S.skyDataReady() ? { stars: true, lines: !!(st.show && st.show.cons), grid: !!(st.show && st.show.grid) } : null, labels: this.showOpts() });
+      this.bandDraw(true, view, when, p, r.dark, 1.2 * Math.max(0.6, gain));
+      let g = null;
+      if (st.noGround) { if (S.belowWash) S.belowWash(sx, W, H, S.projector(view.alt, view.az, view.hfov, view.vfov, W, H), view, { dpr }); this.drawHorizon(sx, W, H, view, dpr); }
+      else if (sc && sc.ok && sc.rings.some(Boolean)) {
+        const HD = window.NoctoScoutHD, extras = { gain, domes: st.domes ? this.domesScaled() : null }, s = r.sky;
+        /* the ground keeps its own level's sharpness (one pixel a point at the phone's Light level) */
+        const gd = Math.max(1, Math.min(dpr, this.hd && sc.P ? sc.P.dpr : 1)), gw = Math.max(2, Math.round(cv.clientWidth * gd)), gh = Math.max(2, Math.round(cv.clientHeight * gd));
+        g = sc.canvas; if (g.width !== gw || g.height !== gh) { g.width = gw; g.height = gh; }
+        sc.render(view, { sunAz: s.sun.az, sunAlt: r.sunEff != null ? r.sunEff : s.sun.alt, moonAz: s.moon.az, moonAlt: s.moon.alt, moonFrac: s.moon.frac,
+          gain, hazeKm: this.hazeKm(), haze: this.hd ? 0.9 : 0.85, nv: false, trueCol: st.ground === 'true',
+          mode: st.ground, lpArt: this._lpArt || 0, hazeRow: this.hd && HD ? HD.hazeRow(view, s, extras) : null, shadowStep: 0 });
+      }
+      this.layerSync(true, true, g, st.ground === 'sil' && !this.hd);
+      this.drawFigure(ctx, W, H, view);
+    } else if (lite) {
       ctx = cv.getContext('2d');
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       r = S.drawSky(ctx, W, H, view, when, p.lat, p.lon, { gain: 1, dpr, lite: true, coarse: true,
         map: S.skyDataReady() ? { stars: true, lines: !!(st.show && st.show.cons), grid: !!(st.show && st.show.grid) } : null, labels: this.showOpts() });
       this.bandDraw(true, view, when, p, r.dark);
-      this.drawSkyline(ctx, W, H, view, dpr);
+      this.layerSync(false, false, null, false);
+      this.drawHorizon(ctx, W, H, view, dpr);
     } else {
     this.bandDraw(false);
+    if (this._lbg || this._lst || this._bgl || this._gndIn) this.layerSync(false, false, null, false);
     if (this.wide()) { this.drawWide(cv, W, H, v, when, p, gain, dpr); return; }
     if (st.pano && v.hfov > 95 && !st.playing) this.wideStrip(when, p, gain);
     const sx = this._sky.getContext('2d');
@@ -4714,7 +4753,7 @@ void main() {
     return o;
   }
   planSave(name, note) {
-    const C = this.C(), cam = this.state.live && this.state.liveMode === 'live' && this.state.liveCam, cv = cam ? this.liveShot() : this._cv;
+    const C = this.C(), cam = this.state.live && this.state.liveMode === 'live' && this.state.liveCam, cv = this.fullShot(cam);
     if (!C || !cv || !cv.width) { this.toast('Plans are not ready yet. Try again in a moment.'); return; }
     if (this.state.planBusy) return;
     const p = this.loc(), v = this._view, k = this.kit(), n = this.nightOf(), st = this.state, shared = !!st.saveShared;
@@ -5026,7 +5065,8 @@ void main() {
     const row = (label, sub, h, stay) => ({ label, sub: sub || '', go: () => { if (!stay) this.setState({ pop: null }); if (h) h(); } });
     const moreRows = !lean ? [] : st.live ? [
       row('View', 'What is shown, exposure, which side the controls sit', v.viewToggle),
-      camNow ? row(st.liveFull ? 'Light sky' : 'Full scene', st.liveFull ? 'Stars, the Milky Way, paths and the skyline only: smoother' : 'The 3D ground and the photographic sky over the camera: heavier', lv.groundFlip) : null,
+      row(st.liveFull ? 'Light sky' : 'Full scene', st.liveFull ? (camNow ? 'Stars, the Milky Way, paths and a flat horizon: smoother' : 'The light sky over the 3D ground: smoother')
+        : (camNow ? 'The 3D ground and the photographic sky over the camera: heavier' : 'The photographic sky, as VR drew before: heavier'), () => this.setState({ liveFull: !st.liveFull }, () => { this.resetTrails(); this.dirty(); })),
       row('Hide the controls', 'A tap on the view does the same, and brings them back', () => this.setState({ bare: true, pop: null })),
     ].filter(Boolean) : [
       row('View', 'Ground, detail, what is shown, exposure', v.viewToggle),

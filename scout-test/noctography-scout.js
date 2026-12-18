@@ -874,7 +874,13 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
      magnitude 4.6, the planets, the Sun and Moon, lines and names, on a clear canvas. A few hundred
      canvas calls a frame where the full sky makes thousands, so it can be drawn on every screen frame. */
   const lite = !!o.lite, lk = lite ? (o.dpr || 1) : 1;
-  if (lite) ctx.clearRect(0, 0, W, H);
+  if (lite) {
+    ctx.clearRect(0, 0, W, H);
+    /* the light VR has no camera behind it, so the sky's colour goes on a small canvas of its own (o.bg), which
+       the page stretches under the Milky Way and the stars: 32 points across is enough for a smooth gradient */
+    if (o.bg) { const bw = 32, bh = Math.max(8, Math.round(bw * H / W)); if (o.bg.width !== bw || o.bg.height !== bh) { o.bg.width = bw; o.bg.height = bh; }
+      skyBackground(o.bg.getContext('2d'), bw, bh, view.alt, view.az, view.hfov, view.vfov, sky.sun.az, sunAlt, gain, { nv, gw: bw }); }
+  }
   else skyBackground(ctx, W, H, view.alt, view.az, view.hfov, view.vfov, sky.sun.az, sunAlt, gain, { nv });
   if (es && es.dark > 0.8 && sky.sun.alt > -1) {
     const a = (es.dark - 0.8) / 0.2 * 0.55, p0 = pr(0, view.az), p1 = pr(14, view.az);
@@ -1041,7 +1047,7 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
 function skyBackground(ctx, W, H, aimAlt, aimAz, across, down, sunAz, sunAlt, gain, opts){
   const o = opts || {};
   const pr = projector(aimAlt, aimAz, across, down, W, H);
-  const gw = 64, gh = Math.max(8, Math.round(64 * H / W));
+  const gw = o.gw || 64, gh = Math.max(8, Math.round(gw * H / W));
   if (!skyBackground._bg) skyBackground._bg = document.createElement('canvas');
   const bg = skyBackground._bg; if (bg.width !== gw || bg.height !== gh) { bg.width = gw; bg.height = gh; }
   const bctx = bg.getContext('2d');
