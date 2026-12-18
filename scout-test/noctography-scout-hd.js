@@ -142,9 +142,13 @@ function setTier(t){ const s = store.get(); s.pick = TIERS[t] ? t : 'auto'; s.ca
 function capAt(t, from){ const s = store.get(); s.cap = t; s.crashed = { from, to: t, at: Date.now(), src: 'lost' }; store.set(s); return device(); }
 /* The watch: marked while a scene is on screen, refreshed every minute, cleared whenever the page is
    hidden or left the normal way. Found still marked at the next start, the page was closed under it. */
-let live = null, watching = false;
-function mark(tier){ live = tier; if (document.hidden) return; const s = store.get(); s.run = { tier, at: Date.now() }; store.set(s); }
-function unmark(){ live = null; const s = store.get(); if (s.run) { s.run = null; store.set(s); } }
+let live = null, watching = false, liveStep = '';
+/* (from 3.4) Simple ground ('off') is marked too, and the run carries the last step Scout reached
+   (step()), so a page closed under it is recorded with where it got to. Before, a phone that closed
+   even at Simple ground left no trace, and opened full Scout again each time, and closed again. */
+function mark(tier){ live = tier; if (document.hidden) return; const s = store.get(); s.run = { tier, at: Date.now(), step: liveStep }; store.set(s); }
+function step(name){ liveStep = String(name || '').slice(0, 60); if (live && !document.hidden) mark(live); }
+function unmark(){ live = null; liveStep = ''; const s = store.get(); if (s.run) { s.run = null; store.set(s); } }
 /* The guess is for iPads and phones, where the system kills a tab that holds too much and the
    page simply starts again. On a computer a reload looks identical and is far more likely, while a
    real loss of the GPU fires webglcontextlost, which caps the level properly (capAt). So on a
@@ -163,7 +167,13 @@ function watch(){
     const to = lower(s.run.tier);
     const lost = s.crashed && s.crashed.src === 'lost';
     if (ORDER.indexOf(to) > ORDER.indexOf(s.cap || 'full')) s.cap = to;
-    s.crashed = crashed = { from: s.run.tier, to: s.cap, at: Date.now(), src: lost ? 'lost' : 'watch' };
+    s.crashed = crashed = { from: s.run.tier, to: s.cap, at: Date.now(), src: lost ? 'lost' : 'watch', step: s.run.step || '' };
+  }
+  /* closed under Simple ground, with nothing lighter to fall back to: recorded, so the app can stop
+     opening full Scout on this device and say so (Noctography.dc.html fsCrash) */
+  else if (mobile && s.run && s.run.tier === 'off' && Date.now() - s.run.at < 3 * 60000) {
+    s.cap = 'off';
+    s.crashed = crashed = { from: 'off', to: 'off', at: Date.now(), src: 'watch', step: s.run.step || '' };
   }
   s.run = null; store.set(s);
   if (!watching) {
@@ -173,7 +183,8 @@ function watch(){
     document.addEventListener('visibilitychange', () => { if (document.hidden) quiet(); else if (live) mark(live); });
     /* five quiet minutes on a guessed cap: step back up a level, so one bad night does not stick */
     setInterval(() => { if (!live || document.hidden) { runFrom = 0; return; } mark(live); if (!runFrom) runFrom = Date.now();
-      if (Date.now() - runFrom > 5 * 60000) { runFrom = Date.now(); const q = store.get(); if (q.cap && !(q.crashed && q.crashed.src === 'lost')) { const i = ORDER.indexOf(q.cap); q.cap = i > 1 ? ORDER[i - 1] : null; if (!q.cap) q.crashed = null; store.set(q); } } }, 60000);
+      if (Date.now() - runFrom > 5 * 60000) { runFrom = Date.now(); const q = store.get(); if (q.crashed && q.crashed.from === 'off' && live === 'off') { q.crashed.cleared = Date.now(); store.set(q); }
+        else if (q.cap && !(q.crashed && q.crashed.src === 'lost')) { const i = ORDER.indexOf(q.cap); q.cap = i > 1 ? ORDER[i - 1] : null; if (!q.cap) q.crashed = null; store.set(q); } } }, 60000);
   }
   return crashed;
 }
@@ -1600,5 +1611,5 @@ function hazeRow(view, sky, o){
 }
 
 window.NoctoScoutHD = { GROUND, Scene, plan, areaTiles, lightFor, domeProfile, skyExtras, hazeRow, config, SURFACES,
-  TIERS, ORDER, device, setTier, capAt, lower, watch, mark, unmark };
+  TIERS, ORDER, device, setTier, capAt, lower, watch, mark, unmark, step };
 })();

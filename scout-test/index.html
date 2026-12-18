@@ -24,10 +24,10 @@
   <script src="../noctography-offline.js?v=2"></script>
   <script src="../noctography-comp.js?v=2.0.1"></script>
   <script src="../noctography-sync.js?v=4"></script>
-  <script src="./noctography-surfaces.js?v=test7"></script>
-  <script src="./noctography-scout-hd.js?v=test9"></script>
-  <script src="./noctography-foregrounds.js?v=test10"></script>
-  <script src="../noctography-ar.js?v=3.0.13"></script>
+  <script src="./noctography-surfaces.js?v=test8"></script>
+  <script src="./noctography-scout-hd.js?v=test10"></script>
+  <script src="./noctography-foregrounds.js?v=test11"></script>
+  <script src="./noctography-ar.js?v=test2"></script>
 <script src="../noctography-eclipse-data.js?v=3"></script>
 <script src="../noctography-eclipse.js?v=7"></script>
   <style>
@@ -458,8 +458,21 @@
       <sc-for list="{{ liveLenses }}" as="l" hint-placeholder-count="3"><button type="button" onClick="{{ l.pick }}" style="min-width: 44px; height: 44px; padding: 0 10px; border-radius: 999px; border: 1px solid {{ l.edge }}; background: {{ l.bg }}; color: {{ l.fg }}; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; cursor: pointer;">{{ l.label }}</button></sc-for>
     </div>
   </sc-if>
-  <sc-if value="{{ liveNoteOn }}" hint-placeholder-val="{{ false }}">
-    <div role="status" style="position: absolute; top: {{ liveNoteTop }}; left: 50%; transform: translateX(-50%); z-index: 5; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; padding: 8px 14px; border-radius: 18px; background: rgba(10,10,11,.82); border: 1px solid rgba(214,179,104,.55); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.4; color: #D6B368; text-align: center; text-wrap: pretty; pointer-events: none;">{{ liveNote }}</div>
+  <sc-if value="{{ liveStackOn }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; top: {{ liveNoteTop }}; left: 50%; transform: translateX(-50%); z-index: 5; width: max-content; max-width: calc(100% - 32px); display: grid; justify-items: center; gap: 6px; pointer-events: none;">
+      <sc-if value="{{ liveStatusOn }}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="display: flex; align-items: center; gap: 8px; min-height: 32px; box-sizing: border-box; padding: 2px 4px 2px 12px; border-radius: 16px; background: rgba(10,10,11,.72); border: 1px solid rgba(240,236,228,.18); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; color: #DCD7CC; pointer-events: auto;"><span style="padding-right: 8px;">{{ liveStatus }}</span><sc-if value="{{ liveResetOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ liveResetGo }}" aria-label="Reset the line-up and go back to the compass" style="height: 28px; padding: 0 12px; border-radius: 14px; border: 1px solid rgba(214,179,104,.55); background: none; color: #D6B368; font-family: inherit; font-size: 11px; cursor: pointer;">Reset</button></sc-if></div>
+      </sc-if>
+      <sc-if value="{{ camOffOn }}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="display: grid; gap: 6px; width: min(320px, 100%); box-sizing: border-box; padding: 8px 8px 10px 14px; border-radius: 16px; background: rgba(10,10,11,.86); border: 1px solid rgba(214,179,104,.55); font-family: 'JetBrains Mono', ui-monospace, monospace; pointer-events: auto;"><div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;"><span style="font-size: 12px; color: #D6B368;">Camera off</span><button type="button" onClick="{{ camRetry }}" style="height: 32px; padding: 0 14px; border-radius: 16px; border: 1px solid #D6B368; background: rgba(214,179,104,.14); color: #D6B368; font-family: inherit; font-size: 12px; cursor: pointer;">Try again</button></div><span style="font-size: 11px; line-height: 1.45; color: #ADA79B; text-wrap: pretty;">{{ camOffSteps }}</span></div>
+      </sc-if>
+      <sc-if value="{{ liveNoteOn }}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="box-sizing: border-box; max-width: 100%; padding: 8px 14px; border-radius: 18px; background: rgba(10,10,11,.82); border: 1px solid rgba(214,179,104,.55); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.4; color: #D6B368; text-align: center; text-wrap: pretty;">{{ liveNote }}</div>
+      </sc-if>
+      <sc-if value="{{ frameNoteOn }}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="box-sizing: border-box; max-width: 100%; padding: 8px 14px; border-radius: 18px; background: rgba(10,10,11,.82); border: 1px solid rgba(214,179,104,.55); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.4; color: #D6B368; text-align: center; text-wrap: pretty; color: #DCD7CC; border-color: rgba(240,236,228,.24);">{{ frameNote }}</div>
+      </sc-if>
+    </div>
   </sc-if>
   <sc-if value="{{ landShutterOn }}" hint-placeholder-val="{{ false }}">
     <button type="button" onClick="{{ planSave }}" aria-label="Save this composition" style="position: absolute; top: {{ landShutterTop }}; left: {{ railL }}; right: {{ railR }}; z-index: 4; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 50%; border: 2px solid #D6B368; background: rgba(10,10,11,.72); color: #D6B368; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="camera" size="{{ 22 }}" hint-size="22px,22px"></x-import></button>
@@ -722,6 +735,7 @@ class Component extends DCLogic {
   }
   componentDidMount() {
     window.__scout = this;
+    this.counterInit();
     if (/[?&]plan=/.test(location.search) && Math.min(screen.width, screen.height) < 700 && /\/scout\/?(index\.html)?$/.test(location.pathname)) {
       location.replace(location.pathname.replace(/scout\/?(index\.html)?$/, 'app/') + location.search); return;
     }
@@ -737,6 +751,7 @@ class Component extends DCLogic {
   }
   init() {
     const E = this.E = window.NoctoEngine, S = this.S = window.NoctoScout;
+    this.fieldHold(false);
     /* the desktop scene at the detail this device can carry, the phone one if it cannot; a page
        closed under the scene last time comes back a step lighter */
     const HD = window.NoctoScoutHD;
@@ -839,7 +854,10 @@ class Component extends DCLogic {
       if (this.state.walkGuide) this.walkGuideFrame();
       /* the view has come to rest: one more pass at full detail */
       if (this._movedAt && t - this._movedAt > 200) { this._movedAt = 0; this._dirty = true; }
-      if (this._dirty) { this._dirty = false; const sp = this.splitOn(); if (!this.state.mapOn || sp) this.draw(); if (this.state.mapOn) this.drawMapView(); this.drawStrip(); this.drawTape(); }
+      if (this._dirty) { this._dirty = false; const sp = this.splitOn(); if (!this.state.mapOn || sp) this.draw(); if (this.state.mapOn) this.drawMapView();
+        /* while Live turns with the phone only the aim changes: the night strip is drawn again when the time does, or when the phone comes to rest */
+        if (!(this.state.live && this._aimMoving && this._stripMin === this._min)) { this._stripMin = this._min; this.drawStrip(); }
+        this.drawTape(); }
       this._raf = requestAnimationFrame(tick);
     };
     this._raf = requestAnimationFrame(tick);
@@ -850,6 +868,61 @@ class Component extends DCLogic {
      blend: the night sky is near black, so it adds only its stars and lines, and the ground goes
      ghostly, so the real treeline shows through Scout's. Motion and the camera are asked for only
      here, from the tap on Live. */
+  /* Counting (ANALYTICS.md). Inside the app Scout uses the app's own counter. Opened on its own on the
+     live site it loads GoatCounter itself, as the app does. The scout-test page and any copy elsewhere
+     count nothing. Before this, every this.track call here went nowhere, as Scout had no counter. */
+  counterInit() {
+    try {
+      if (window.parent !== window || window.noctoTrack) return;
+      if (!/(^|\.)noctography\.net$/.test(location.hostname) || /\/scout-test\//.test(location.pathname)) return;
+      const s = document.createElement('script'); s.async = true; s.src = '//gc.zgo.at/count.js';
+      s.setAttribute('data-goatcounter', 'https://noctography.goatcounter.com/count'); document.head.appendChild(s);
+      window.noctoTrack = (name, every) => {
+        try {
+          if (!name) return;
+          window.__noctoSeen = window.__noctoSeen || {};
+          if (!every && window.__noctoSeen[name]) return;
+          window.__noctoSeen[name] = 1;
+          if (!navigator.onLine) return;
+          const g = window.goatcounter; if (!g || typeof g.count !== 'function') return;
+          g.count({ path: name, title: name, event: true });
+        } catch (e) {}
+      };
+    } catch (e) {}
+  }
+  track(name, every) {
+    try {
+      let f = window.noctoTrack;
+      if (!f && window.parent !== window) { try { f = window.parent.noctoTrack; } catch (e) { f = null; } }
+      if (typeof f === 'function') f(name, !!every);
+    } catch (e) {}
+  }
+  /* what to do about a camera that would not open, for this browser. The menu names are to be checked
+     on real phones (Sky AR phone review, stage 0) */
+  camSteps(kind, app) {
+    if (app) return 'Open noctography.net in Chrome or Safari: ' + app + '\u2019s own browser may not give pages the camera.';
+    if (kind === 'busy') return 'Close the other app that has the camera, then tap Try again.';
+    if (kind === 'none' || kind === 'unsupported') return 'Scout and VR work without a camera.';
+    if (kind === 'refused' || kind === 'blocked') {
+      const ua = navigator.userAgent || '', ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      const home = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+      if (ios && home) return 'An app on the home screen may have to ask again: close it fully, open it again, tap Try again and allow the camera.';
+      if (ios) return 'In Safari: open the page menu in the address bar, choose Website Settings and set Camera to Allow. Then tap Try again.';
+      if (/SamsungBrowser/.test(ua)) return 'In Samsung Internet: tap the icon at the left of the address bar, open this site\u2019s permissions and allow the camera. Then tap Try again.';
+      if (/Android/.test(ua) && /Chrome\//.test(ua)) return 'In Chrome: tap the icon at the left of the address bar, then Permissions, and switch the camera on. Then tap Try again.';
+      return 'Allow the camera for noctography.net in your browser\u2019s site settings, then tap Try again.';
+    }
+    return 'Tap Try again. If it fails again, close other apps and reload the page.';
+  }
+  /* Live and VR, and data saver: the foreground models' bundles and the US survey points are used only where the app
+     already keeps them; the rest wait until Live closes (data saver: until it is turned off) */
+  fieldHold(on) {
+    const c = navigator.connection, sd = !!(c && (c.saveData || /2g/.test(c.effectiveType || '')));
+    const h = !!on || sd, NF = window.NoctoForegrounds, NS = window.NoctoSurfaces;
+    try { if (NF && NF.setHold) NF.setHold(h); } catch (e) {}
+    try { if (NS && NS.points && NS.points.setHold) NS.points.setHold(h); } catch (e) {}
+    if (sd && !this._sdSaid && !on) { this._sdSaid = true; setTimeout(() => this.toast('Data saver is on: foreground models and US survey points are used only where already kept.', 5000), 1500); }
+  }
   liveCan() { const A = window.NoctoAR; return !!(A && A.supported() && A.secure()); }
   liveVideoRef = el => { this._lv = el; if (el) { el.muted = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.setAttribute('muted', ''); } };
   wgArrowRef = el => { this._wgArrow = el; };
@@ -857,6 +930,7 @@ class Component extends DCLogic {
   async liveSet(on) {
     const A = window.NoctoAR; if (!A) return;
     const mode = on === true ? 'live' : on;
+    if (on) this.track(mode === 'vr' ? 'skyar/vr-tap' : 'skyar/live-tap');
     this._vrOff = null; this._vrHfov = null; this._vrStream = null;
     /* VR follows the gyro alone, Live follows north */
     if (A.prefer) A.prefer(mode === 'vr' ? 'rel' : 'abs');
@@ -866,11 +940,24 @@ class Component extends DCLogic {
       if (!this.state.walkGuide) this.walkWatch(false);
       A.stop(); this._liveAim = null; this._roll = 0; this._rollS = 1; if (this._cv) this._cv.style.transform = '';
       if (this._preLive) { Object.assign(this._view, this._preLive); this._preLive = null; this.syncView(); }
-      this.setState({ live: false, aligning: false, liveCam: null, liveNote: null }, () => { this.resetTrails(); this.dirty(); });
+      this.setState({ live: false, aligning: false, liveCam: null, liveNote: null, liveCamOff: null, frameMiss: false }, () => { this.resetTrails(); this.dirty(); });
+      this._fm = false; this.embedSay('live', { on: false }); this.fieldHold(false);
       return;
     }
     const ok = await A.requestMotion();
-    if (!ok) { this.toast(A.motionNeedsPermission() ? 'Live needs the motion sensors: allow them in the prompt, or in Settings for this site.' : 'This device has no motion sensors, so Live cannot follow it.', 6000); return; }
+    if (!ok) {
+      const why = A.motionWhy ? A.motionWhy() : '';
+      this.track('skyar/sensors-' + (why || 'none'));
+      this.toast(why === 'refused' ? 'Live needs the motion sensors. Allow Motion and Orientation Access for this site, then tap again.'
+        : why === 'brave' ? 'This browser blocks the motion sensors, so Live cannot follow the phone. Open the app in Chrome or Safari.'
+        : why === 'quiet' ? 'No readings came from the motion sensors in two seconds. This browser may be blocking them: try Chrome or Safari.'
+        : 'This device has no motion sensors, so Live cannot follow it.', 7000);
+      return;
+    }
+    this.track('skyar/sensors-ok');
+    /* true north for where you stand, and any line-up made somewhere else dropped */
+    { const p0 = this.loc(); if (p0 && A.setPlace) A.setPlace(p0.lat, p0.lon); }
+    this.embedSay('live', { on: true }); this.fieldHold(true);
     this._preLive = { az: this._view.az, alt: this._view.alt, hfov: this._view.hfov };
     /* Live is now, where you stand: tonight's strip, on the clock */
     const pl = this.PLACES[this.state.place]; if (pl && pl.date) delete pl.date;
@@ -884,22 +971,35 @@ class Component extends DCLogic {
   /* the camera, with the reason said out loud when it will not open */
   async liveCamera() {
     const A = window.NoctoAR;
-    let why = '', first = null;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) why = 'This browser does not offer the camera here.';
+    let why = '', first = null, kind = '';
+    /* links opened inside another app's own browser, and a camera already refused for this site, are
+       caught before asking: a refused camera fails at once with no prompt, which read as a fault */
+    const app = A.inApp ? A.inApp() : '';
+    if (app) this.track('skyar/inapp');
+    const perm = A.cameraPerm ? await A.cameraPerm() : 'unknown';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { why = 'This browser does not offer the camera here.'; kind = 'unsupported'; }
+    else if (perm === 'denied') { why = 'The camera is off for this site.'; kind = 'blocked'; }
     else {
       /* the stream from this first ask is the one used: closing it and asking again straight away
          is what failed on an iPhone */
       try { first = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false }); }
-      catch (e) { why = e && e.name === 'NotAllowedError' ? 'The camera was refused. Allow it for this site in Settings, then tap Live again.'
-        : e && e.name === 'NotFoundError' ? 'No camera found on this device.' : 'The camera would not open (' + ((e && e.name) || 'unknown') + ').'; }
+      catch (e) {
+        const n = (e && e.name) || 'unknown';
+        kind = n === 'NotAllowedError' || n === 'SecurityError' ? 'refused' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'none' : n === 'NotReadableError' || n === 'AbortError' ? 'busy' : 'other';
+        why = kind === 'refused' ? 'The camera was refused.' : kind === 'none' ? 'No camera found on this device.' : kind === 'busy' ? 'Another app is using the camera.' : 'The camera would not open (' + n + ').';
+      }
     }
+    this.hdStep('Live camera');
     const cam = !why && this._lv ? await A.startCamera(this._lv, { stream: first }) : false;
     if (!cam && first) { try { first.getTracks().forEach(t => t.stop()); } catch (e) {} }
     if (!cam && !why && !this._lv) why = 'The camera opened but had nowhere to show.';
     if (!this.state.live || this.state.liveMode !== 'live') { A.stopCamera(); return; }
     if (!cam && !why) why = 'The camera would not start' + (A.lastErr() ? ' (' + A.lastErr() + ')' : '') + '.';
     if (cam && A.lastErr()) why = '';
-    this.setState({ liveCam: cam, liveMode: cam ? 'live' : 'vr', liveNote: cam ? null : why + ' Showing VR instead.' });
+    this.track(cam ? 'skyar/camera-on' : 'skyar/camera-' + (kind || 'other'));
+    if (cam) this.track('skyar/live');
+    this.setState({ liveCam: cam, liveMode: cam ? 'live' : 'vr', liveNote: cam ? null : why + ' Showing VR instead.',
+      liveCamOff: cam ? null : { why, steps: this.camSteps(kind, app) } });
     if (!cam) setTimeout(() => this.setState({ liveNote: null }), 7000);
   }
   liveClock() { const now = Date.now(), m = (now - this.noon()) / 60000, sp = this._strip; this._min = sp ? Math.max(sp.start, Math.min(sp.end, m)) : m; this.setState({ min: this._min }); }
@@ -935,13 +1035,18 @@ class Component extends DCLogic {
        it rests, one sharp frame. A dense night sky at full detail could not keep up, and skipped */
     if (moved) this._aimMoveAt = t;
     const wasMoving = this._aimMoving; this._aimMoving = t - (this._aimMoveAt || 0) < 220;
-    if (wasMoving && !this._aimMoving) this._dirty = true;
+    if (wasMoving && !this._aimMoving) { this._dirty = true; this.syncView(); }
     if (moved) {
       v.az = b.az; v.alt = Math.max(-70, Math.min(85, b.alt)); v.hfov = hf; this._liveAim = { az: b.az, alt: b.alt, hf, t, roll };
       this._dirty = true; if (this.state.liveNote === 'Finding the sky\u2026') this.setState({ liveNote: null });
-      if (t - (this._liveSync || 0) > 250) { this._liveSync = t; this.syncView(); }
+      /* the interface follows the aim four times a second at rest, once a second while turning: a full
+         render of Scout's panels mid-turn took time from the sky */
+      if (t - (this._liveSync || 0) > (this._aimMoving ? 1000 : 250)) { this._liveSync = t; this.syncView(); }
     }
-    if (this.state.liveFollow && !this.state.playing && t - (this._liveClk || 0) > 15000) { this._liveClk = t; this.liveClock(); this._dirty = true; }
+    if (this.state.liveFollow && !this.state.playing && t - (this._liveClk || 0) > 15000) {
+      this._liveClk = t; this.liveClock(); this._dirty = true;
+      const p0 = this.loc(); if (p0 && A.setPlace) A.setPlace(p0.lat, p0.lon);
+    }
   }
   /* a tap aligns when Align is on; two fingers zoom the camera */
   liveDown(e) {
@@ -983,7 +1088,8 @@ class Component extends DCLogic {
     const sep = (a, b) => Math.acos(Math.max(-1, Math.min(1, Math.sin(a.alt * R) * Math.sin(b.alt * R) + Math.cos(a.alt * R) * Math.cos(b.alt * R) * Math.cos((a.az - b.az) * R)))) / R;
     let best = null; cands.forEach(c => { const d = sep(c, tap); if (!best || d < best.d) best = { ...c, d }; });
     if (!best || best.d > 20) { this.setState({ liveNote: 'Nothing bright near that tap. Tap the Moon, a planet or a bright star.' }); setTimeout(() => this.setState({ liveNote: null }), 4000); return; }
-    A.addNudge(((best.az - tap.az + 540) % 360) - 180);
+    A.addNudge(((best.az - tap.az + 540) % 360) - 180, best.name);
+    this.track('skyar/lined-up');
     this._liveAim = null; this.dirty();
     this.setState({ aligning: false, liveNote: 'Aligned on ' + best.name + ', within ' + Math.max(1, Math.round(best.d)) + '\u00b0' });
     setTimeout(() => this.setState({ liveNote: null }), 3500);
@@ -1051,7 +1157,45 @@ class Component extends DCLogic {
         pick: async () => { if (A.lens() === k) return; await A.startCamera(this._lv, { lens: k }); this._liveAim = null; this.forceUpdate(); this.dirty(); } })),
       liveLensL: left ? 'auto' : '16px', liveLensR: left ? '16px' : 'auto', liveLensB: land ? 'calc(70px + env(safe-area-inset-bottom))' : 'calc(196px + env(safe-area-inset-bottom))',
       liveNoteOn: !!st.liveNote && !st.bare, liveNote: st.liveNote || '', liveNoteTop: 'calc(env(safe-area-inset-top) + 104px)',
+      ...this.liveStatusVals(),
     };
+  }
+  /* What Live's aim rests on, said on screen, with Reset; the camera off, with Try again; and a lens
+     frame too wide to draw, with the way out. Stacked under the compass strip. */
+  liveStatusVals() {
+    const st = this.state, A = window.NoctoAR, live = !!st.live && !st.bare;
+    const as = live && st.liveMode === 'live' && A && A.alignState ? A.alignState() : null;
+    const ago = at => { const m = Math.round((Date.now() - (at || 0)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
+    const status = !as ? '' : as.state === 'aligned' ? 'Lined up' + (as.on ? ' on ' + as.on : '') + ', ' + ago(as.at)
+      : as.state === 'restored' ? 'Line-up from ' + ago(as.at) + ': check it'
+      : as.state === 'compass' && as.acc > 30 ? 'Compass unsettled (\u00b1' + Math.round(as.acc) + '\u00b0): tap Align on the Moon or a bright star'
+      : as.state === 'compass' ? 'On the compass' + (as.place ? ', true north' : '')
+      : as.state === 'none' ? 'No north from this phone: tap Align' : 'Waiting for the sensors';
+    const camOff = live && st.liveMode === 'vr' && st.liveCamOff ? st.liveCamOff : null;
+    const frameOn = live && !!st.frameMiss && st.liveMode === 'live';
+    const noteOn = !!st.liveNote && !st.bare;
+    return {
+      liveStackOn: !!status || !!camOff || frameOn || noteOn,
+      liveStatusOn: !!status, liveStatus: status,
+      liveResetOn: !!as && (as.state === 'aligned' || as.state === 'restored'),
+      liveResetGo: () => { if (A && A.reset) A.reset(); this.track('skyar/reset'); this._liveAim = null; this.dirty();
+        this.setState({ liveNote: 'Back on the compass' }); setTimeout(() => this.setState({ liveNote: null }), 2500); },
+      camOffOn: !!camOff, camOffSteps: camOff ? camOff.steps : '',
+      camRetry: () => { this.setState({ liveCamOff: null }); this.liveSet('live'); },
+      frameNoteOn: frameOn, frameNote: frameOn ? this.frameNoteText() : '',
+    };
+  }
+  frameNoteText() {
+    const A = window.NoctoAR, cv = this._cv, v = this._view, L = this.lens(), R = Math.PI / 180;
+    const parts = [];
+    if (cv && v) {
+      const W = cv.offsetWidth, H = cv.offsetHeight, vf = 2 * Math.atan(Math.tan(v.hfov / 2 * R) * H / Math.max(1, W)) / R;
+      const fitsTurned = Math.tan(L.across / 2 * R) <= Math.tan(vf / 2 * R) && Math.tan(L.down / 2 * R) <= Math.tan(v.hfov / 2 * R);
+      if (H > W && fitsTurned) parts.push('turn the phone sideways');
+    }
+    if (A && A.cameras && A.cameras().some(c => c.kind === 'ultrawide') && A.lens() !== 'ultrawide') parts.push('pinch out for the ultra wide camera');
+    const way = parts.length ? ' ' + parts.join(', or ').replace(/^./, c => c.toUpperCase()) + '.' : '';
+    return 'Your ' + this.kit().focal + 'mm frame is wider than the camera sees.' + way + ' VR shows the whole frame.';
   }
   findStart() {
     this.setMap(true);
@@ -1229,7 +1373,7 @@ class Component extends DCLogic {
     {
       const tok = this._loadTok = {};
       this.setState({ surf: null });
-      const onProgress = (d, t) => { if (this._loadTok === tok) this.setState({ load: { d, t, label } }); };
+      const onProgress = (d, t) => { if (this._loadTok === tok) { this.setState({ load: { d, t, label } }); this.hdStep('ground ' + d + ' of ' + t); } };
       const onRing = () => { this.resetTrails(); this.dirty(); };
       const job = this.hd
         ? this.sc.load(p.lat, p.lon, { onProgress, onRing,
@@ -1240,7 +1384,7 @@ class Component extends DCLogic {
             if (d === t || now - (this._detPush || 0) > 400) { this._detPush = now; this.setState({ detail: { d, t } }); }
           } })
         : this.sc.load(p.lat, p.lon, onProgress, onRing);
-      job.then(() => { if (this._loadTok === tok) this.setState({ load: null }); this.dirty(); })
+      job.then(() => { if (this._loadTok === tok) { this.setState({ load: null }); this.hdStep('ground in'); } this.dirty(); })
         .catch(() => this.setState({ load: null }));
     }
   }
@@ -1281,7 +1425,7 @@ class Component extends DCLogic {
     cx.restore();
   }
   splitOn() { return !!this.state.split && !!this.state.mapOn && !this.isPhone(); }
-  /* a search result: a foreground model opens with the pin on it, anything else as a place to stand */
+  /* a search result: a foreground model, or a place on the subjects list (subj), opens with the pin on it; anything else as a place to stand */
   openFound(r) { return r.fg || r.subj ? this.openModel(r) : this.openPlace(r._recent || { name: r.name, area: r.coord ? 'Coordinates' : r.name, lat: r.lat, lon: r.lon }, { map: !r._recent, fresh: true }); }
   /* a foreground model picked from the search: the pin goes on it and you stand a few of its heights to the north of it
      (to the south, below the equator; a dam, on its downstream side), facing it, with the map open so you can choose your own spot */
@@ -3116,9 +3260,11 @@ class Component extends DCLogic {
     if (HD && HD.unmark) HD.unmark();
     this.sc = HD && tier !== 'off' ? new HD.Scene(document.createElement('canvas'), { tier }) : null;
     this.hd = !!(this.sc && this.sc.ok);
-    if (!this.hd) { if (this.sc && this.sc.dispose) this.sc.dispose(); this.sc = new S.Scene(document.createElement('canvas')); }
-    else { if (HD.mark) HD.mark(this.sc.tier); this.sc.onLost = () => this.sceneLost(); this.sc.onFar = () => this.dirty(); }
+    if (!this.hd) { if (this.sc && this.sc.dispose) this.sc.dispose(); this.sc = new S.Scene(document.createElement('canvas')); if (HD && HD.mark) { HD.mark('off'); this.hdStep('simple ground'); } }
+    else { if (HD.mark) HD.mark(this.sc.tier); this.hdStep(this.sc.tier + ' ground'); this.sc.onLost = () => this.sceneLost(); this.sc.onFar = () => this.dirty(); }
   }
+  /* the last step reached, kept with the crash watch: a page closed under it says where it got to */
+  hdStep(name) { const HD = window.NoctoScoutHD; try { if (HD && HD.step) HD.step(name); } catch (e) {} }
   sceneLost() {
     const HD = window.NoctoScoutHD, from = this.sc.tier, to = HD.lower(from);
     HD.capAt(to, from);
@@ -3743,7 +3889,7 @@ void main() {
     if (st.pano && v.hfov > 95 && !st.playing) this.wideStrip(when, p, gain);
     const sx = this._sky.getContext('2d');
     sx.setTransform(1, 0, 0, 1, 0, 0); sx.globalAlpha = 1; sx.globalCompositeOperation = 'source-over';
-    const r = S.drawSky(sx, W, H, view, when, p.lat, p.lon, { gain, dpr, below: !!st.noGround, coarse: st.playing || !!st.live || moving, map: S.skyDataReady() ? { stars: true, lines: !!(st.show && st.show.cons), grid: !!(st.show && st.show.grid) } : null, labels: this.showOpts() });
+    const r = S.drawSky(sx, W, H, view, when, p.lat, p.lon, { gain, dpr, below: !!st.noGround, coarse: st.playing || !!st.live || moving, map: S.skyDataReady() ? { stars: true, lines: !!(st.show && st.show.cons), grid: !!(st.show && st.show.grid), noDeep: !!(st.live && st.liveMode === 'live' && st.liveCam) } : null, labels: this.showOpts() });
     if (st.ha && this._ha) this.drawHa(sx, W, H, view, when, p, r.sky, gain);
     if (st.dso !== false) this.drawDso(sx, W, H, view, when, p, r.sky, gain);
     /* the moon's own wash over the sky, and the towns' domes on the horizon */
@@ -3779,6 +3925,9 @@ void main() {
     if (st.ecl && st.eclSeq && st.eclFg === 'photo' && this._eclPhoto) this.eclPhotoDraw(ctx, W, H, view, p);
     const fr = this.frameRect(W, H, v.hfov, vfov);
     this._fr = fr;
+    /* in Live the frame cannot be drawn when the lens is wider than the camera: that is said, not hidden */
+    const miss = !!(st.live && st.liveMode === 'live' && st.liveCam && st.frame && !fr.fits);
+    if (miss !== !!this._fm) { this._fm = miss; if (miss) this.track('skyar/frame-hidden'); Promise.resolve().then(() => this.setState({ frameMiss: miss })); }
     if (st.frame && fr.fits) {
       ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,.5)';

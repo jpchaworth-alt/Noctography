@@ -818,7 +818,10 @@ async function farBuildings(o){
       if (ovPartsWin(inn, q.h, q.ar)) list.splice(k, 1);
     }
   };
-  for (let i = 0; i < jobs.length; i += o.par || 4) await Promise.all(jobs.slice(i, i + (o.par || 4)).map(one));
+  /* nearest tiles first, and a pool rather than batches: a batch waited for its slowest tile (Seattle, 98 tiles, about 10 s) */
+  jobs.sort((p, q) => Math.hypot(p[0] - txOf(lon), p[1] - tyOf(lat)) - Math.hypot(q[0] - txOf(lon), q[1] - tyOf(lat)));
+  let next = 0; const lane = async () => { while (next < jobs.length) await one(jobs[next++]); };
+  await Promise.all(Array.from({ length: Math.max(1, o.par || 4) }, lane));
   if (o.cap && list.length > o.cap) { list.sort((a, b) => b.h / Math.max(1, b.d) - a.h / Math.max(1, a.d)); list.length = o.cap; }
   return { list, tiles: jobs.length };
 }
@@ -1383,8 +1386,17 @@ async function ptJob(ctx, st){
 /* The ring's surface from the points. They can take a while (20 MB is not unusual), and the ground is already on screen, so
    the first ask waits a while (below) and then lets the trees and buildings from elsewhere go up; the job carries on, and Scout
    comes back for it (ctx.ptPending, as it does for late tree heights) */
+/* Live and VR on a phone, and data saver (Scout calls PT.setHold): no survey points are fetched while the phone is the
+   view. The ring goes up from the trees and buildings, is not kept offline (it is pending), and Scout comes back for the
+   points once the hold lifts. A ring already kept with its points is read from the store as before, never from here. */
+let ptHeld = null;
+PT.setHold = on => {
+  on = !!on; if (on === !!PT.hold) return; PT.hold = on;
+  if (!on && ptHeld) { const r = ptHeld.r; ptHeld = null; r(true); }
+};
 async function usgsPoints(ctx){
   if (!PT.on || typeof Worker === 'undefined') return null;
+  if (PT.hold) { if (!ptHeld) { let r; const p = new Promise(q => { r = q; }); ptHeld = { p, r }; } ctx.ptPending = ptHeld.p; return null; }
   const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
   if (coarse && !PT.set) { PT.core = Math.min(PT.core, 150); PT.fcore = Math.min(PT.fcore, 200); PT.outer = false; PT.budget = Math.min(PT.budget, 1.4e6); PT.set = 1; }
   const fo = PT.focus && PT.focus.lat === PT.focus.lat ? PT.focus : null; ctx.ptFocus = fo;

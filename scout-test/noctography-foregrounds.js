@@ -327,11 +327,23 @@ function soupOf(m){ return m.soup || (m.soup = m.k === 'L' ? buildLighthouse(m.e
 /* a model file: positions packed as 16-bit steps over the model's box, a colour a vertex, triangles. Model files come in bundles,
    one for each area about 110 km by 100 km (foregrounds/fg_<lat>_<lon>.bin); a bundle is fetched once, the first time a model in it is in range */
 const BUNDLES = new Map();
+/* While the phone is the view (Live and VR) or data saver is on, Scout holds the layer (NF.setHold): a bundle is
+   used only if the app already keeps it (the service worker's store), and the rest wait until the hold lifts */
+function keptOnly(url){
+  try { if (!self.caches) return Promise.resolve(null); return caches.match(new URL(url, location.href).href).then(r => r ? r.arrayBuffer() : null).catch(() => null); }
+  catch (e) { return Promise.resolve(null); }
+}
 function bundle(name){
   let b = BUNDLES.get(name); if (b) return b;
-  BUNDLES.set(name, b = { buf: null });
-  fetch(BASE + FG_DIR + name + '?v=2').then(r => r.ok ? r.arrayBuffer() : null).then(buf => { if (buf) { b.buf = buf; gen++; repaint(); } }).catch(() => {});
+  const url = BASE + FG_DIR + name + '?v=2';
+  BUNDLES.set(name, b = { buf: null, held: !!(window.NoctoForegrounds && window.NoctoForegrounds.hold) });
+  (b.held ? keptOnly(url) : fetch(url).then(r => r.ok ? r.arrayBuffer() : null)).then(buf => { if (buf) { b.buf = buf; b.held = false; gen++; repaint(); } }).catch(() => {});
   return b;
+}
+function setHold(on){
+  const NFo = window.NoctoForegrounds; if (!NFo || NFo.hold === !!on) return;
+  NFo.hold = !!on;
+  if (!on) { for (const [k, b] of BUNDLES) if (b.held && !b.buf) BUNDLES.delete(k); gen++; repaint(); }
 }
 function fileOf(m){
   let f = FILES.get(m.id); if (f) return f;
@@ -634,7 +646,7 @@ function standFor(r){
   return { lat: r.lat + ns * d / 111320, lon: r.lon, d };
 }
 
-const NF = window.NoctoForegrounds = { on: true, facing: 225, url: null, load, near, structures, sync, topAt, search, standFor, clearSpot, aimAlt, footprint,
+const NF = window.NoctoForegrounds = { on: true, hold: false, setHold, facing: 225, url: null, load, near, structures, sync, topAt, search, standFor, clearSpot, aimAlt, footprint,
   get count(){ return DATA ? DATA.all.length : 0; },
   /* turn every windmill's sails to face a compass bearing: the models are rebuilt on the next frame */
   setFacing(deg){ NF.facing = ((+deg % 360) + 360) % 360; repaint(); },
