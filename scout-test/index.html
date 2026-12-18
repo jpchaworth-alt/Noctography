@@ -20,7 +20,7 @@
   <script src="../noctography-png.js?v=3.0.2"></script>
   <script src="../noctography-moon.js?v=3"></script>
   <script src="../noctography-find.js?v=11"></script>
-  <script src="./noctography-scout.js?v=test3"></script>
+  <script src="./noctography-scout.js?v=test4"></script>
   <script src="../noctography-offline.js?v=2"></script>
   <script src="../noctography-comp.js?v=2.0.1"></script>
   <script src="../noctography-sync.js?v=4"></script>
@@ -1226,7 +1226,16 @@ class Component extends DCLogic {
      there is no band and nothing else changes. */
   /* the Milky Way's strength in the light drawing, 0 to 250 per cent, kept on the device (View, on a phone) */
   mwStr() { if (this._mwStr == null) { let v = NaN; try { v = parseFloat(localStorage.getItem('noctography.mwStr')); } catch (e) {} this._mwStr = isFinite(v) ? Math.max(0, Math.min(250, v)) : 100; } return this._mwStr; }
-  bandDraw(on, view, when, p, dark, k) {
+  /* H-alpha in the light drawing (from 3.4), drawn by the graphics chip on the Milky Way's layer: the same
+     strength as the full scene's drawHa (the slider, darkness, the Moon, exposure) */
+  haLite(sky, gain) {
+    const st = this.state; if (!st.ha || !this._ha || !sky) return null;
+    const dark = Math.max(0, Math.min(1, (-sky.sun.alt - 10) / 8));
+    const moon = sky.moon.alt > 0 ? 1 - 0.7 * sky.moon.frac * Math.min(1, sky.moon.alt / 20) : 1;
+    const str = this._livehaStr != null ? this._livehaStr : st.haStr;
+    return { map: this._ha, k: 0.75 * str / 100 * dark * moon * Math.min(1.6, gain || 1), nv: !!st.nv };
+  }
+  bandDraw(on, view, when, p, dark, k, sky, gain) {
     const S = this.S, cv = this._cv;
     if (!on || !S || !S.bandLayer || !cv || !cv.parentNode) { if (this._bgl) this._bgl.style.display = 'none'; return; }
     if (this._bgl === undefined) {
@@ -1239,7 +1248,7 @@ class Component extends DCLogic {
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     c.style.display = 'block';
     const mw = (this._livemw != null ? this._livemw : this.mwStr()) / 100;
-    this._bglL.draw(view, when, p.lat, p.lon, this.showOn('mw') ? (k || 2.2) * dark * mw : 0);
+    this._bglL.draw(view, when, p.lat, p.lon, this.showOn('mw') ? (k || 2.2) * dark * mw : 0, this.haLite(sky, gain));
   }
   /* Live over the camera draws the light sky unless the full scene is asked for (the ground button), or a
      recording is being made, which takes its frames from the full scene's working canvas */
@@ -4002,7 +4011,7 @@ void main() {
       const sx = stc.getContext('2d'); sx.setTransform(1, 0, 0, 1, 0, 0); sx.globalAlpha = 1; sx.globalCompositeOperation = 'source-over';
       r = S.drawSky(sx, W, H, view, when, p.lat, p.lon, { gain, dpr, lite: true, coarse: true, below: !!st.noGround, bg: this._lbg,
         map: S.skyDataReady() ? { stars: true, lines: !!(st.show && st.show.cons), grid: !!(st.show && st.show.grid) } : null, labels: this.showOpts() });
-      this.bandDraw(true, view, when, p, r.dark, 1.2 * Math.max(0.6, gain));
+      this.bandDraw(true, view, when, p, r.dark, 1.2 * Math.max(0.6, gain), r.sky, gain);
       let g = null;
       if (st.noGround) { if (S.belowWash) S.belowWash(sx, W, H, S.projector(view.alt, view.az, view.hfov, view.vfov, W, H), view, { dpr }); this.drawHorizon(sx, W, H, view, dpr); }
       else if (sc && sc.ok && sc.rings.some(Boolean)) {
@@ -4021,7 +4030,7 @@ void main() {
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       r = S.drawSky(ctx, W, H, view, when, p.lat, p.lon, { gain: 1, dpr, lite: true, coarse: true,
         map: S.skyDataReady() ? { stars: true, lines: !!(st.show && st.show.cons), grid: !!(st.show && st.show.grid) } : null, labels: this.showOpts() });
-      this.bandDraw(true, view, when, p, r.dark);
+      this.bandDraw(true, view, when, p, r.dark, null, r.sky, gain);
       this.layerSync(false, false, null, false);
       this.drawHorizon(ctx, W, H, view, dpr);
     } else {

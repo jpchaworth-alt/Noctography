@@ -1438,6 +1438,14 @@ function galToHor(when, lat, lon){
   const a = col(0, 0), b = col(90, 0), c = col(0, 90);
   return [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]];
 }
+/* the same for Finkbeiner's H-alpha map, which is in RA and Dec of J2000: x towards RA 0 Dec 0, y towards
+   RA 90 Dec 0, z to the pole, carried to the date and then to the horizon by the engine's own sums */
+function eqToHor(when, lat, lon){
+  const E = window.NoctoEngine, jd = E.jdFrom(when), lst = E.lstOf(jd, lon);
+  const col = (ra, dec) => { const g = toDate(ra, dec, jd), c = E.eq2horiz(g.ra, g.dec, lat, lst); return dirOf(c.az, c.alt); };
+  const a = col(0, 0), b = col(90, 0), c = col(0, 90);
+  return [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]];
+}
 function horToView(az, alt){
   const sa = Math.sin(alt * D2R), ca = Math.cos(alt * D2R), sz = Math.sin(az * D2R), cz = Math.cos(az * D2R);
   /* rows: right, up, forward; written out by columns for the shader */
@@ -1451,6 +1459,9 @@ function bandLayer(canvas){
   const prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 aDir; attribute vec2 aUv; uniform mat3 uM; uniform mat3 uV; uniform vec2 uS; varying vec2 vUv; varying float vUp;\nvoid main(){ vec3 h = uM * aDir; vUp = h.z; vec3 d = uV * h; vUv = aUv; gl_Position = vec4(d.x * uS.x, d.y * uS.y, 0.0, d.z); }'));
   gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float; uniform sampler2D uT; uniform float uG; varying vec2 vUv; varying float vUp;\nvoid main(){ vec3 c = min(texture2D(uT, vUv).rgb * uG * smoothstep(-0.01, 0.09, vUp), vec3(1.0)); gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }'));
+  /* both programs take aDir at 0 and aUv at 1, so one pair of attribute settings serves either mesh */
+  const aDir = 0, aUv = 1;
+  gl.bindAttribLocation(prog, aDir, 'aDir'); gl.bindAttribLocation(prog, aUv, 'aUv');
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
   const nx = 72, ny = 36, vs = new Float32Array((nx + 1) * (ny + 1) * 5), ix = new Uint16Array(nx * ny * 6);
@@ -1461,46 +1472,96 @@ function bandLayer(canvas){
   }
   k = 0;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, c = a + nx + 1; ix[k++] = a; ix[k++] = a + 1; ix[k++] = c; ix[k++] = a + 1; ix[k++] = c + 1; ix[k++] = c; }
-  gl.useProgram(prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, vs, gl.STATIC_DRAW);
-  const aDir = gl.getAttribLocation(prog, 'aDir'), aUv = gl.getAttribLocation(prog, 'aUv');
-  gl.enableVertexAttribArray(aDir); gl.vertexAttribPointer(aDir, 3, gl.FLOAT, false, 20, 0);
-  gl.enableVertexAttribArray(aUv); gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 20, 12);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
   const U = n => gl.getUniformLocation(prog, n), uM = U('uM'), uV = U('uV'), uS = U('uS'), uG = U('uG');
-  gl.uniform1i(U('uT'), 0);
+  gl.useProgram(prog); gl.uniform1i(U('uT'), 0);
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+  const mesh = (b, e) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e);
+    gl.enableVertexAttribArray(aDir); gl.vertexAttribPointer(aDir, 3, gl.FLOAT, false, 20, 0);
+    gl.enableVertexAttribArray(aUv); gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 20, 12); };
   let tex = null, texOf = null, dead = false, mKey = '', M = null;
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = true; });
+  /* (from 3.4) H-alpha on the same canvas, added over the Milky Way: Finkbeiner's map as a one-byte texture
+     on a sphere in RA and Dec, with the full scene's curve and colour (Scout drawHa) worked out per pixel by
+     the graphics chip. The sharper survey patches the full scene feathers in are not used here. */
+  const hp = gl.createProgram();
+  gl.attachShader(hp, sh(gl.VERTEX_SHADER, 'attribute vec3 aDir; attribute vec2 aUv; uniform mat3 uM; uniform mat3 uV; uniform vec2 uS; varying vec2 vUv; varying float vUp;\nvoid main(){ vec3 h = uM * aDir; vUp = h.z; vec3 d = uV * h; vUv = aUv; gl_Position = vec4(d.x * uS.x, d.y * uS.y, 0.0, d.z); }'));
+  gl.attachShader(hp, sh(gl.FRAGMENT_SHADER, 'precision mediump float; uniform sampler2D uT; uniform float uK; uniform vec3 uC; varying vec2 vUv; varying float vUp;\nvoid main(){ float v = pow(max(0.0, (texture2D(uT, vUv).r - 0.06) / 0.94), 0.9); float air = clamp((degrees(asin(clamp(vUp, -1.0, 1.0))) + 1.0) / 14.0, 0.0, 1.0); vec3 c = min(uC * v * uK * air, vec3(1.0)); gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }'));
+  gl.bindAttribLocation(hp, aDir, 'aDir'); gl.bindAttribLocation(hp, aUv, 'aUv');
+  gl.linkProgram(hp);
+  const haOk = !!gl.getProgramParameter(hp, gl.LINK_STATUS);
+  let hvb = null, hib = null, hIx = 0, hTex = null, hTexOf = null, hKey = '', HM = null;
+  const HU = n => gl.getUniformLocation(hp, n), hM = HU('uM'), hV = HU('uV'), hS = HU('uS'), hK = HU('uK'), hC = HU('uC');
+  if (haOk) {
+    const nx = 72, ny = 36, v2 = new Float32Array((nx + 1) * (ny + 1) * 5), i2 = new Uint16Array(nx * ny * 6); let q = 0;
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+      const dec = (90 - 180 * j / ny) * D2R, ra = 360 * (1 - i / nx) * D2R;
+      v2[q++] = Math.cos(dec) * Math.cos(ra); v2[q++] = Math.cos(dec) * Math.sin(ra); v2[q++] = Math.sin(dec); v2[q++] = i / nx; v2[q++] = j / ny;
+    }
+    q = 0;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, c = a + nx + 1; i2[q++] = a; i2[q++] = a + 1; i2[q++] = c; i2[q++] = a + 1; i2[q++] = c + 1; i2[q++] = c; }
+    hvb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, hvb); gl.bufferData(gl.ARRAY_BUFFER, v2, gl.STATIC_DRAW);
+    hib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, hib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, i2, gl.STATIC_DRAW); hIx = i2.length;
+    gl.useProgram(hp); gl.uniform1i(HU('uT'), 1);
+  }
+  const vb = gl.createBuffer(), ib = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, vs, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
   return {
     ok: () => !dead,
     /* view: { az, alt, hfov, vfov }; gain 0 to 3 (the photograph is dim as it comes: the full Live lifts it with
        a contrast filter, here it is lifted in the shader). Returns whether anything was drawn. */
-    draw(view, when, lat, lon, gain){
+    draw(view, when, lat, lon, gain, ha){
       if (dead) return false;
       gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      const band = bandLifted; if (!band || !(gain > 0.02)) return false;
+      const band = bandLifted, bandOn = !!band && gain > 0.02, haOn = haOk && !!ha && !!ha.map && ha.k > 0.01;
+      if (!bandOn && !haOn) return false;
       try {
-        if (texOf !== band) {
-          tex = tex || gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, band);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-          texOf = band;
+        const V = horToView(view.az, view.alt), Sx = 1 / Math.tan(view.hfov / 2 * D2R), Sy = 1 / Math.tan(view.vfov / 2 * D2R);
+        if (bandOn) {
+          gl.useProgram(prog); mesh(vb, ib); gl.disable(gl.BLEND);
+          gl.activeTexture(gl.TEXTURE0);
+          if (texOf !== band) {
+            tex = tex || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, band);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            texOf = band;
+          } else gl.bindTexture(gl.TEXTURE_2D, tex);
+          /* the sky turns a quarter of a degree a minute: the first rotation is worked out again every ten seconds */
+          const key = Math.round(when.getTime() / 10000) + '|' + lat.toFixed(3) + '|' + lon.toFixed(3);
+          if (key !== mKey) { M = galToHor(when, lat, lon); mKey = key; }
+          gl.uniformMatrix3fv(uM, false, M); gl.uniformMatrix3fv(uV, false, V);
+          gl.uniform2f(uS, Sx, Sy); gl.uniform1f(uG, Math.min(3, gain));
+          gl.drawElements(gl.TRIANGLES, ix.length, gl.UNSIGNED_SHORT, 0);
         }
-        /* the sky turns a quarter of a degree a minute: the first rotation is worked out again every ten seconds */
-        const key = Math.round(when.getTime() / 10000) + '|' + lat.toFixed(3) + '|' + lon.toFixed(3);
-        if (key !== mKey) { M = galToHor(when, lat, lon); mKey = key; }
-        gl.uniformMatrix3fv(uM, false, M); gl.uniformMatrix3fv(uV, false, horToView(view.az, view.alt));
-        gl.uniform2f(uS, 1 / Math.tan(view.hfov / 2 * D2R), 1 / Math.tan(view.vfov / 2 * D2R)); gl.uniform1f(uG, Math.min(3, gain));
-        gl.drawElements(gl.TRIANGLES, ix.length, gl.UNSIGNED_SHORT, 0);
+        if (haOn) {
+          gl.useProgram(hp); mesh(hvb, hib);
+          /* added over the band, as the full scene adds it ('lighter') */
+          gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+          gl.activeTexture(gl.TEXTURE1);
+          if (hTexOf !== ha.map) {
+            hTex = hTex || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, hTex);
+            gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, ha.map.W, ha.map.H, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, ha.map.px);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            hTexOf = ha.map;
+          } else gl.bindTexture(gl.TEXTURE_2D, hTex);
+          const key = Math.round(when.getTime() / 10000) + '|' + lat.toFixed(3) + '|' + lon.toFixed(3);
+          if (key !== hKey) { HM = eqToHor(when, lat, lon); hKey = key; }
+          gl.uniformMatrix3fv(hM, false, HM); gl.uniformMatrix3fv(hV, false, V);
+          gl.uniform2f(hS, Sx, Sy); gl.uniform1f(hK, ha.k);
+          gl.uniform3f(hC, 1.05, ha.nv ? 0.1 : 0.16, ha.nv ? 0.05 : 0.3);
+          gl.drawElements(gl.TRIANGLES, hIx, gl.UNSIGNED_SHORT, 0);
+          gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
+        }
         return true;
       } catch (e) { dead = true; return false; }
     },
   };
 }
 window.NoctoScout = {
-  bandLayer, galToHor, horToView,
+  bandLayer, galToHor, eqToHor, horToView,
   loadHa, haLayer,
   belowWash,
   pano: { strip: panoStrip, grid: panoGrid, footprint: panoFootprint, arch: panoArch, TOP: PANO_TOP, BOT: PANO_BOT },
