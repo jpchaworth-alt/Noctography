@@ -358,6 +358,7 @@
           <div style="display: grid; gap: 6px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Detail</span><span style="font-size: 13px; line-height: 1.4; color: #ADA79B; text-wrap: pretty;">Detail is set automatically to suit the device and connection quality.</span><div style="display: {{ detailChipsDisp }}; gap: 4px; flex-wrap: wrap;"><sc-for list="{{ details }}" as="g" hint-placeholder-count="3"><button type="button" onClick="{{ g.pick }}" title="{{ g.tip }}" style="min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid {{ g.edge }}; background: {{ g.bg }}; color: {{ g.fg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">{{ g.label }}</button></sc-for></div><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; line-height: 1.45; color: #918B81;">{{ detailLine }}</span><sc-if value="{{ detailRetryOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ detailRetry }}" style="justify-self: start; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #D6B368; background: rgba(214,179,104,.16); color: #D6B368; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; cursor: pointer;">Try again</button></sc-if></div>
           <div style="display: grid; gap: 6px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Show</span><div style="display: flex; gap: 4px; flex-wrap: wrap;"><sc-for list="{{ toggles }}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{ t.flip }}" style="min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid {{ t.edge }}; background: {{ t.bg }}; color: {{ t.fg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">{{ t.label }}</button></sc-for></div></div>
           <div style="display: grid; gap: 4px;"><span style="display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;"><span>Exposure</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0; text-transform: none;">{{ expLabel }}</span></span><input type="range" min="0" max="100" step="1" defaultValue="{{ exp }}" onInput="{{ onExp }}" aria-label="Exposure" style="width: 100%; margin: 0; height: 28px;"></div>
+          <sc-if value="{{ mwOn }}" hint-placeholder-val="{{ false }}"><div style="display: grid; gap: 4px;"><span style="display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;"><span>Milky Way</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0; text-transform: none;">{{ mwLabel }}</span></span><input type="range" min="0" max="250" step="1" defaultValue="{{ mwStrV }}" onInput="{{ onMw }}" aria-label="Milky Way strength" style="width: 100%; margin: 0; height: 28px;"></div></sc-if>
           <div style="display: grid; gap: 4px;"><span style="display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;"><span>Haze</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0; text-transform: none;">{{ hazeLabel }}</span></span><input type="range" min="0" max="100" step="1" defaultValue="{{ haze }}" onInput="{{ onHaze }}" aria-label="Haze" style="width: 100%; margin: 0; height: 28px;"></div>
           <sc-if value="{{ haOn }}" hint-placeholder-val="{{ false }}"><div style="display: grid; gap: 4px;"><span style="display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #E07A86;"><span>H-alpha</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0; text-transform: none;">{{ haLabel }}</span></span><input type="range" min="0" max="100" step="1" defaultValue="{{ haStr }}" onInput="{{ onHa }}" aria-label="Hydrogen-alpha strength" style="width: 100%; margin: 0; height: 28px; accent-color: #E07A86;"></div></sc-if>
           <sc-if value="{{ domesOn }}" hint-placeholder-val="{{ false }}"><div style="display: grid; gap: 4px;"><span style="display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;"><span>Light domes</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0; text-transform: none;">{{ domeLabel }}</span></span><input type="range" min="0" max="250" step="1" defaultValue="{{ domeStr }}" onInput="{{ onDome }}" aria-label="Light dome strength" style="width: 100%; margin: 0; height: 28px; "></div></sc-if>
@@ -863,7 +864,7 @@ class Component extends DCLogic {
       if (this._movedAt && t - this._movedAt > 200) { this._movedAt = 0; this._dirty = true; }
       if (this._dirty) { this._dirty = false; const sp = this.splitOn(); if (!this.state.mapOn || sp) this.draw(); if (this.state.mapOn) this.drawMapView();
         /* while Live turns with the phone only the aim changes: the night strip is drawn again when the time does, or when the phone comes to rest */
-        if (!(this.state.live && this._aimMoving && this._stripMin === this._min)) { this._stripMin = this._min; this.drawStrip(); }
+        if (!(((this.state.live && this._aimMoving) || this._movedAt) && this._stripMin === this._min)) { this._stripMin = this._min; this.drawStrip(); }
         this.drawTape(); }
       this._raf = requestAnimationFrame(tick);
     };
@@ -1051,7 +1052,7 @@ class Component extends DCLogic {
       this._dirty = true; if (this.state.liveNote === 'Finding the sky\u2026') this.setState({ liveNote: null });
       /* the interface follows the aim four times a second at rest, once a second while turning: a full
          render of Scout's panels mid-turn took time from the sky */
-      if (t - (this._liveSync || 0) > (this._aimMoving ? (this.liveLite() || this.vrLite() ? 4000 : 1000) : 250)) { this._liveSync = t; this.syncView(); }
+      if (t - (this._liveSync || 0) > (this._aimMoving ? (this.liveLite() || this.layerLite() ? 4000 : 1000) : 250)) { this._liveSync = t; this.syncView(); }
     }
     if (this.state.liveFollow && !this.state.playing && t - (this._liveClk || 0) > 15000) {
       this._liveClk = t; this.liveClock(); this._dirty = true;
@@ -1223,6 +1224,8 @@ class Component extends DCLogic {
   /* the Milky Way under the light sky: a canvas of its own between the camera and the stars, drawn by
      the graphics chip (noctography-scout.js bandLayer). Made the first time it is wanted; without WebGL
      there is no band and nothing else changes. */
+  /* the Milky Way's strength in the light drawing, 0 to 250 per cent, kept on the device (View, on a phone) */
+  mwStr() { if (this._mwStr == null) { let v = NaN; try { v = parseFloat(localStorage.getItem('noctography.mwStr')); } catch (e) {} this._mwStr = isFinite(v) ? Math.max(0, Math.min(250, v)) : 100; } return this._mwStr; }
   bandDraw(on, view, when, p, dark, k) {
     const S = this.S, cv = this._cv;
     if (!on || !S || !S.bandLayer || !cv || !cv.parentNode) { if (this._bgl) this._bgl.style.display = 'none'; return; }
@@ -1235,7 +1238,8 @@ class Component extends DCLogic {
     const w = Math.max(2, Math.round(cv.clientWidth)), h = Math.max(2, Math.round(cv.clientHeight));
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     c.style.display = 'block';
-    this._bglL.draw(view, when, p.lat, p.lon, this.showOn('mw') ? (k || 2.2) * dark : 0);
+    const mw = (this._livemw != null ? this._livemw : this.mwStr()) / 100;
+    this._bglL.draw(view, when, p.lat, p.lon, this.showOn('mw') ? (k || 2.2) * dark * mw : 0);
   }
   /* Live over the camera draws the light sky unless the full scene is asked for (the ground button), or a
      recording is being made, which takes its frames from the full scene's working canvas */
@@ -1246,15 +1250,17 @@ class Component extends DCLogic {
     const q = this.S.projector(view.alt, view.az, view.hfov, view.vfov, W, H)(0, view.az); if (!q || q.y < -2 || q.y > H + 2) return;
     ctx.save(); ctx.lineWidth = 1.5 * dpr; ctx.strokeStyle = 'rgba(240,236,228,.7)'; ctx.beginPath(); ctx.moveTo(0, q.y); ctx.lineTo(W, q.y); ctx.stroke(); ctx.restore();
   }
-  /* The light VR (from 3.4). VR has no camera, so it needs the sky's colour and the ground as well as the
+  /* The light drawing in layers (from 3.4), for Scout and VR on a phone (Live over the camera has its own,
+     liveLite). With no camera behind it the view needs the sky's colour and the ground as well as the
      stars. Each is a layer of its own under the view canvas, put together by the phone's compositor:
      the sky's colour (a 32 point wide canvas, stretched), the Milky Way (bandLayer), the stars and names
      (the light sky, two pixels a point), then the 3D ground on its own WebGL canvas, shown as it is
      rendered. The view canvas on top carries the paths, the lens frame and the pin. Before, every turn of
      the phone drew the photographic sky in thousands of canvas calls and copied the ground and two more
      full screens from canvas to canvas. Off for a panorama, star trails, an eclipse sequence, a recording
-     and the full scene, which keep the old way. */
-  vrLite() { const st = this.state; return !!(st.live && st.liveMode === 'vr' && !st.liveFull && !this._rec && !this._fullOnce && !st.pano && !st.trails && !(st.ecl && st.eclSeq) && this.isPhone()); }
+     and the full scene (More), which keep the old way. In Scout this is what makes dragging the view and
+     playing the night as smooth as VR. */
+  layerLite() { const st = this.state; return !!((!st.live || st.liveMode === 'vr') && !st.liveFull && !this._rec && !this._fullOnce && !st.pano && !st.trails && !(st.ecl && st.eclSeq) && this.isPhone()); }
   layerSync(bgOn, stOn, ground, sil) {
     const cv = this._cv, par = cv && cv.parentNode; if (!par) return;
     const CSS = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
@@ -1273,7 +1279,7 @@ class Component extends DCLogic {
   /* a saved composition wants the whole picture, so the light Live and the light VR draw one full frame for
      it and go straight back; nothing is painted in between */
   fullShot(cam) {
-    if (!(this.liveLite() || this.vrLite())) return cam ? this.liveShot() : this._cv;
+    if (!(this.liveLite() || this.layerLite())) return cam ? this.liveShot() : this._cv;
     let out = null; this._fullOnce = true;
     try { this.draw(); const src = cam ? this.liveShot() : this._cv;
       if (src === this._cv) { out = document.createElement('canvas'); out.width = src.width; out.height = src.height; out.getContext('2d').drawImage(src, 0, 0); } else out = src;
@@ -1326,7 +1332,7 @@ class Component extends DCLogic {
     this.setState({ show: sh }, () => { this.resetTrails(); this.dirty(); });
   }
   showOpts() { const sh = this.state.show || {}, ready = this.S && this.S.skyDataReady && this.S.skyDataReady(); return { names: !!sh.names, objects: !!sh.objs, cons: !!sh.cons && !!ready }; }
-  syncView() { clearTimeout(this._vs); this._vs = setTimeout(() => this.setState({ view: { ...this._view } }), 80); }
+  syncView() { clearTimeout(this._vs); this._vs = setTimeout(() => this.setState({ view: { ...this._view } }), this._gndIn || this.liveLite() ? 250 : 80); }
   /* UK clocks: BST from 01:00 UTC on the last Sunday of March to the last Sunday of October */
   tzAt(ms) {
     const z = this.PLACES && this.PLACES[this.state.place] && this.PLACES[this.state.place].tz;
@@ -3405,6 +3411,7 @@ class Component extends DCLogic {
     const todo = list.filter(d => !th[d.id]); if (!todo.length) { this.resetTrails(); this.dirty(); return; }
     const d = todo[0]; let cv = null; try { cv = this.ideaShot(d); } catch (e) { console.error('idea', e); }
     th[d.id] = cv ? cv.toDataURL('image/jpeg', 0.8) : 'none';
+    if (this._gndIn) this.draw();
     this.setState(s => ({ ideaTick: (s.ideaTick || 0) + 1 })); requestAnimationFrame(() => setTimeout(() => this.ideasThumbs(), 16));
   }
   ideaGo(d) {
@@ -3975,7 +3982,7 @@ void main() {
     const budget = Math.sqrt((ios ? 4.5e6 : 8.3e6) / Math.max(1, cv.clientWidth * cv.clientHeight));
     /* Live over the camera draws the light sky (liveLite): one canvas, at two pixels a point, with the
        three working canvases let go while it is on */
-    const vlite = this.vrLite(), lite = vlite || this.liveLite();
+    const vlite = this.layerLite(), lite = vlite || this.liveLite();
     const fullDpr = lite ? Math.max(1, Math.min(window.devicePixelRatio || 1, 2)) : Math.max(1, Math.min(window.devicePixelRatio || 1, this.hd && this.sc.P ? this.sc.P.dpr : 2, budget)), dpr = !lite && !ios && (st.playing || this._scrubbing || st.live || moving) ? Math.max(1, Math.min(fullDpr, fullDpr * 0.6)) : fullDpr;
     const W = Math.max(2, Math.round(cv.clientWidth * dpr)), H = Math.max(2, Math.round(cv.clientHeight * dpr));
     if (lite) { if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } [this._sky, this._tr, this._comp].forEach(c => { if (c.width !== 2) { c.width = 2; c.height = 2; this._trailsFresh = true; } }); }
@@ -3987,7 +3994,7 @@ void main() {
     const gain = 0.25 + (this._liveexp != null ? this._liveexp : st.exp) / 100 * 1.5;
     let r, ctx;
     if (vlite) {
-      /* the light VR: see vrLite() */
+      /* the light VR: see layerLite() */
       ctx = cv.getContext('2d');
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H);
       this.layerSync(true, true, this._gndIn, false);
@@ -4256,6 +4263,7 @@ void main() {
   }
   clockPaint() { const el = this._clockEl && this._clockEl.isConnected ? this._clockEl : (this._clockEl = document.querySelector('[data-time-label]')); if (el) { const t = this.noon() + this._min * 60000, s = this._fine ? this.hms(t) : this.hhmm(t); if (el.textContent !== s) el.textContent = s; } }
   startRec() {
+    if (this.liveLite() || this.layerLite()) { this._fullOnce = true; try { this.draw(); } finally { this._fullOnce = false; } }
     const fr = this._fr, st = this.state;
     const crop = st.frame && fr && fr.fits ? { x: Math.round(fr.x), y: Math.round(fr.y), w: Math.round(fr.w), h: Math.round(fr.h) } : { x: 0, y: 0, w: this._comp.width, h: this._comp.height };
     const cv = document.createElement('canvas');
@@ -5077,6 +5085,8 @@ void main() {
       st.mapOn ? row(sat ? 'Plain map' : 'Satellite map', '', mapRow.satFlip) : null,
       st.mapOn && v.mapCtlFull ? row('Walk in', mapRow.mapMoreWalkSub, mapRow.mapMoreWalk) : null,
       st.mapOn && v.mapCtlFull ? row('Offline', mapRow.mapMoreOffSub, mapRow.mapMoreOff) : null,
+      row(st.liveFull ? 'Light drawing' : 'Full scene', st.liveFull ? 'Sky, Milky Way and ground drawn in layers: smoother' : 'Deep-sky photographs, the Moon\u2019s glow and light domes: heavier',
+        () => this.setState({ liveFull: !st.liveFull }, () => { this.resetTrails(); this.dirty(); })),
       row('Use my location', '', v.locateMe),
       pinOn ? row('Remove the pin', '', v.fgClear) : null,
       row('Playback speed: ' + v.speedLabel, 'Tap to change', v.speedNext, true),
@@ -5398,6 +5408,7 @@ void main() {
       haze: st.haze, hazeLabel: this.uDist(this.hazeKm(), 0),
       onHaze: ev => { const v = +ev.target.value; this._livehaze = v; this.resetTrails(); this.dirty(); clearTimeout(this._slhaze); this._slhaze = setTimeout(() => { this._livehaze = null; this.setState({ haze: v }); }, 220); },
       saveFrame: () => {
+        if (this.liveLite() || this.layerLite()) { this._fullOnce = true; try { this.draw(); } finally { this._fullOnce = false; } }
         const fr = this._fr, c = this._comp; if (!c) return;
         const crop = st.frame && fr && fr.fits ? fr : { x: 0, y: 0, w: c.width, h: c.height };
         const o = document.createElement('canvas'); o.width = Math.round(crop.w); o.height = Math.round(crop.h);
@@ -5424,6 +5435,9 @@ void main() {
       trailsRestart: () => { this._trailFrom = this._min; this.dirty(); this.forceUpdate(); },
       tiltLine: 'tilt ' + (v.alt >= 0 ? '+' : '\u2212') + Math.abs(v.alt).toFixed(0) + '\u00b0' + (v.hfov > this.WIDE ? ' \u00b7 ' + Math.round(v.hfov) + '\u00b0 across' : ''),
       exp: st.exp, expLabel: st.exp + '%',
+      /* on a phone, where the light drawing is used: how strong the Milky Way is drawn */
+      mwOn: this.isPhone(), mwStrV: this.mwStr(), mwLabel: Math.round(this._livemw != null ? this._livemw : this.mwStr()) + '%',
+      onMw: ev => { const v = +ev.target.value; this._livemw = v; this.dirty(); clearTimeout(this._slmw); this._slmw = setTimeout(() => { this._livemw = null; this._mwStr = v; try { localStorage.setItem('noctography.mwStr', String(v)); } catch (e) {} this.forceUpdate(); this.dirty(); }, 220); },
       domesOn: !!st.domes, domeStr: st.domeStr, domeLabel: st.domeStr + '%',
       onDome: ev => { const v = +ev.target.value; this._livedome = v; this.resetTrails(); this.dirty(); clearTimeout(this._sldome); this._sldome = setTimeout(() => { this._livedome = null; try { localStorage.setItem('noctography.domeStr', String(v)); } catch (e) {} this.setState({ domeStr: v }); }, 250); },
       haOn: !!st.ha, haStr: st.haStr, haLabel: st.haBusy ? 'sharpening' : st.haStr + '%',

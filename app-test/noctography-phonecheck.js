@@ -125,21 +125,36 @@ async function motion(permP, secs){
    can follow it. Circular spread of the readings, in degrees. */
 async function rest(secs){
   if (typeof DeviceOrientationEvent === 'undefined') return null;
-  const s = { abs: [], rel: [], cmp: [] };
-  const on = e => {
+  /* (from 3.4) The phone must be lying still for this to mean anything. Its tilt (beta, gamma) is watched:
+     the measure waits up to eight seconds for the tilt to settle within a degree and a half for a whole
+     second, then takes its readings; if the tilt moves more than three degrees while it does, the readings
+     are thrown away and the row says so. The first version took any four seconds, so a phone in the hand
+     was reported as a compass drifting by over a hundred degrees. */
+  const s = { abs: [], rel: [], cmp: [], tilt: [] };
+  let on = false;
+  const h = e => {
+    if (e.beta != null && e.gamma != null) s.tilt.push([performance.now(), e.beta, e.gamma]);
+    if (!on) return;
     if (e.alpha != null) (e.type === 'deviceorientationabsolute' ? s.abs : s.rel).push(e.alpha);
     if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) s.cmp.push(e.webkitCompassHeading);
   };
-  addEventListener('deviceorientationabsolute', on, true);
-  addEventListener('deviceorientation', on, true);
-  await wait(secs * 1000);
-  removeEventListener('deviceorientationabsolute', on, true);
-  removeEventListener('deviceorientation', on, true);
+  addEventListener('deviceorientationabsolute', h, true);
+  addEventListener('deviceorientation', h, true);
+  const range = (rows, k) => { let lo = Infinity, hi = -Infinity; rows.forEach(r => { lo = Math.min(lo, r[k]); hi = Math.max(hi, r[k]); }); return rows.length ? hi - lo : Infinity; };
+  const stillFor = ms => { const t0 = performance.now() - ms, w = s.tilt.filter(r => r[0] >= t0); return w.length >= 5 && range(w, 1) < 1.5 && range(w, 2) < 1.5; };
+  const tStart = performance.now();
+  while (!stillFor(1000) && performance.now() - tStart < 8000) await wait(100);
+  const settled = stillFor(1000);
+  let moved = !settled, from = s.tilt.length;
+  if (settled) { on = true; await wait(secs * 1000); on = false; const w = s.tilt.slice(from); moved = range(w, 1) > 3 || range(w, 2) > 3; }
+  removeEventListener('deviceorientationabsolute', h, true);
+  removeEventListener('deviceorientation', h, true);
+  if (!s.tilt.length) return null;
+  if (moved) return { moved: true };
   const spread = a => {
     if (a.length < 5) return null;
-    const x = a.slice(Math.floor(a.length * 0.2));   // the first fifth is the phone being put down
-    let lo = 0, hi = 0; const r = x[0];
-    x.forEach(v => { const d = ((v - r + 540) % 360) - 180; lo = Math.min(lo, d); hi = Math.max(hi, d); });
+    let lo = 0, hi = 0; const r = a[0];
+    a.forEach(v => { const d = ((v - r + 540) % 360) - 180; lo = Math.min(lo, d); hi = Math.max(hi, d); });
     return Math.round((hi - lo) * 10) / 10;
   };
   return { abs: spread(s.abs), rel: spread(s.rel), cmp: spread(s.cmp) };
@@ -282,7 +297,8 @@ function rows(R){
     else if (m.abs || m.relAbs) add('Compass', 'North from the sensors', 'good');
     else add('Compass', 'Gyro only, no north', 'warn', 'In Sky AR Live, tap the moon, the sun or a bright star to line the sky up.');
     const r = R.rest, deg = v => v == null ? '' : v + '\u00b0';
-    if (r && (r.abs != null || r.rel != null || r.cmp != null)) {
+    if (r && r.moved) add('Heading at rest', 'Not measured', 'info', 'The phone was moving. Lay it flat on a table when the check asks, and run it again.');
+    else if (r && (r.abs != null || r.rel != null || r.cmp != null)) {
       const worst = Math.max(r.abs || 0, r.cmp || 0);
       add('Heading at rest', [r.abs != null ? 'north ' + deg(r.abs) : '', r.cmp != null ? 'compass ' + deg(r.cmp) : '', r.rel != null ? 'gyro ' + deg(r.rel) : ''].filter(Boolean).join(', '),
         worst > 3 ? 'warn' : 'info', worst > 3 ? 'The heading moved by itself with the phone still, so Live\u2019s sky will drift. Away from metal it may settle; lining up on the Moon or a bright star fixes it for a while.' : '');
@@ -353,7 +369,7 @@ function run(opts){
     step('Hold the phone up and turn it slowly');
     const [mot, fps] = await Promise.all([motion(permP, 3), frames(3000)]);
     const motOk = mot.api && (!mot.perm || mot.perm === 'granted' || mot.perm === 'not asked') && (mot.abs + mot.rel) > 0;
-    step('Put the phone down flat and leave it still');
+    step('Lay the phone flat on a table and leave it still');
     const rst = motOk ? await rest(4) : null;
     step('Timing a test sky');
     const sky = await skyTest().catch(() => null);
