@@ -20,7 +20,7 @@
   <script src="../noctography-png.js?v=3.0.2"></script>
   <script src="../noctography-moon.js?v=3"></script>
   <script src="../noctography-find.js?v=11"></script>
-  <script src="../noctography-scout.js?v=3.3.0"></script>
+  <script src="./noctography-scout.js?v=test2"></script>
   <script src="../noctography-offline.js?v=2"></script>
   <script src="../noctography-comp.js?v=2.0.1"></script>
   <script src="../noctography-sync.js?v=4"></script>
@@ -131,11 +131,11 @@
             <button type="button" aria-pressed="true" style="height: 40px; padding: 0 12px; font-family: 'Barlow', sans-serif; font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border: 1px solid #D6B368; border-left: 0; border-radius: 0 999px 999px 0; background: rgba(214,179,104,.16); color: #D6B368; cursor: default;">Full</button>
           </div>
         </sc-if>
-        <div style="flex: {{ qFlex }}; min-width: 130px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: rgba(21,21,26,.94); border: 1px solid rgba(240,236,228,.14); border-color: {{ qEdge }};">
+        <div style="position: relative; flex: {{ qFlex }}; min-width: {{ qMinW }}; display: {{ qDisp }}; align-items: center; justify-content: {{ qJust }}; gap: 8px; height: 40px; padding: {{ qPad }}; box-sizing: border-box; border-radius: 8px; background: rgba(21,21,26,.94); border: 1px solid rgba(240,236,228,.14); border-color: {{ qEdge }};">
           <span style="display: flex; color: #918B81;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="map-pin" size="{{ 16 }}" hint-size="16px,16px"></x-import></span>
-          <input type="text" value="{{ q }}" onInput="{{ onQ }}" onKeyDown="{{ onQKey }}" onFocus="{{ onQFocus }}" onBlur="{{ onQBlur }}" placeholder="Search a place or paste coordinates" aria-label="Search for a place" style="flex: 1; min-width: 0; height: 38px; border: 0; outline: none; background: none; color: #F3F0EA; font-family: 'Barlow', sans-serif; font-size: 14px;">
+          <input type="text" value="{{ q }}" onInput="{{ onQ }}" onKeyDown="{{ onQKey }}" onFocus="{{ onQFocus }}" onBlur="{{ onQBlur }}" placeholder="Search a place or paste coordinates" aria-label="Search for a place" style="position: {{ qInPos }}; left: 0; top: 0; width: {{ qInW }}; opacity: {{ qInOp }}; flex: 1; min-width: 0; height: 38px; border: 0; outline: none; background: none; color: #F3F0EA; font-family: 'Barlow', sans-serif; font-size: 14px;">
         </div>
-        <button type="button" onClick="{{ locateMe }}" aria-label="Use my location" title="Use my location" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: rgba(21,21,26,.94); border: 1px solid rgba(240,236,228,.14); color: #DCD7CC; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="compass" size="{{ 18 }}" hint-size="18px,18px"></x-import></button>
+        <button type="button" onClick="{{ locateMe }}" aria-label="Use my location" title="Use my location" style="display: {{ locDisp }}; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: rgba(21,21,26,.94); border: 1px solid rgba(240,236,228,.14); color: #DCD7CC; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="compass" size="{{ 18 }}" hint-size="18px,18px"></x-import></button>
         <button type="button" onClick="{{ mapToggle }}" aria-pressed="{{ mapPressed }}" style="display: {{ deskFlex }}; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; border-radius: 8px; background: rgba(21,21,26,.94); border: 1px solid rgba(240,236,228,.14); border-color: {{ mapBtnEdge }}; color: {{ mapBtnFg }}; font-family: 'Barlow', sans-serif; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="{{ mapBtnIcon }}" size="{{ 16 }}" hint-size="16px,16px"></x-import><span>{{ mapBtnLabel }}</span></button>
         <button type="button" onClick="{{ splitToggle }}" aria-pressed="{{ splitPressed }}" title="Map and 3D view side by side" style="display: {{ deskFlex }}; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; border-radius: 8px; background: rgba(21,21,26,.94); border: 1px solid rgba(240,236,228,.14); border-color: {{ splitEdge }}; color: {{ splitFg }}; font-family: 'Barlow', sans-serif; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="columns-2" size="{{ 16 }}" hint-size="16px,16px"></x-import><span>Split</span></button>
         <button type="button" onClick="{{ eclToggle }}" aria-pressed="{{ eclPressed }}" title="Solar and lunar eclipses, 1999 to 2100" style="display: {{ deskFlex }}; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; border-radius: 8px; background: rgba(21,21,26,.94); border: 1px solid {{ eclBtnEdge }}; color: {{ eclBtnFg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer; font-size: 12.5px;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="moon" size="{{ 16 }}" hint-size="16px,16px"></x-import><span>{{ eclBtnLabel }}</span></button>
@@ -258,15 +258,15 @@
         <sc-if value="{{ mapPhoneOn }}" hint-placeholder-val="{{ false }}">
           <div style="position: relative; display: grid; gap: 6px; justify-items: start; width: 100%; max-width: calc(100vw - 24px); padding: 0 {{ mapRowPadR }} 0 {{ mapRowPadL }}; box-sizing: border-box;">
             <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px; max-width: 100%;">
-              <button type="button" onClick="{{ satFlip }}" aria-pressed="{{ satPressed }}" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid {{ satEdge }}; background: {{ satBg }}; color: {{ satFg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="satellite" size="{{ 14 }}" hint-size="14px,14px"></x-import><span>Satellite</span></button>
+              <sc-if value="{{ mapChipsOn }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ satFlip }}" aria-pressed="{{ satPressed }}" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid {{ satEdge }}; background: {{ satBg }}; color: {{ satFg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="satellite" size="{{ 14 }}" hint-size="14px,14px"></x-import><span>Satellite</span></button></sc-if>
               <sc-if value="{{ mapCtlFull }}" hint-placeholder-val="{{ true }}">
-                <button type="button" onClick="{{ sfGo }}" aria-pressed="{{ sfPressed }}" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid {{ sfEdge }}; background: {{ pSfBg }}; color: {{ sfFg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="wand-sparkles" size="{{ 14 }}" hint-size="14px,14px"></x-import><span>Shotfinder</span></button>
+                <sc-if value="{{ mapChipsOn }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ sfGo }}" aria-pressed="{{ sfPressed }}" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid {{ sfEdge }}; background: {{ pSfBg }}; color: {{ sfFg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="wand-sparkles" size="{{ 14 }}" hint-size="14px,14px"></x-import><span>Shotfinder</span></button></sc-if>
                 <sc-if value="{{ walkChipOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ walkToggle }}" aria-pressed="true" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid {{ pOnEdge }}; background: {{ pOnBg }}; color: {{ pOnFg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="footprints" size="{{ 14 }}" hint-size="14px,14px"></x-import><span>Walk in</span></button></sc-if>
                 <sc-if value="{{ offChipOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ offToggle }}" aria-pressed="true" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid {{ pOnEdge }}; background: {{ pOnBg }}; color: {{ pOnFg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="download" size="{{ 14 }}" hint-size="14px,14px"></x-import><span>Offline</span></button></sc-if>
               </sc-if>
               <sc-if value="{{ findBoxCancelOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ findBoxCancel }}" style="min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(240,236,228,.22); background: rgba(21,21,26,.94); color: #F3F0EA; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">Cancel</button></sc-if>
               <sc-if value="{{ wgBtnOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ wgGo }}" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid #D6B368; background: rgba(52,46,38,.96); color: #D6B368; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="navigation" size="{{ 14 }}" hint-size="14px,14px"></x-import><span>Guide me</span></button></sc-if>
-              <button type="button" onClick="{{ mapMoreFlip }}" aria-label="More map tools" aria-expanded="{{ mapMoreExp }}" style="display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 1px solid {{ mapMoreEdge }}; background: rgba(21,21,26,.94); color: #F3F0EA; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="ellipsis" size="{{ 18 }}" hint-size="18px,18px"></x-import></button>
+              <sc-if value="{{ mapChipsOn }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ mapMoreFlip }}" aria-label="More map tools" aria-expanded="{{ mapMoreExp }}" style="display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 1px solid {{ mapMoreEdge }}; background: rgba(21,21,26,.94); color: #F3F0EA; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="ellipsis" size="{{ 18 }}" hint-size="18px,18px"></x-import></button></sc-if>
             </div>
             <sc-if value="{{ mapTipOn }}" hint-placeholder-val="{{ false }}">
               <span data-maptip="1" style="max-width: 100%; box-sizing: border-box; padding: 6px 12px; border-radius: 14px; background: rgba(21,21,26,.9); border: 1px solid rgba(240,236,228,.12); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.35; color: {{ walkInk }}; text-wrap: pretty;">{{ walkLine }}</span>
@@ -436,21 +436,27 @@
     </div>
   </div>
 
+<sc-if value="{{ moreOpen }}" hint-placeholder-val="{{ false }}">
+<div data-pop="1" data-sheet="more" style="position: {{ popView.pos }}; top: {{ popView.top }}; right: {{ popView.right }}; bottom: {{ popView.bottom }}; left: {{ popView.left }}; z-index: {{ popView.z }}; display: grid; align-content: start; gap: 8px; width: {{ popView.w }}; max-width: {{ popView.mw }}; max-height: {{ popView.mh }}; overflow-y: auto; box-sizing: border-box; padding: {{ popView.pad }}; border-radius: {{ popView.rad }}; background: rgb(21,21,26); border: 1px solid rgba(240,236,228,.16); box-shadow: 0 18px 44px rgba(0,0,0,.55);">
+<sc-for list="{{ moreRows }}" as="m" hint-placeholder-count="6"><button type="button" onClick="{{ m.go }}" style="display: grid; gap: 2px; justify-items: start; width: 100%; min-height: 48px; box-sizing: border-box; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(240,236,228,.14); background: none; color: #F3F0EA; font-family: 'Barlow', sans-serif; text-align: left; cursor: pointer;"><span style="font-size: 14px; font-weight: 600;">{{ m.label }}</span><span style="font-size: 12px; line-height: 1.35; color: #ADA79B;">{{ m.sub }}</span></button></sc-for>
+</div>
+</sc-if>
   <sc-if value="{{ railOn }}" hint-placeholder-val="{{ false }}">
     <div role="toolbar" aria-label="Scout" style="position: absolute; top: {{ railTop }}; left: {{ railL }}; right: {{ railR }}; z-index: 4; display: grid; grid-auto-flow: {{ railFlow }}; gap: 4px; max-height: {{ railMaxH }}; overflow: auto; padding: 5px; border-radius: 14px; background: rgba(21,21,26,.9); border: 1px solid rgba(240,236,228,.12);">
-      <sc-if value="{{ camMode }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ groundFlip }}" aria-pressed="{{ groundPressed }}" aria-label="{{ groundAria }}" title="{{ groundAria }}" style="position: relative; display: grid; justify-items: center; align-content: center; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: {{ groundBg }}; cursor: pointer; color: {{ groundFg }};"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="mountain" size="{{ 22 }}" hint-size="22px,22px"></x-import><span aria-hidden="true" style="display: {{ groundSlash }}; position: absolute; left: 50%; top: 50%; width: 30px; height: 2px; border-radius: 1px; background: currentColor; transform: translate(-50%, -50%) rotate(-45deg); box-shadow: 0 0 0 1.5px rgba(21,21,26,.95);"></span></button></sc-if>
+      <sc-if value="{{ railGroundOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ groundFlip }}" aria-pressed="{{ groundPressed }}" aria-label="{{ groundAria }}" title="{{ groundAria }}" style="position: relative; display: grid; justify-items: center; align-content: center; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: {{ groundBg }}; cursor: pointer; color: {{ groundFg }};"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="mountain" size="{{ 22 }}" hint-size="22px,22px"></x-import><span aria-hidden="true" style="display: {{ groundSlash }}; position: absolute; left: 50%; top: 50%; width: 30px; height: 2px; border-radius: 1px; background: currentColor; transform: translate(-50%, -50%) rotate(-45deg); box-shadow: 0 0 0 1.5px rgba(21,21,26,.95);"></span></button></sc-if>
       <sc-if value="{{ scoutModeOn }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ mapToggle }}" aria-pressed="{{ mapPressed }}" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: {{ mapBtnFg }};"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="{{ mapBtnIcon }}" size="{{ 20 }}" hint-size="20px,20px"></x-import><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;">{{ railMapLabel }}</span></button></sc-if>
-      <button type="button" onClick="{{ viewToggle }}" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: {{ viewFg }};"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="layers" size="{{ 20 }}" hint-size="20px,20px"></x-import><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;">View</span></button>
+      <sc-if value="{{ railViewOn }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ viewToggle }}" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: {{ viewFg }};"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="layers" size="{{ 20 }}" hint-size="20px,20px"></x-import><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;">View</span></button></sc-if>
       <button type="button" onClick="{{ focalToggle }}" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: #F3F0EA;"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14px; font-weight: 700;">{{ railLens }}</span><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #DCD7CC;">Lens</span></button>
-      <sc-if value="{{ scoutModeOn }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ plansToggle }}" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: {{ plansFg }};"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="bookmark" size="{{ 20 }}" hint-size="20px,20px"></x-import><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;">Plans</span></button></sc-if>
-      <sc-if value="{{ ideasBtnOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ ideasToggle }}" aria-pressed="{{ ideasPressed }}" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: {{ ideasFg }};"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="lightbulb" size="{{ 20 }}" hint-size="20px,20px"></x-import><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;">Ideas</span></button></sc-if>
+      <sc-if value="{{ railPlansOn }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ plansToggle }}" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: {{ plansFg }};"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="bookmark" size="{{ 20 }}" hint-size="20px,20px"></x-import><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;">Plans</span></button></sc-if>
+      <sc-if value="{{ railIdeasOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ ideasToggle }}" aria-pressed="{{ ideasPressed }}" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: {{ ideasFg }};"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="lightbulb" size="{{ 20 }}" hint-size="20px,20px"></x-import><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;">Ideas</span></button></sc-if>
       <sc-if value="{{ liveOn }}" hint-placeholder-val="{{ false }}">
         <sc-if value="{{ camMode }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ alignGo }}" aria-pressed="{{ alignPressed }}" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: {{ alignFg }};"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="crosshair" size="{{ 20 }}" hint-size="20px,20px"></x-import><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;">Align</span></button></sc-if>
         <sc-if value="{{ liveNowBtnOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ liveNowGo }}" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: #D6B368;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="clock" size="{{ 20 }}" hint-size="20px,20px"></x-import><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;">Now</span></button></sc-if>
       </sc-if>
-      <sc-if value="{{ scoutModeOn }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ eclToggle }}" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: {{ eclBtnFg }};"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="moon" size="{{ 20 }}" hint-size="20px,20px"></x-import><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;">Eclipse</span></button></sc-if>
-      <span aria-hidden="true" style="width: {{ railSepW }}; height: {{ railSepH }}; margin: {{ railSepM }}; background: rgba(240,236,228,.12);"></span>
-      <button type="button" onClick="{{ hideGo }}" aria-label="Hide the controls" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: #DCD7CC;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="eye-off" size="{{ 20 }}" hint-size="20px,20px"></x-import><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;">Hide</span></button>
+      <sc-if value="{{ railEclOn }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ eclToggle }}" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: {{ eclBtnFg }};"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="moon" size="{{ 20 }}" hint-size="20px,20px"></x-import><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;">Eclipse</span></button></sc-if>
+      <sc-if value="{{ railMoreOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ moreGo }}" aria-expanded="{{ moreExp }}" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: {{ moreFg }};"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="ellipsis" size="{{ 18 }}" hint-size="18px,18px"></x-import><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;">More</span></button></sc-if>
+      <sc-if value="{{ railHideOn }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="width: {{ railSepW }}; height: {{ railSepH }}; margin: {{ railSepM }}; background: rgba(240,236,228,.12);"></span>
+      <button type="button" onClick="{{ hideGo }}" aria-label="Hide the controls" style="display: grid; justify-items: center; align-content: center; gap: 2px; width: 50px; height: 52px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; font-family: 'Barlow', sans-serif; color: #DCD7CC;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="eye-off" size="{{ 20 }}" hint-size="20px,20px"></x-import><span style="font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;">Hide</span></button></sc-if>
     </div>
   </sc-if>
   <sc-if value="{{ liveLensOn }}" hint-placeholder-val="{{ false }}">
@@ -459,7 +465,7 @@
     </div>
   </sc-if>
   <sc-if value="{{ liveStackOn }}" hint-placeholder-val="{{ false }}">
-    <div style="position: absolute; top: {{ liveNoteTop }}; left: 50%; transform: translateX(-50%); z-index: 5; width: max-content; max-width: calc(100% - 32px); display: grid; justify-items: center; gap: 6px; pointer-events: none;">
+    <div style="position: absolute; top: {{ liveNoteTop }}; left: {{ liveStackL }}; right: {{ liveStackR }}; z-index: 5; display: grid; justify-items: center; gap: 6px; pointer-events: none;">
       <sc-if value="{{ liveStatusOn }}" hint-placeholder-val="{{ false }}">
         <div role="status" style="display: flex; align-items: center; gap: 8px; min-height: 32px; box-sizing: border-box; padding: 2px 4px 2px 12px; border-radius: 16px; background: rgba(10,10,11,.72); border: 1px solid rgba(240,236,228,.18); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; color: #DCD7CC; pointer-events: auto;"><span style="padding-right: 8px;">{{ liveStatus }}</span><sc-if value="{{ liveResetOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ liveResetGo }}" aria-label="Reset the line-up and go back to the compass" style="height: 28px; padding: 0 12px; border-radius: 14px; border: 1px solid rgba(214,179,104,.55); background: none; color: #D6B368; font-family: inherit; font-size: 11px; cursor: pointer;">Reset</button></sc-if></div>
       </sc-if>
@@ -470,7 +476,7 @@
         <div role="status" style="box-sizing: border-box; max-width: 100%; padding: 8px 14px; border-radius: 18px; background: rgba(10,10,11,.82); border: 1px solid rgba(214,179,104,.55); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.4; color: #D6B368; text-align: center; text-wrap: pretty;">{{ liveNote }}</div>
       </sc-if>
       <sc-if value="{{ frameNoteOn }}" hint-placeholder-val="{{ false }}">
-        <div role="status" style="box-sizing: border-box; max-width: 100%; padding: 8px 14px; border-radius: 18px; background: rgba(10,10,11,.82); border: 1px solid rgba(214,179,104,.55); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.4; color: #D6B368; text-align: center; text-wrap: pretty; color: #DCD7CC; border-color: rgba(240,236,228,.24);">{{ frameNote }}</div>
+        <button type="button" onClick="{{ frameNoteGo }}" aria-label="Dismiss" style="box-sizing: border-box; max-width: 100%; padding: 7px 14px; border-radius: 16px; background: rgba(10,10,11,.82); border: 1px solid rgba(240,236,228,.24); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; line-height: 1.4; color: #DCD7CC; text-align: center; text-wrap: pretty; cursor: pointer; pointer-events: auto;">{{ frameNote }}</button>
       </sc-if>
     </div>
   </sc-if>
@@ -636,16 +642,17 @@
       </sc-if>
     </div>
 
-    <div data-ctrlrow="1" style="position: relative; display: flex; flex-wrap: {{ ctrlWrap }}; align-items: center; gap: {{ ctrlGap }}; padding: {{ ctrlPad }}; border-radius: {{ ctrlRad }}; background: rgba(21,21,26,.94); border: 1px solid rgba(240,236,228,.14); pointer-events: auto;">
+    <div data-ctrlrow="1" onPointerDown="{{ tlDown }}" onPointerUp="{{ tlUp }}" style="position: relative; display: flex; flex-wrap: {{ ctrlWrap }}; align-items: center; gap: {{ ctrlGap }}; padding: {{ ctrlPad }}; border-radius: {{ ctrlRad }}; background: rgba(21,21,26,.94); border: 1px solid rgba(240,236,228,.14); pointer-events: auto;">
       <button type="button" onClick="{{ playToggle }}" aria-label="{{ playAria }}" style="flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #D6B368; color: #14110A; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="{{ playIcon }}" size="{{ 20 }}" hint-size="20px,20px"></x-import></button>
       <div style="flex: 0 0 auto; display: grid; gap: 2px; min-width: {{ timeMinW }};">
         <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: {{ timeFs }}; font-weight: 700; line-height: 1;" data-time-label="1">{{ timeLabel }}</span>
         <sc-if value="{{ cloudNowOn }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 204px; top: 12px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: #C9CBD2; white-space: nowrap;">{{ cloudNow }}</span></sc-if>
         <button type="button" onClick="{{ calToggle }}" title="Pick a date" style="justify-self: start; display: flex; align-items: center; gap: 6px; padding: 2px 0; border: 0; background: none; color: {{ calFg }}; font-family: 'Barlow', sans-serif; font-size: 12.5px; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="calendar" size="{{ 14 }}" hint-size="14px,14px"></x-import><span>{{ dateLabel }}</span></button>
       </div>
-      <button type="button" onClick="{{ speedNext }}" title="Playback speed" style="flex: 0 0 auto; height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid rgba(240,236,228,.2); background: none; color: #DCD7CC; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; white-space: nowrap; cursor: pointer;">{{ speedLabel }}</button>
-      <button type="button" onClick="{{ recToggle }}" aria-label="{{ recLabel }}" title="{{ recLabel }}" style="order: {{ recOrder }}; margin-left: auto; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; padding: {{ recPad }}; box-sizing: border-box; border-radius: 999px; border: 1px solid {{ recEdge }}; background: none; color: #DCD7CC; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><span style="width: 12px; height: 12px; border-radius: 50%; background: {{ recDot }};"></span><span style="display: {{ recTextDisp }};">{{ recShort }}</span></button>
-      <div style="flex: {{ stripFlex }}; min-width: 0; display: grid; grid-template-columns: {{ stripCols }}; gap: 6px;">
+      <sc-if value="{{ speedOn }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ speedNext }}" title="Playback speed" style="flex: 0 0 auto; height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid rgba(240,236,228,.2); background: none; color: #DCD7CC; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; white-space: nowrap; cursor: pointer;">{{ speedLabel }}</button></sc-if>
+      <sc-if value="{{ recOn }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ recToggle }}" aria-label="{{ recLabel }}" title="{{ recLabel }}" style="order: {{ recOrder }}; margin-left: auto; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; padding: {{ recPad }}; box-sizing: border-box; border-radius: 999px; border: 1px solid {{ recEdge }}; background: none; color: #DCD7CC; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><span style="width: 12px; height: 12px; border-radius: 50%; background: {{ recDot }};"></span><span style="display: {{ recTextDisp }};">{{ recShort }}</span></button></sc-if>
+      <sc-if value="{{ tlBtnOn }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ tlFlip }}" aria-label="{{ tlAria }}" aria-expanded="{{ tlExp }}" style="margin-left: auto; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(240,236,228,.2); background: none; color: #DCD7CC; cursor: pointer;"><span aria-hidden="true" style="display: flex; transform: rotate({{ tlRot }});"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"></path></svg></span></button></sc-if>
+      <div style="flex: {{ stripFlex }}; min-width: 0; display: {{ stripDisp }}; grid-template-columns: {{ stripCols }}; gap: 6px;">
         <div style="display: {{ stripLabDisp }}; grid-template-rows: 30px 11px 11px 11px; row-gap: 3px; padding-top: 30px; font-size: 9.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: #918B81;">
           <span style="display: flex; align-items: center;">Sky</span><span style="display: flex; align-items: center;">Moon</span><span style="display: flex; align-items: center;">Core</span><span style="display: flex; align-items: center;">Cloud</span>
         </div>
@@ -941,7 +948,7 @@ class Component extends DCLogic {
       A.stop(); this._liveAim = null; this._roll = 0; this._rollS = 1; if (this._cv) this._cv.style.transform = '';
       if (this._preLive) { Object.assign(this._view, this._preLive); this._preLive = null; this.syncView(); }
       this.setState({ live: false, aligning: false, liveCam: null, liveNote: null, liveCamOff: null, frameMiss: false }, () => { this.resetTrails(); this.dirty(); });
-      this._fm = false; this.embedSay('live', { on: false }); this.fieldHold(false);
+      this._fm = ''; clearTimeout(this._fmT); this._stKey = null; this.embedSay('live', { on: false }); this.fieldHold(false);
       return;
     }
     const ok = await A.requestMotion();
@@ -1002,7 +1009,10 @@ class Component extends DCLogic {
       liveCamOff: cam ? null : { why, steps: this.camSteps(kind, app) } });
     if (!cam) setTimeout(() => this.setState({ liveNote: null }), 7000);
   }
-  liveClock() { const now = Date.now(), m = (now - this.noon()) / 60000, sp = this._strip; this._min = sp ? Math.max(sp.start, Math.min(sp.end, m)) : m; this.setState({ min: this._min }); }
+  /* Live shows the sky as it is now, by day as well. Before 3.4 the time was held inside the night's strip
+     (half an hour before sunset to half an hour after sunrise), so Live opened in daylight drew the Sun
+     where it would be at dusk, not where it was. */
+  liveClock() { this._min = (Date.now() - this.noon()) / 60000; if (this._min >= 1440 || this._min < 0) this.roll(); this.setState({ min: this._min }); }
   liveTick(t) {
     const A = window.NoctoAR; if (!A || !A.live() || !this._view) return;
     const b = A.basis(), v = this._view, last = this._liveAim, vr = this.state.liveMode === 'vr';
@@ -1041,7 +1051,7 @@ class Component extends DCLogic {
       this._dirty = true; if (this.state.liveNote === 'Finding the sky\u2026') this.setState({ liveNote: null });
       /* the interface follows the aim four times a second at rest, once a second while turning: a full
          render of Scout's panels mid-turn took time from the sky */
-      if (t - (this._liveSync || 0) > (this._aimMoving ? 1000 : 250)) { this._liveSync = t; this.syncView(); }
+      if (t - (this._liveSync || 0) > (this._aimMoving ? (this.liveLite() ? 4000 : 1000) : 250)) { this._liveSync = t; this.syncView(); }
     }
     if (this.state.liveFollow && !this.state.playing && t - (this._liveClk || 0) > 15000) {
       this._liveClk = t; this.liveClock(); this._dirty = true;
@@ -1050,14 +1060,15 @@ class Component extends DCLogic {
   }
   /* a tap aligns when Align is on; two fingers zoom the camera */
   liveDown(e) {
-    const P = this._lvp || (this._lvp = new Map()); P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const P = this._lvp || (this._lvp = new Map()); P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() });
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
     const A = window.NoctoAR;
+    if (P.size >= 2) this._ltapNo = true;
     if (P.size === 2 && A) { const [a, b] = [...P.values()]; this._lpinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: A.zoom(), h: this._vrHfov, f: A.effHfov() }; return; }
     if (this.state.aligning) this.alignAt(e);
   }
   liveMove(e) {
-    const P = this._lvp, A = window.NoctoAR; if (P && P.has(e.pointerId)) P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const P = this._lvp, A = window.NoctoAR; if (P && P.has(e.pointerId)) P.set(e.pointerId, Object.assign({}, P.get(e.pointerId), { x: e.clientX, y: e.clientY }));
     if (this._lpinch && P && P.size === 2 && A) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y), k = d / Math.max(1, this._lpinch.d);
       if (this.state.liveMode === 'vr') { this._vrHfov = Math.max(12, Math.min(this.zoomMax(), (this._lpinch.h || this._view.hfov) / k)); this._liveAim = null; return; }
       const want = 2 * Math.atan(Math.tan(this._lpinch.f * Math.PI / 360) / k) * 180 / Math.PI;
@@ -1134,21 +1145,28 @@ class Component extends DCLogic {
     const kinds = A && live ? [...new Set((A.cameras() || []).filter(c => !c.auto).map(c => c.kind))] : [];
     const label = k => (A && A.LENS_LABEL && A.LENS_LABEL[k]) || k;
     const nowOff = live && Math.abs(this._min - (Date.now() - this.noon()) / 60000) > 2;
+    const camLive = live && st.liveMode === 'live' && !!st.liveCam, lite = camLive && !st.liveFull;
     return {
       liveBtnOn: phone && this.liveCan(), liveOn: live, scoutModeOn: !live,
       /* the ground on or off: off, Live is the sky alone over whatever the camera sees */
-      groundFlip: () => this.skyOnlySet(!st.noGround),
-      groundPressed: st.noGround ? 'false' : 'true', groundAria: st.noGround ? 'Show the ground' : 'Hide the ground: sky only',
-      groundFg: st.noGround ? '#918B81' : '#D6B368', groundBg: st.noGround ? 'none' : 'rgba(214,179,104,.12)', groundSlash: st.noGround ? 'block' : 'none',
+      /* over the camera (from 3.4) the button chooses between the light sky, which is the default, and
+         the full scene: the 3D ground and the photographic sky, as Live drew before */
+      ...(camLive ? { groundFlip: () => this.setState({ liveFull: !st.liveFull }, () => { this.resetTrails(); this.dirty(); }),
+          groundPressed: st.liveFull ? 'true' : 'false', groundAria: st.liveFull ? 'Light sky: stars, paths and skyline only' : 'Full scene: the 3D ground and the photographic sky',
+          groundFg: st.liveFull ? '#D6B368' : '#918B81', groundBg: st.liveFull ? 'rgba(214,179,104,.12)' : 'none', groundSlash: st.liveFull ? 'none' : 'block' }
+        : { groundFlip: () => this.skyOnlySet(!st.noGround),
+          groundPressed: st.noGround ? 'false' : 'true', groundAria: st.noGround ? 'Show the ground' : 'Hide the ground: sky only',
+          groundFg: st.noGround ? '#918B81' : '#D6B368', groundBg: st.noGround ? 'none' : 'rgba(214,179,104,.12)', groundSlash: st.noGround ? 'block' : 'none' }),
       ...(() => { const m = live ? (st.liveMode || 'live') : 'scout', t = k => ({ ...(m === k ? ON : OFF), pressed: m === k ? 'true' : 'false' });
         return { modeScout: t('scout'), modeVr: t('vr'), modeLive: t('live'), camMode: m === 'live',
           modeScoutGo: () => { if (live) this.liveSet(false); }, modeVrGo: () => { if (m !== 'vr') this.liveSet('vr'); }, modeLiveGo: () => { if (m !== 'live') this.liveSet('live'); } }; })(),
       /* first in View while in Live, so it is never below the fold of the sheet */
-      liveConOn: live && st.liveMode === 'live', liveCon: st.liveCon, liveConLabel: Math.round(st.liveCon) + '%',
-      liveFilter: live && st.liveMode === 'live' && st.liveCam ? this.liveFilterFor(st.liveCon) : 'none',
+      liveConOn: live && st.liveMode === 'live' && !lite, liveCon: st.liveCon, liveConLabel: Math.round(st.liveCon) + '%',
+      /* the light sky sits on the camera as it is: no blend and no filter for the phone to work out on every frame */
+      liveFilter: camLive && !lite ? this.liveFilterFor(st.liveCon) : 'none',
       onLiveCon: ev => { const v = +ev.target.value; if (this._cv) this._cv.style.filter = this.liveFilterFor(v);
         clearTimeout(this._lcT); this._lcT = setTimeout(() => { try { localStorage.setItem('noctography.liveCon', String(v)); } catch (e) {} this.setState({ liveCon: v }); }, 220); },
-      liveVidDisp: live && st.liveMode === 'live' && st.liveCam ? 'block' : 'none', liveBlend: live && st.liveMode === 'live' && st.liveCam ? 'screen' : 'normal',
+      liveVidDisp: live && st.liveMode === 'live' && st.liveCam ? 'block' : 'none', liveBlend: camLive && !lite ? 'screen' : 'normal',
       liveCss: live && A ? A.cssZoom().toFixed(3) : '1', liveVideoRef: this.liveVideoRef,
       alignGo: () => this.setState({ aligning: !st.aligning, liveNote: !st.aligning ? 'Tap the Moon, a planet or a bright star where you see it' : null }),
       alignPressed: st.aligning ? 'true' : 'false', alignFg: st.aligning ? '#D6B368' : '#DCD7CC',
@@ -1157,6 +1175,8 @@ class Component extends DCLogic {
         pick: async () => { if (A.lens() === k) return; await A.startCamera(this._lv, { lens: k }); this._liveAim = null; this.forceUpdate(); this.dirty(); } })),
       liveLensL: left ? 'auto' : '16px', liveLensR: left ? '16px' : 'auto', liveLensB: land ? 'calc(70px + env(safe-area-inset-bottom))' : 'calc(196px + env(safe-area-inset-bottom))',
       liveNoteOn: !!st.liveNote && !st.bare, liveNote: st.liveNote || '', liveNoteTop: 'calc(env(safe-area-inset-top) + 104px)',
+      /* the notes keep clear of the rail, whichever side it is on */
+      liveStackL: left ? '86px' : '16px', liveStackR: left ? '16px' : '86px',
       ...this.liveStatusVals(),
     };
   }
@@ -1174,16 +1194,77 @@ class Component extends DCLogic {
     const camOff = live && st.liveMode === 'vr' && st.liveCamOff ? st.liveCamOff : null;
     const frameOn = live && !!st.frameMiss && st.liveMode === 'live';
     const noteOn = !!st.liveNote && !st.bare;
+    /* the status stays while something needs doing (an old line-up, an unsettled compass, no north) and
+       while Align is open; otherwise it shows for six seconds each time it changes, then gets out of the way */
+    const need = !!as && (as.state === 'restored' || as.state === 'none' || (as.state === 'compass' && as.acc > 30));
+    const sKey = as ? as.state + '|' + (as.on || '') + '|' + (as.acc > 30 ? 1 : 0) : null;
+    if (sKey !== this._stKey) { this._stKey = sKey; this._stAt = Date.now(); clearTimeout(this._stT); if (sKey) this._stT = setTimeout(() => this.forceUpdate(), 6100); }
+    const statusOn = !!status && (need || !!st.aligning || Date.now() - (this._stAt || 0) < 6000);
     return {
-      liveStackOn: !!status || !!camOff || frameOn || noteOn,
-      liveStatusOn: !!status, liveStatus: status,
+      liveStackOn: statusOn || !!camOff || frameOn || noteOn,
+      liveStatusOn: statusOn, liveStatus: status,
       liveResetOn: !!as && (as.state === 'aligned' || as.state === 'restored'),
       liveResetGo: () => { if (A && A.reset) A.reset(); this.track('skyar/reset'); this._liveAim = null; this.dirty();
         this.setState({ liveNote: 'Back on the compass' }); setTimeout(() => this.setState({ liveNote: null }), 2500); },
       camOffOn: !!camOff, camOffSteps: camOff ? camOff.steps : '',
       camRetry: () => { this.setState({ liveCamOff: null }); this.liveSet('live'); },
       frameNoteOn: frameOn, frameNote: frameOn ? this.frameNoteText() : '',
+      frameNoteGo: () => { clearTimeout(this._fmT); this.setState({ frameMiss: false }); },
     };
+  }
+  /* On a phone in Live and VR a short tap on the view hides every control, and the next brings them back.
+     Not while Align is waiting for its tap, and not at the end of a pinch. */
+  liveTap(e, a) {
+    const none = !this._lvp || !this._lvp.size, no = this._ltapNo; if (none) this._ltapNo = false;
+    if (!a || no || e.type !== 'pointerup' || this.state.aligning || !this.isPhone()) return;
+    if (performance.now() - a.t > 350 || Math.hypot(e.clientX - a.x0, e.clientY - a.y0) > 12) return;
+    this.setState({ bare: !this.state.bare, pop: null });
+  }
+  /* the Milky Way under the light sky: a canvas of its own between the camera and the stars, drawn by
+     the graphics chip (noctography-scout.js bandLayer). Made the first time it is wanted; without WebGL
+     there is no band and nothing else changes. */
+  bandDraw(on, view, when, p, dark) {
+    const S = this.S, cv = this._cv;
+    if (!on || !S || !S.bandLayer || !cv || !cv.parentNode) { if (this._bgl) this._bgl.style.display = 'none'; return; }
+    if (this._bgl === undefined) {
+      const c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true');
+      c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
+      const Lr = S.bandLayer(c); if (Lr) { this._bgl = c; this._bglL = Lr; } else this._bgl = null;
+    }
+    const c = this._bgl; if (!c) return;
+    if (c.parentNode !== cv.parentNode || c.nextSibling !== cv) cv.parentNode.insertBefore(c, cv);
+    const w = Math.max(2, Math.round(cv.clientWidth)), h = Math.max(2, Math.round(cv.clientHeight));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    c.style.display = 'block'; c.style.transform = cv.style.transform;
+    this._bglL.draw(view, when, p.lat, p.lon, this.showOn('mw') ? 2.2 * dark : 0);
+  }
+  /* Live over the camera draws the light sky unless the full scene is asked for (the ground button), or a
+     recording is being made, which takes its frames from the full scene's working canvas */
+  liveLite() { const st = this.state; return !!(st.live && st.liveMode === 'live' && st.liveCam && !st.liveFull && !this._rec); }
+  /* the land's own skyline as one line, for the light Live: where the loaded ground puts the horizon in
+     each direction (skylineAlt), every half degree across the view. A direction not yet worked out costs
+     a march over the ground, so only a few new ones are done in a frame and the line fills in. */
+  drawSkyline(ctx, W, H, view, dpr) {
+    const S = this.S, sc = this.sc; if (!S || !sc || !sc.ok || !sc.heightAt) return;
+    const pr = S.projector(view.alt, view.az, view.hfov, view.vfov, W, H), M = this._skyl && this._skyl.m;
+    const half = Math.min(88, view.hfov / 2 + Math.abs(this._roll || 0) / 2 + 6), a0 = Math.floor((view.az - half) * 2) / 2;
+    let budget = 10, pen = false, any = false, waiting = false;
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = 1.5 * dpr; ctx.strokeStyle = 'rgba(240,236,228,.7)';
+    ctx.beginPath();
+    for (let a = a0; a <= view.az + half; a += 0.5) {
+      const az = ((a % 360) + 360) % 360, key = Math.round(az * 4) / 4;
+      let h = null;
+      if (this._skyl && this._skyl.ver === (sc.version || 0) && this._skyl.lat === sc.lat && this._skyl.lon === sc.lon && this._skyl.m.has(key)) { const c = this._skyl.m.get(key); h = c ? c.v : null; }
+      else if (budget > 0) { budget--; h = this.skylineAlt(az); }
+      else { waiting = true; pen = false; continue; }
+      const q = h == null ? null : pr(h, az);
+      if (!q) { pen = false; continue; }
+      if (pen) ctx.lineTo(q.x, q.y); else { ctx.moveTo(q.x, q.y); pen = true; }
+      any = true;
+    }
+    if (any) ctx.stroke();
+    ctx.restore();
+    if (waiting) this._dirty = true;
   }
   frameNoteText() {
     const A = window.NoctoAR, cv = this._cv, v = this._view, L = this.lens(), R = Math.PI / 180;
@@ -1191,11 +1272,11 @@ class Component extends DCLogic {
     if (cv && v) {
       const W = cv.offsetWidth, H = cv.offsetHeight, vf = 2 * Math.atan(Math.tan(v.hfov / 2 * R) * H / Math.max(1, W)) / R;
       const fitsTurned = Math.tan(L.across / 2 * R) <= Math.tan(vf / 2 * R) && Math.tan(L.down / 2 * R) <= Math.tan(v.hfov / 2 * R);
-      if (H > W && fitsTurned) parts.push('turn the phone sideways');
+      if (H > W && fitsTurned) parts.push('turn sideways');
     }
-    if (A && A.cameras && A.cameras().some(c => c.kind === 'ultrawide') && A.lens() !== 'ultrawide') parts.push('pinch out for the ultra wide camera');
+    if (A && A.cameras && A.cameras().some(c => c.kind === 'ultrawide') && A.lens() !== 'ultrawide') parts.push('pinch out to the ultra wide');
     const way = parts.length ? ' ' + parts.join(', or ').replace(/^./, c => c.toUpperCase()) + '.' : '';
-    return 'Your ' + this.kit().focal + 'mm frame is wider than the camera sees.' + way + ' VR shows the whole frame.';
+    return this.kit().focal + 'mm is wider than the camera sees.' + (way || ' VR shows it.');
   }
   findStart() {
     this.setMap(true);
@@ -1848,7 +1929,8 @@ class Component extends DCLogic {
       ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = 'rgba(240,236,228,.45)'; ctx.lineWidth = 1; ctx.strokeRect(ax, ay, bx - ax, by - ay); ctx.restore();
       /* label inside the square's lower edge, kept clear of the panels top and bottom */
       const lx = Math.max(24, Math.min(W - 150, ax + 8)), ly = Math.max(300, Math.min(H - 350, by - 8));
-      if (by > 300 && ay < H - 350) { ctx.fillStyle = 'rgba(240,236,228,.75)'; ctx.font = '600 11px "JetBrains Mono", monospace'; ctx.fillText('Edge of detailed ground', lx, ly);
+      if (this.isPhone()) this._edgeLabel = null;
+      else if (by > 300 && ay < H - 350) { ctx.fillStyle = 'rgba(240,236,228,.75)'; ctx.font = '600 11px "JetBrains Mono", monospace'; ctx.fillText('Edge of detailed ground', lx, ly);
         this._edgeLabel = { x: lx - 4, y: ly - 13, w: ctx.measureText('Edge of detailed ground').width + 8, h: 18 }; }
       else this._edgeLabel = null;
     } else this._edgeLabel = null;
@@ -3877,19 +3959,33 @@ void main() {
        to be freed, and a few drags were enough to close the page. */
     const ios = this._ios != null ? this._ios : (this._ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
     const budget = Math.sqrt((ios ? 4.5e6 : 8.3e6) / Math.max(1, cv.clientWidth * cv.clientHeight));
-    const fullDpr = Math.max(1, Math.min(window.devicePixelRatio || 1, this.hd && this.sc.P ? this.sc.P.dpr : 2, budget)), dpr = !ios && (st.playing || this._scrubbing || st.live || moving) ? Math.max(1, Math.min(fullDpr, fullDpr * 0.6)) : fullDpr;
+    /* Live over the camera draws the light sky (liveLite): one canvas, at two pixels a point, with the
+       three working canvases let go while it is on */
+    const lite = this.liveLite();
+    const fullDpr = lite ? Math.max(1, Math.min(window.devicePixelRatio || 1, 2)) : Math.max(1, Math.min(window.devicePixelRatio || 1, this.hd && this.sc.P ? this.sc.P.dpr : 2, budget)), dpr = !lite && !ios && (st.playing || this._scrubbing || st.live || moving) ? Math.max(1, Math.min(fullDpr, fullDpr * 0.6)) : fullDpr;
     const W = Math.max(2, Math.round(cv.clientWidth * dpr)), H = Math.max(2, Math.round(cv.clientHeight * dpr));
-    [cv, this._sky, this._tr, this._comp].forEach(c => { if (c.width !== W || c.height !== H) { c.width = W; c.height = H; this._trailsFresh = true; } });
+    if (lite) { if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } [this._sky, this._tr, this._comp].forEach(c => { if (c.width !== 2) { c.width = 2; c.height = 2; this._trailsFresh = true; } }); }
+    else [cv, this._sky, this._tr, this._comp].forEach(c => { if (c.width !== W || c.height !== H) { c.width = W; c.height = H; this._trailsFresh = true; } });
     const R = Math.PI / 180, v = this._view;
     const vfov = 2 * Math.atan(Math.tan(v.hfov / 2 * R) * H / W) / R;
     const view = { az: v.az, alt: v.alt, hfov: v.hfov, vfov, eyeM: 1.6 };
     const when = new Date(this.noon() + this._min * 60000);
     const gain = 0.25 + (this._liveexp != null ? this._liveexp : st.exp) / 100 * 1.5;
+    let r, ctx;
+    if (lite) {
+      ctx = cv.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      r = S.drawSky(ctx, W, H, view, when, p.lat, p.lon, { gain: 1, dpr, lite: true, coarse: true,
+        map: S.skyDataReady() ? { stars: true, lines: !!(st.show && st.show.cons), grid: !!(st.show && st.show.grid) } : null, labels: this.showOpts() });
+      this.bandDraw(true, view, when, p, r.dark);
+      this.drawSkyline(ctx, W, H, view, dpr);
+    } else {
+    this.bandDraw(false);
     if (this.wide()) { this.drawWide(cv, W, H, v, when, p, gain, dpr); return; }
     if (st.pano && v.hfov > 95 && !st.playing) this.wideStrip(when, p, gain);
     const sx = this._sky.getContext('2d');
     sx.setTransform(1, 0, 0, 1, 0, 0); sx.globalAlpha = 1; sx.globalCompositeOperation = 'source-over';
-    const r = S.drawSky(sx, W, H, view, when, p.lat, p.lon, { gain, dpr, below: !!st.noGround, coarse: st.playing || !!st.live || moving, map: S.skyDataReady() ? { stars: true, lines: !!(st.show && st.show.cons), grid: !!(st.show && st.show.grid), noDeep: !!(st.live && st.liveMode === 'live' && st.liveCam) } : null, labels: this.showOpts() });
+    r = S.drawSky(sx, W, H, view, when, p.lat, p.lon, { gain, dpr, below: !!st.noGround, coarse: st.playing || !!st.live || moving, map: S.skyDataReady() ? { stars: true, lines: !!(st.show && st.show.cons), grid: !!(st.show && st.show.grid), noDeep: !!(st.live && st.liveMode === 'live' && st.liveCam) } : null, labels: this.showOpts() });
     if (st.ha && this._ha) this.drawHa(sx, W, H, view, when, p, r.sky, gain);
     if (st.dso !== false) this.drawDso(sx, W, H, view, when, p, r.sky, gain);
     /* the moon's own wash over the sky, and the towns' domes on the horizon */
@@ -3919,15 +4015,19 @@ void main() {
       cx.drawImage(g, 0, 0, W, H); cx.restore();
     }
     this.drawFigure(cx, W, H, view);
-    const ctx = cv.getContext('2d');
+    ctx = cv.getContext('2d');
     ctx.drawImage(this._comp, 0, 0);
+    }
     this.drawSkyPaths(ctx, W, H, view, dpr);
     if (st.ecl && st.eclSeq && st.eclFg === 'photo' && this._eclPhoto) this.eclPhotoDraw(ctx, W, H, view, p);
     const fr = this.frameRect(W, H, v.hfov, vfov);
     this._fr = fr;
     /* in Live the frame cannot be drawn when the lens is wider than the camera: that is said, not hidden */
     const miss = !!(st.live && st.liveMode === 'live' && st.liveCam && st.frame && !fr.fits);
-    if (miss !== !!this._fm) { this._fm = miss; if (miss) this.track('skyar/frame-hidden'); Promise.resolve().then(() => this.setState({ frameMiss: miss })); }
+    /* said once for each lens and way up, for five seconds; a tap sends it away sooner */
+    const fmKey = miss ? this.kit().focal + (H > W ? 'p' : 'l') : '';
+    if (fmKey !== (this._fm || '')) { this._fm = fmKey; if (miss) this.track('skyar/frame-hidden');
+      Promise.resolve().then(() => { clearTimeout(this._fmT); this.setState({ frameMiss: miss }); if (miss) this._fmT = setTimeout(() => this.setState({ frameMiss: false }), 5000); }); }
     if (st.frame && fr.fits) {
       ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,.5)';
@@ -4896,6 +4996,14 @@ void main() {
        while either is on, and More for both), the hint under it until you have stood somewhere by tapping,
        and always while a pick or a walk wants telling */
     const upr = phone && !land && !bare, walkOn = !!(this._walk || st.walkPick), sat = (st.mapBase || 'sat') === 'sat';
+    /* The field layout (from 3.4): on a phone the screen is the view. Search folds to an icon, the rail is
+       three buttons with the rest behind More, the map's chips and the pin's read-out go, and upright the
+       timeline is one bar until it is opened. Nothing is taken away: it is one tap further off. */
+    const lean = phone, qShut = lean && !st.live && !st.qOpen && !st.q, tlShut = lean && !land && !st.tlOpen;
+    const camNow = !!st.live && (st.liveMode || 'live') === 'live', pinOn = !!(v.fgMapInfoOn || v.fgRowTop);
+    const tipWant = !!v.mapCtlFull && !this.mapTipSeen() && !!st.mapOn;
+    if (lean && tipWant && !this._tipT0) { this._tipT0 = Date.now(); setTimeout(() => this.forceUpdate(), 5200); }
+    const lv = this.liveVals(phone, left, land);
     const PON = { bg: 'rgba(52,46,38,.96)', edge: '#D6B368', fg: '#D6B368' }, POFF = { bg: 'rgba(21,21,26,.94)', edge: 'rgba(240,236,228,.22)', fg: '#F3F0EA' };
     const tipNeed = !!(st.findBoxPick || st.walkPick || st.walkInfo || st.arrived);
     const mapRow = {
@@ -4911,15 +5019,52 @@ void main() {
       mapMoreOff: () => { this.setState({ mapMore: false }); v.offToggle && v.offToggle(); },
       mapMoreWalkSub: walkOn ? 'On now. Tap to stop it.' : 'A guide from where you park to your spot, in night vision',
       mapMoreOffSub: st.offOn ? 'Open now. Tap to close it.' : 'Keep this area for when there is no signal',
-      mapTipOn: phone && (tipNeed || (!!v.mapCtlFull && !this.mapTipSeen())),
+      /* the hint shows for five seconds the first time the map is up, not until a spot has been tapped */
+      mapTipOn: phone && (tipNeed || (tipWant && Date.now() - (this._tipT0 || 0) < 5000)),
+      mapChipsOn: !lean,
     };
+    const row = (label, sub, h, stay) => ({ label, sub: sub || '', go: () => { if (!stay) this.setState({ pop: null }); if (h) h(); } });
+    const moreRows = !lean ? [] : st.live ? [
+      row('View', 'What is shown, exposure, which side the controls sit', v.viewToggle),
+      camNow ? row(st.liveFull ? 'Light sky' : 'Full scene', st.liveFull ? 'Stars, the Milky Way, paths and the skyline only: smoother' : 'The 3D ground and the photographic sky over the camera: heavier', lv.groundFlip) : null,
+      row('Hide the controls', 'A tap on the view does the same, and brings them back', () => this.setState({ bare: true, pop: null })),
+    ].filter(Boolean) : [
+      row('View', 'Ground, detail, what is shown, exposure', v.viewToggle),
+      row('Plans', 'Saved compositions', v.plansToggle),
+      v.ideasBtnOn ? row('Ideas', 'What is well placed from here tonight', v.ideasToggle) : null,
+      row('Shotfinder', 'When, or from where, something in the sky lines up with the pin', st.mapOn ? v.sfGo : v.findToggle),
+      row('Eclipses', '', v.eclToggle),
+      st.mapOn ? row(sat ? 'Plain map' : 'Satellite map', '', mapRow.satFlip) : null,
+      st.mapOn && v.mapCtlFull ? row('Walk in', mapRow.mapMoreWalkSub, mapRow.mapMoreWalk) : null,
+      st.mapOn && v.mapCtlFull ? row('Offline', mapRow.mapMoreOffSub, mapRow.mapMoreOff) : null,
+      row('Use my location', '', v.locateMe),
+      pinOn ? row('Remove the pin', '', v.fgClear) : null,
+      row('Playback speed: ' + v.speedLabel, 'Tap to change', v.speedNext, true),
+      row(v.recLabel, '', v.recToggle),
+      row('Hide the controls', '', () => this.setState({ bare: true, pop: null })),
+    ].filter(Boolean);
     return {
       ...mapRow,
       phoneOn: phone, deskFlex: phone ? 'none' : 'flex', deskBlock: phone ? 'none' : 'block',
       detailChipsDisp: phone || /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)) ? 'none' : 'flex',
       rootMinW: phone ? '0' : '900px', rootMinH: phone ? '0' : '700px',
       barGrid: bare ? 'none' : 'grid', barPad: land ? (left ? 'calc(' + safeT + ' + 8px) 12px 0 372px' : 'calc(' + safeT + ' + 8px) 372px 0 12px') : phone ? 'calc(env(safe-area-inset-top) + 10px) 12px 0' : '16px 20px', barDir: phone && left ? 'row-reverse' : 'row',
-      qFlex: phone ? '1 1 auto' : '0 1 260px', tapeTop: land ? 'calc(' + safeT + ' + 70px)' : phone ? 'calc(env(safe-area-inset-top) + 62px)' : '60px',
+      qFlex: qShut ? '0 0 40px' : phone ? '1 1 auto' : '0 1 260px',
+      qMinW: qShut ? '40px' : '130px', qDisp: lean && st.live ? 'none' : 'flex', qJust: qShut ? 'center' : 'flex-start', qPad: qShut ? '0' : '0 12px',
+      qInPos: qShut ? 'absolute' : 'static', qInW: qShut ? '100%' : 'auto', qInOp: qShut ? '0' : '1', locDisp: lean ? 'none' : 'flex',
+      railGroundOn: camNow && !lean, railViewOn: !lean, railPlansOn: !st.live && !lean, railIdeasOn: !!v.ideasBtnOn && !lean, railEclOn: !st.live && !lean, railHideOn: !lean,
+      railMoreOn: lean, moreOpen: lean && st.pop === 'more', moreRows, moreExp: st.pop === 'more' ? 'true' : 'false', moreFg: st.pop === 'more' ? '#D6B368' : '#DCD7CC',
+      moreGo: () => this.setState({ pop: st.pop === 'more' ? null : 'more' }),
+      /* the pin's read-out, Face it and its close button are off the phone; the bar stays for a Shotfinder shot and while a pin is being placed */
+      fgBarMap: lean ? !!v.fgBarMap && !!(v.fwOn || v.fgPickOn) : v.fgBarMap, fgBarTop: lean ? !!v.fgBarTop && !!(v.fwOn || v.fgPickOn) : v.fgBarTop,
+      fgMapInfoOn: lean ? false : v.fgMapInfoOn, fgRowTop: lean ? false : v.fgRowTop,
+      /* the timeline upright: one bar (play, time, date) until it is opened by its button or a swipe up on the bar */
+      speedOn: !lean, recOn: !lean || !!st.rec, tlBtnOn: lean && !land, stripDisp: tlShut ? 'none' : 'grid',
+      tlFlip: () => this.setState({ tlOpen: !st.tlOpen }, () => this.dirty()), tlAria: st.tlOpen ? 'Hide the timeline' : 'Show the timeline', tlExp: st.tlOpen ? 'true' : 'false', tlRot: st.tlOpen ? '180deg' : '0deg',
+      tlDown: e => { this._tlp = { x: e.clientX, y: e.clientY }; },
+      tlUp: e => { const a = this._tlp; this._tlp = null; if (!a || !lean || land) return; const dx = e.clientX - a.x, dy = e.clientY - a.y;
+        if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx) * 1.5 && (dy < 0) !== !!st.tlOpen) this.setState({ tlOpen: dy < 0 }, () => this.dirty()); },
+      tapeTop: land ? 'calc(' + safeT + ' + 70px)' : phone ? 'calc(env(safe-area-inset-top) + 62px)' : '60px',
       /* the Standard | Full switch is retired: Scout is the one view on every device */
       embedSwitchOn: false,
       popEcl: desk('46px', 'l', '390px', 'var(--pop-max, 560px)', '14px', '12px', 7),
@@ -4938,7 +5083,7 @@ void main() {
       railMaxH: land ? 'none' : 'var(--rail-max, calc(100% - 330px))', railFlow: land ? 'column' : 'row',
       railSepW: land ? '1px' : 'auto', railSepH: land ? 'auto' : '1px', railSepM: land ? '6px 2px' : '2px 6px',
       stripCols: land ? 'minmax(0, 1fr)' : '34px minmax(0, 1fr)', stripLabDisp: land ? 'none' : 'grid', stripH: land ? '44px' : '102px',
-      timeMinW: land ? '96px' : '128px', timeFs: land ? '22px' : '26px', cloudNowOn: land ? false : v.cloudNowOn,
+      timeMinW: land ? '96px' : '128px', timeFs: land ? '22px' : '26px', cloudNowOn: land || tlShut ? false : v.cloudNowOn,
       landShutterOn: land && !bare && !st.mapOn,
       /* the chosen shot's bar ends short of the floating shutter, which sits over its right end */
       fwPadR: land && !bare && !st.mapOn && !left ? '68px' : '0px', fwPadL: land && !bare && !st.mapOn && left ? '68px' : '0px',
@@ -4962,9 +5107,9 @@ void main() {
          goes; what is left of it is the way to Live, where the phone can do Live */
       ...(() => { const emb = /[?&]embed=1/.test(location.search) && window.parent !== window;
         return { appBadgeDisp: phone && emb ? 'none' : 'flex', liveOrder: left ? '9' : '0' }; })(),
-      ...this.liveVals(phone, left, land),
+      ...lv,
       hideGo: () => this.setState({ bare: true, pop: null }), showGo: () => this.setState({ bare: false }),
-      sheetScrimOn: phone && (['view', 'plans', 'ideas', 'focal', 'save', 'cal', 'ecl'].includes(st.pop) || !!(st.pano && st.panoDetail)), sheetClose: () => this.setState({ pop: null, panoDetail: false }),
+      sheetScrimOn: phone && (['view', 'plans', 'ideas', 'focal', 'save', 'cal', 'ecl', 'more'].includes(st.pop) || !!(st.pano && st.panoDetail)), sheetClose: () => this.setState({ pop: null, panoDetail: false }),
       handChips: [['left', 'Left'], ['right', 'Right']].map(([k, label]) => ({ label, ...(st.hand === k ? ON : OFF),
         pick: () => { try { localStorage.setItem('noctography.hand', k); } catch (e) {} this.setState({ hand: k }); } })),
     };
@@ -5281,7 +5426,7 @@ void main() {
         this._movedAt = performance.now();
         this.resetTrails(); this.dirty(); this.syncView();
       },
-      viewUp: e => { if (this.state.live) { if (this._lvp) this._lvp.delete(e.pointerId); this._lpinch = null; return; } if (this._boxDrag) { this._boxDrag = null; const b = this._boxLive; this._boxLive = null; if (b) this.setState({ panoBox: b }, () => this.dirty()); }
+      viewUp: e => { if (this.state.live) { const a = this._lvp && this._lvp.get(e.pointerId); if (this._lvp) this._lvp.delete(e.pointerId); this._lpinch = null; this.liveTap(e, a); return; } if (this._boxDrag) { this._boxDrag = null; const b = this._boxLive; this._boxLive = null; if (b) this.setState({ panoBox: b }, () => this.dirty()); }
         if (this._vp) this._vp.delete(e.pointerId); if (!this._vp || this._vp.size < 2) this._pinch = null; this._drag = null; e.currentTarget.style.cursor = 'grab'; },
       stripDown: e => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {} this._sdrag = true; if (st.live) this.setState({ liveFollow: false }); e.currentTarget.style.cursor = 'grabbing'; if (st.playing) this.setState({ playing: false }); this.stripAt(e, 'down');
         /* a press held still for half a second switches fine time; the drag then carries on from here at the new scale */

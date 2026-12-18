@@ -9878,8 +9878,11 @@ class Component extends DCLogic {
   /* Scout on a phone keeps the app's rail: over its foot, above a thin handle that tucks it away */
   fsRail() { const st = this.state; return !!st.fullScout && Math.min(window.innerWidth, window.innerHeight) < 600; }
   /* sideways there is no height to spare, so the rail starts tucked away behind its handle */
+  /* (from 3.4) the app's menu keeps behind its handle whenever Scout has the screen on a phone, not only in
+     Live and VR; the handle brings it back until it is hidden again or Sky AR is left */
+  fsTuck() { return !!this._fsLive || (!!this.state.fullScout && Math.min(window.innerWidth, window.innerHeight) < 600); }
   fsRailHid() {
-    if (this._fsLive && !this._fsLiveShow) return true;
+    if (this.fsTuck() && !this._fsLiveShow) return true;
     if (this.state.arLandscape && !this._fsLandShow) return true;
     if (this._fsHid == null) { try { this._fsHid = localStorage.getItem('noctography.scoutRail') === 'hid'; } catch (e) { this._fsHid = false; } } return this._fsHid; }
   arMoving() {
@@ -11726,7 +11729,7 @@ class Component extends DCLogic {
       arRailWord: this.fsRail() ? (this.fsRailHid() ? 'hid' : 'fs') : this.arRailOn() ? 'on' : 'off',
       fsHandleOn: this.fsRail(), fsHandleWord: this.fsRailHid() ? 'Menu' : 'Hide menu', fsHandleAria: this.fsRailHid() ? 'Show the app menu' : 'Hide the app menu', fsHandleExp: this.fsRailHid() ? 'false' : 'true',
       fsBottom: !this.fsRail() ? '0px' : this.fsRailHid() ? 'calc(24px + env(safe-area-inset-bottom))' : 'calc(' + ((this._appBarH || 66) + 32) + 'px + env(safe-area-inset-bottom))',
-      fsRailFlip: () => { if (this._fsLive) { this._fsLiveShow = !this._fsLiveShow; this.forceUpdate(); return; } if (st.arLandscape) { this._fsLandShow = !this._fsLandShow; this.forceUpdate(); return; } this._fsHid = !this.fsRailHid(); try { localStorage.setItem('noctography.scoutRail', this._fsHid ? 'hid' : 'on'); } catch (e) {} this.forceUpdate(); },
+      fsRailFlip: () => { if (this.fsTuck()) { this._fsLiveShow = !this._fsLiveShow; this.forceUpdate(); return; } if (st.arLandscape) { this._fsLandShow = !this._fsLandShow; this.forceUpdate(); return; } this._fsHid = !this.fsRailHid(); try { localStorage.setItem('noctography.scoutRail', this._fsHid ? 'hid' : 'on'); } catch (e) {} this.forceUpdate(); },
       /* upright, the time sits over the view; sideways it keeps its place in the strip's row */
       arClockStageOn: !!st.arOpen && !st.arLandscape && !st.arPano,
       setAppBar: el => { this._appBar = el; if (el) { const nb = el.querySelector('[data-nv-bar]'); const h = nb ? nb.offsetHeight : 0; if (h && h !== this._appBarH) { this._appBarH = h; if (this.state.arOpen) this.forceUpdate(); } } },
