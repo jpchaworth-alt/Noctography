@@ -103,6 +103,7 @@
             </sc-if>
             
             <button type="button" onClick="{{ fgFace }}" style="min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid #D6B368; background: transparent; color: #D6B368; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">Face it</button>
+            <button type="button" onClick="{{ fgCopy }}" aria-label="Copy the pin's coordinates" title="Copy the pin's coordinates" style="width: var(--chip-h, 34px); height: var(--chip-h, 34px); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid rgba(240,236,228,.2); background: transparent; color: #DCD7CC; cursor: pointer;"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button>
             <button type="button" onClick="{{ fgClear }}" aria-label="Remove the pin" style="width: var(--chip-h, 34px); height: var(--chip-h, 34px); display: flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid rgba(240,236,228,.2); background: transparent; color: #DCD7CC; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="x" size="{{ 14 }}" hint-size="14px,14px"></x-import></button>
           </sc-if>
         </div>
@@ -136,6 +137,7 @@
           <input type="text" value="{{ q }}" onInput="{{ onQ }}" onKeyDown="{{ onQKey }}" onFocus="{{ onQFocus }}" onBlur="{{ onQBlur }}" placeholder="Search a place or paste coordinates" aria-label="Search for a place" style="position: {{ qInPos }}; left: 0; top: 0; width: {{ qInW }}; opacity: {{ qInOp }}; flex: 1; min-width: 0; height: 38px; border: 0; outline: none; background: none; color: #F3F0EA; font-family: 'Barlow', sans-serif; font-size: 14px;">
         </div>
         <button type="button" onClick="{{ locateMe }}" aria-label="Use my location" title="Use my location" style="display: {{ locDisp }}; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: rgba(21,21,26,.94); border: 1px solid rgba(240,236,228,.14); color: #DCD7CC; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="compass" size="{{ 18 }}" hint-size="18px,18px"></x-import></button>
+        <button type="button" onClick="{{ hereCopy }}" aria-label="Copy the coordinates of where you stand" title="Copy the coordinates of where you stand" style="display: {{ locDisp }}; align-items: center; justify-content: center; flex: 0 0 auto; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; color: #DCD7CC; cursor: pointer;"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button>
         <button type="button" onClick="{{ mapToggle }}" aria-pressed="{{ mapPressed }}" style="display: {{ deskFlex }}; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; border-radius: 8px; background: rgba(21,21,26,.94); border: 1px solid rgba(240,236,228,.14); border-color: {{ mapBtnEdge }}; color: {{ mapBtnFg }}; font-family: 'Barlow', sans-serif; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="{{ mapBtnIcon }}" size="{{ 16 }}" hint-size="16px,16px"></x-import><span>{{ mapBtnLabel }}</span></button>
         <button type="button" onClick="{{ splitToggle }}" aria-pressed="{{ splitPressed }}" title="Map and 3D view side by side" style="display: {{ deskFlex }}; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; border-radius: 8px; background: rgba(21,21,26,.94); border: 1px solid rgba(240,236,228,.14); border-color: {{ splitEdge }}; color: {{ splitFg }}; font-family: 'Barlow', sans-serif; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="columns-2" size="{{ 16 }}" hint-size="16px,16px"></x-import><span>Split</span></button>
         <button type="button" onClick="{{ eclToggle }}" aria-pressed="{{ eclPressed }}" title="Solar and lunar eclipses, 1999 to 2100" style="display: {{ deskFlex }}; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; border-radius: 8px; background: rgba(21,21,26,.94); border: 1px solid {{ eclBtnEdge }}; color: {{ eclBtnFg }}; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer; font-size: 12.5px;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="moon" size="{{ 16 }}" hint-size="16px,16px"></x-import><span>{{ eclBtnLabel }}</span></button>
@@ -304,6 +306,7 @@
           </sc-if>
           <button type="button" onClick="{{ findToggle }}" title="When, or from where, the Moon, the Sun, the Milky Way or anything else in the sky lines up with the pin" style="min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid #D6B368; background: rgba(214,179,104,.16); color: #D6B368; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer; display: flex; align-items: center; gap: 6px;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="wand-sparkles" size="{{ 14 }}" hint-size="14px,14px"></x-import><span>Shotfinder</span></button>
             <button type="button" onClick="{{ fgFace }}" style="min-height: var(--chip-h, 34px); padding: 0 12px; border-radius: 999px; border: 1px solid #D6B368; background: transparent; color: #D6B368; font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;">Face it</button>
+            <button type="button" onClick="{{ fgCopy }}" aria-label="Copy the pin's coordinates" title="Copy the pin's coordinates" style="width: var(--chip-h, 34px); height: var(--chip-h, 34px); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid rgba(240,236,228,.2); background: transparent; color: #DCD7CC; cursor: pointer;"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button>
           <button type="button" onClick="{{ fgClear }}" aria-label="Remove the pin" style="width: var(--chip-h, 34px); height: var(--chip-h, 34px); display: flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid rgba(240,236,228,.2); background: transparent; color: #DCD7CC; cursor: pointer;"><x-import component-from-global-scope="PaulHaworthNightscapesDesignSystem_721589.Icon" name="x" size="{{ 14 }}" hint-size="14px,14px"></x-import></button>
         </sc-if>
       </div>
@@ -931,6 +934,15 @@ class Component extends DCLogic {
     try { if (NS && NS.points && NS.points.setHold) NS.points.setHold(h); } catch (e) {}
     if (sd && !this._sdSaid && !on) { this._sdSaid = true; setTimeout(() => this.toast('Data saver is on: foreground models and US survey points are used only where already kept.', 5000), 1500); }
   }
+  /* (from 3.4) coordinates to copy: decimal degrees to five places (about a metre), latitude first, the form
+     that maps, what3words and Scout's own search all take */
+  coordText(p) { return p ? (+p.lat).toFixed(5) + ', ' + (+p.lon).toFixed(5) : ''; }
+  copyCoords(p, what) {
+    const s = this.coordText(p); if (!s) return;
+    const done = () => this.toast('Copied ' + what + ': ' + s, 3500);
+    (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(s) : Promise.reject()).then(done).catch(() => { window.prompt('Copy ' + what, s); });
+  }
+  standAt() { const q = this._nudgeMe || this.loc(); return q ? { lat: q.lat, lon: q.lon } : null; }
   liveCan() { const A = window.NoctoAR; return !!(A && A.supported() && A.secure()); }
   liveVideoRef = el => { this._lv = el; if (el) { el.muted = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.setAttribute('muted', ''); } };
   wgArrowRef = el => { this._wgArrow = el; };
@@ -5097,6 +5109,8 @@ void main() {
       row(st.liveFull ? 'Light drawing' : 'Full scene', st.liveFull ? 'Sky, Milky Way and ground drawn in layers: smoother' : 'Deep-sky photographs, the Moon\u2019s glow and light domes: heavier',
         () => this.setState({ liveFull: !st.liveFull }, () => { this.resetTrails(); this.dirty(); })),
       row('Use my location', '', v.locateMe),
+      row('Copy where you stand', this.coordText(this.standAt()), () => this.copyCoords(this.standAt(), 'where you stand')),
+      this.fgPin() ? row('Copy the pin\u2019s coordinates', this.coordText(this.fgPin()), () => this.copyCoords(this.fgPin(), 'the pin\u2019s coordinates')) : null,
       pinOn ? row('Remove the pin', '', v.fgClear) : null,
       row('Playback speed: ' + v.speedLabel, 'Tap to change', v.speedNext, true),
       row(v.recLabel, '', v.recToggle),
@@ -5110,6 +5124,7 @@ void main() {
       barGrid: bare ? 'none' : 'grid', barPad: land ? (left ? 'calc(' + safeT + ' + 8px) 12px 0 372px' : 'calc(' + safeT + ' + 8px) 372px 0 12px') : phone ? 'calc(env(safe-area-inset-top) + 10px) 12px 0' : '16px 20px', barDir: phone && left ? 'row-reverse' : 'row',
       qFlex: qShut ? '0 0 40px' : phone ? '1 1 auto' : '0 1 260px',
       qMinW: qShut ? '40px' : '130px', qDisp: lean && st.live ? 'none' : 'flex', qJust: qShut ? 'center' : 'flex-start', qPad: qShut ? '0' : '0 12px',
+      hereCopy: () => this.copyCoords(this.standAt(), 'where you stand'),
       qInPos: qShut ? 'absolute' : 'static', qInW: qShut ? '100%' : 'auto', qInOp: qShut ? '0' : '1', locDisp: lean ? 'none' : 'flex',
       railGroundOn: camNow && !lean, railViewOn: !lean, railPlansOn: !st.live && !lean, railIdeasOn: !!v.ideasBtnOn && !lean, railEclOn: !st.live && !lean, railHideOn: !lean,
       railMoreOn: lean, moreOpen: lean && st.pop === 'more', moreRows, moreExp: st.pop === 'more' ? 'true' : 'false', moreFg: st.pop === 'more' ? '#D6B368' : '#DCD7CC',
@@ -5240,6 +5255,7 @@ void main() {
           fgLeft: n(-1, 0), fgRight: n(1, 0), fgFwd: n(0, 1), fgBack: n(0, -1), fgPending: !!this._nudgeMe,
           fgFace: () => { const f = this.fgInfo(); if (!f) return; this._view.az = f.az; if (f.alt != null) this._view.alt = Math.max(-30, Math.min(85, f.alt + 8)); this.syncView(); this.resetTrails(); this.dirty(); this.drawTape(); if (st.mapOn) this.setMap(false); },
           fgClear: () => this.fgSet(null),
+          fgCopy: () => this.copyCoords(this.fgPin(), 'the pin\u2019s coordinates'),
           figOn: this.figCfg().on && !!fi && !on, figCm: String(this.figCfg().cm),
           figCmIn: ev => { const v = Math.round(+ev.target.value); if (v >= 30 && v <= 260) this.figSet({ cm: v }); },
           figFlip: () => this.figSet({ flip: !this.figCfg().flip }) }; })(),
