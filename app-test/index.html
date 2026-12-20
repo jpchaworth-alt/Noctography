@@ -3570,8 +3570,8 @@ window.noctoTrack = function (name, every) {
 </div>
 
 <sc-if value="{{ takeoverOn }}" hint-placeholder-val="{{ false }}">
-  <div role="dialog" aria-modal="true" aria-label="{{ takeoverTitle }}" style="position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 22px; overflow-y: auto; background: rgba(4, 4, 6, .88); backdrop-filter: blur(10px);">
-    <div style="display: grid; gap: 14px; width: 100%; max-width: 440px; padding: 26px 22px; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--accent-rgb),.45); border-radius: 16px;">
+  <div role="dialog" aria-modal="true" aria-label="{{ takeoverTitle }}" style="position: fixed; inset: 0; z-index: 60; display: grid; justify-items: center; align-items: start; padding: max(22px, env(safe-area-inset-top)) 22px max(22px, env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; background: rgba(4, 4, 6, .88); backdrop-filter: blur(10px);">
+    <div style="margin: auto 0; display: grid; gap: 14px; width: 100%; max-width: 440px; padding: 26px 22px; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--accent-rgb),.45); border-radius: 16px;">
       <img src="../assets/logo-roundel.png" alt="" style="width: 46px; height: 46px; border-radius: 50%; display: block;">
       <span style="font-size: clamp(11px, 3vw, 12px); font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--accent);">{{ takeoverLabel }}</span>
       <sc-if value="{{ takeoverTitleOn }}" hint-placeholder-val="{{ false }}"><h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 400; font-size: clamp(28px, 8.5vw, 36px); line-height: 1.04; letter-spacing: -.02em; margin: 0; text-wrap: pretty;">{{ takeoverTitle }}</h2></sc-if>
@@ -3600,8 +3600,8 @@ window.noctoTrack = function (name, every) {
 </sc-if>
 
 <sc-if value="{{ learnCardOn }}" hint-placeholder-val="{{ false }}">
-  <div role="dialog" aria-modal="true" aria-label="{{ learnCardAria }}" style="position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 22px; overflow-y: auto; background: rgba(4, 4, 6, .88); backdrop-filter: blur(10px);">
-    <div style="width: 100%; max-width: 440px; overflow: hidden; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--accent-rgb),.45); border-radius: 16px;">
+  <div role="dialog" aria-modal="true" aria-label="{{ learnCardAria }}" style="position: fixed; inset: 0; z-index: 60; display: grid; justify-items: center; align-items: start; padding: max(22px, env(safe-area-inset-top)) 22px max(22px, env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; background: rgba(4, 4, 6, .88); backdrop-filter: blur(10px);">
+    <div style="margin: auto 0; width: 100%; max-width: 440px; overflow: hidden; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--accent-rgb),.45); border-radius: 16px;">
       <div style="position: relative; aspect-ratio: 2 / 1; background: #131A33;">
         <img src="{{ learnCardImg }}" alt="{{ learnCardAlt }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;">
         <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--card-rgb),0) 45%, rgb(var(--card-rgb)) 100%);"></div>
@@ -3635,8 +3635,8 @@ window.noctoTrack = function (name, every) {
 </sc-if>
 
 <sc-if value="{{ xmasOn }}" hint-placeholder-val="{{ false }}">
-  <div role="dialog" aria-modal="true" aria-label="A Christmas message from Noctography" style="position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 22px; overflow-y: auto; background: rgba(4, 4, 6, .88); backdrop-filter: blur(10px);">
-    <div style="width: 100%; max-width: 440px; overflow: hidden; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--accent-rgb),.45); border-radius: 16px;">
+  <div role="dialog" aria-modal="true" aria-label="A Christmas message from Noctography" style="position: fixed; inset: 0; z-index: 60; display: grid; justify-items: center; align-items: start; padding: max(22px, env(safe-area-inset-top)) 22px max(22px, env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; background: rgba(4, 4, 6, .88); backdrop-filter: blur(10px);">
+    <div style="margin: auto 0; width: 100%; max-width: 440px; overflow: hidden; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--accent-rgb),.45); border-radius: 16px;">
       <div style="position: relative; aspect-ratio: 2 / 1; background: #070B1E;">
         <svg viewBox="0 0 440 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block;">
           <defs><linearGradient id="xmasSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070B1E"/><stop offset="1" stop-color="#1A2246"/></linearGradient></defs>
@@ -4940,6 +4940,7 @@ class Component extends DCLogic {
 
   noticeSeen(id) {
     if (this.state.noticeDone && this.state.noticeDone[id]) return true;
+    if (this.state.noticeOpen && this.state.noticeOpen[id]) return false;
     try { return !!localStorage.getItem('noctography.seen.' + id); } catch (e) { return false; }
   }
 
@@ -5141,10 +5142,12 @@ class Component extends DCLogic {
      a reload does not ask twice; the card itself stays until it is closed. */
   xmasVals(n) {
     const step = this.state.xmasStep || 'ask', still = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+    /* the answer marks the card seen on this device, and noticeOpen keeps it on screen until it is closed:
+       before 20 December's fix the mark alone hid the card the moment Naughty or Nice was tapped */
     const answer = which => () => {
       try { localStorage.setItem('noctography.seen.' + n.id, String(Date.now())); } catch (e) {}
       this.track('notice/xmas-' + which);
-      this.setState({ xmasStep: which });
+      this.setState({ xmasStep: which, noticeOpen: { ...(this.state.noticeOpen || {}), [n.id]: true } });
     };
     const T = {
       ask: { badge: 'Pass alert', label: 'Important celestial event', title: 'Sleigh pass, Christmas Eve',
