@@ -563,7 +563,9 @@ async function search(q, n){
   const want = norm(q); if (want.length < 3 || !NF.on) return [];
   n = n || 4;
   const D = await load(), words = want.split(' '), hits = [];
-  if (D) for (const m of D.all) { if (!words.every(w => m.key.indexOf(w) >= 0)) continue; hits.push({ m, rank: rankOf(m.key, want) }); }
+  /* hs: one of a group (each of Velika Planina's herdsmen's huts has its own model, so each stands on its own ground), left out of
+     the search so that the group's own entry comes up instead */
+  if (D) for (const m of D.all) { if (m.e && m.e.hs) continue; if (!words.every(w => m.key.indexOf(w) >= 0)) continue; hits.push({ m, rank: rankOf(m.key, want) }); }
   hits.sort((a, b) => a.rank - b.rank || a.m.name.length - b.m.name.length || (a.m.name < b.m.name ? -1 : 1));
   const out = hits.slice(0, n).map(({ m }) => ({ name: m.name, sub: (m.label || KIND[m.k]) + (m.area ? ', ' + m.area : ''), lat: m.lat, lon: m.lon, fg: m.id, h: m.h }));
   if (out.length >= n) return out;
