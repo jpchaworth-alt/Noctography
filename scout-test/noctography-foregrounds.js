@@ -388,8 +388,11 @@ function circle(lat, lon, r, n){ const pts = new Float64Array(n * 2), cl = Math.
 async function structures(o, list){
   if (!NF.on) return list;
   const D = await load(); if (!D) return list;
-  /* a landmark Scout already draws by hand is dropped where a model now stands */
-  const out = list.filter(q => !(q.hand && !q.fg && q.c && D.all.some(m => Math.abs(m.lat - q.c[1]) < 0.001 && metres(m.lat, m.lon, q.c[1], q.c[0]) < SAME)));
+  /* a landmark Scout already draws by hand is dropped where a model now stands: all of its parts, once any part lies within
+     30 m of the model or inside the model's own reach (the Opera House shells spread 90 m from its middle) */
+  const mine = q => q.hand && !q.fg && q.c && D.all.some(m => Math.abs(m.lat - q.c[1]) < 0.003 && metres(m.lat, m.lon, q.c[1], q.c[0]) < Math.max(SAME, m.k === 'M' && m.e && m.e.fp ? reach(m) : 0));
+  const gone = new Set(list.filter(mine).map(q => q.hand));
+  const out = gone.size ? list.filter(q => !(q.hand && !q.fg && gone.has(q.hand))) : list.slice();
   for (const m of D.all) { const d = metres(o.lat, o.lon, m.lat, m.lon); if (d > Math.min(o.rMax, m.range)) continue;
     if (!m.e && !(await ready(m))) continue;
     if (m.k === 'M') {

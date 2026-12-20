@@ -1183,7 +1183,11 @@ class Scene {
     }
     /* a foreground model of rock (a sea stack, an arch, an island: s.sink, from noctography-foregrounds.js) takes the place of the
        ground itself, so inside its outline the surface goes down to the sea bed under it, not to the bare ground */
-    if (cut) for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!cut[k]) continue; const sz = sinkZ ? sinkZ[k] : NaN; if (sz === sz) { med[k] = sz; continue; } const b0 = bareAt(i, j); if (b0 === b0) med[k] = b0; }
+    /* a survey's bare ground can have a hole under each building (the Dutch AHN's has), and a model stands in one: there the ground is
+       the middle of the nearest bare ground round it, up to 20 m out. Without this the survey's own copy of a Dutch mill stood round the model
+       (De Gooyer, 20 December 2026) */
+    const bareNear = (i, j) => { for (let rr = 1; rr * m <= 20; rr++) { const v = []; for (let dj = -rr; dj <= rr; dj++) for (let di = -rr; di <= rr; di++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== rr) continue; const g = bareAt(i + di, j + dj); if (g === g) v.push(g); } if (v.length >= 3) { v.sort((p, q) => p - q); return v[v.length >> 1]; } } return NaN; };
+    if (cut) for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!cut[k]) continue; const sz = sinkZ ? sinkZ[k] : NaN; if (sz === sz) { med[k] = sz; continue; } let b0 = bareAt(i, j); if (!(b0 === b0)) b0 = bareNear(i, j); if (b0 === b0) med[k] = b0; }
     let got = 0;
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
       const k = j * W + i, v = med[k];

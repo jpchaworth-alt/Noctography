@@ -838,6 +838,10 @@ function ovPartsWin(inn, h, ar){
   inn = inn.filter(p => !(p.mh >= 3) || gt >= p.mh - 3);
   if (inn.length < 2) return false;
   let top = 0, sum = 0; for (const p of inn) { if (p.h > top) top = p.h; sum += p.ar || 0; }
+  /* parts that rise well above their outline: the outline is the base they stand on, not a column they replace, so it stays
+     and they are drawn on top. Flinders Street Station's outline is 20 m with a 35 m clock tower and two 24 m wings covering a
+     fifth of it; dropping it took most of the station away and left its dome in the air (20 December 2026) */
+  if (top > h + 3) return false;
   return top >= h - 1 || (top >= h * 0.75 && sum >= ar * 0.5);
 }
 const tileArea = rg => { let a = 0; for (let i = 0, j = rg.length - 1; i < rg.length; j = i++) a += (rg[j].x - rg[i].x) * (rg[j].y + rg[i].y); return Math.abs(a) / 2; };
@@ -1363,6 +1367,48 @@ async function ptTiles(ctx, name, terr, st){
   st.gridMs = Math.round(performance.now() - t0);
   return { hs: zr, na, ns, c6 };
 }
+/* Shotfinder's grid in the US (obstacles): the survey's own surface from the lidar worker's tiles, at the zoom nearest the grid's
+   cells (z 14, a pixel of about 7 m, for its usual 10 km at 5 m), each pixel slid onto the bare ground as the ring's are. At most
+   64 tiles; a tile is asked of the survey that covers its middle. NaN where no survey has points (20 December 2026) */
+async function ptObstacles(ctx){
+  if (!CFG.lidar || ptWorkerBad) return null;
+  const idx = await ptIndex(); if (!idx) return null;
+  const B = ctx.box, W = ctx.W, N = W * W, mm = (B.x1 - B.x0) / W;
+  const z = Math.max(12, Math.min(16, Math.floor(Math.log2(2 * PT_M / 256 / mm)))), n = Math.pow(2, z), ts = 2 * PT_M / n, pxm = ts / 256;
+  const tx0 = Math.floor((B.x0 + PT_M) / ts), tx1 = Math.floor((B.x1 + PT_M) / ts), ty0 = Math.floor((PT_M - B.y1) / ts), ty1 = Math.floor((PT_M - B.y0) / ts);
+  if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 64) return null;
+  const terr = await within(usTerrain(ctx), 60000); if (!terr) return null;
+  const lonX = x => x / PT_M * 180, latY = y => (2 * Math.atan(Math.exp(y / PT_M * Math.PI)) - Math.PI / 2) / D2R;
+  const want = []; for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+    const cx = (tx + 0.5) * ts - PT_M, cy = PT_M - (ty + 0.5) * ts, c = ptCands(idx, latY(cy), lonX(cx));
+    if (c.length) want.push({ tx, ty, c: c.slice(0, 2).map(s => s[0]) }); }
+  if (!want.length) return null;
+  const st = {}, got = new Map(); let k = 0, bad = 0;
+  const run = async () => { while (k < want.length && bad < 3) { const w = want[k++];
+    for (const s of w.c) { let t = null; try { t = await ptTile(s, z, w.tx, w.ty, st); } catch (e) { bad++; break; } if (t) { got.set(w.tx + '/' + w.ty, { t, s }); break; } } } };
+  await Promise.all([run(), run(), run(), run(), run(), run(), run(), run()]);
+  if (!got.size) return null;
+  /* feet or metres, and the slide onto the bare ground, for each survey, from the tiles' ground heights against the grid's ground */
+  const cell = (x, y) => { const i = Math.floor((x - B.x0) / mm), j = Math.floor((B.y1 - y) / mm); return i >= 0 && j >= 0 && i < W && j < W ? j * W + i : -1; };
+  const fit = new Map();
+  for (const [key, { t, s }] of got) { const [tx, ty] = key.split('/').map(Number), f = fit.get(s) || { gz: [], gt: [] }; fit.set(s, f);
+    for (let q = 0; q < 1024; q++) { const g = t.g[q]; if (!(g === g)) continue;
+      const p = cell((tx * 256 + (q & 31) * 8 + 4) * pxm - PT_M, PT_M - (ty * 256 + (q >> 5) * 8 + 4) * pxm); if (p < 0) continue;
+      const tv = terr[p]; if (tv === tv && tv !== 0) { f.gz.push(g); f.gt.push(tv); } } }
+  const med = a => { if (!a.length) return NaN; a.sort((x, y) => x - y); return a[a.length >> 1]; };
+  for (const f of fit.values()) { const rr = med(f.gz.map((g, i) => f.gt[i] > 30 ? g / f.gt[i] : NaN).filter(v => v === v)); f.ft = rr > 3.1 && rr < 3.45 ? 0.3048 : 1; f.dz = med(f.gz.map((g, i) => g * f.ft - f.gt[i])); }
+  const nd = new Float32Array(N).fill(NaN); let have = 0;
+  for (let j = 0; j < W; j++) { const y = B.y1 - (j + 0.5) * mm, TY = Math.floor((PT_M - y) / ts), pj = Math.min(255, Math.floor(((PT_M - y) / ts - TY) * 256));
+    for (let i = 0; i < W; i++) { const p = j * W + i, tv = terr[p]; if (!(tv === tv) || tv === 0) continue;
+      const x = B.x0 + (i + 0.5) * mm, TX = Math.floor((x + PT_M) / ts), e = got.get(TX + '/' + TY); if (!e) continue;
+      const f = fit.get(e.s); if (!(Math.abs(f.dz) < 80)) continue;
+      const pi = Math.min(255, Math.floor(((x + PT_M) / ts - TX) * 256)), q = e.t.u[pj * 256 + pi]; if (q === 65535) continue;
+      const h = (e.t.z0 + q * e.t.step) * f.ft - f.dz - tv; if (h < -4 || h > 330) continue;
+      nd[p] = Math.max(0, h); have++; } }
+  if (!have) return null;
+  if (ctx.got && st.bytes) ctx.got(st.bytes);
+  return { nd, have, z, tiles: got.size, name: 'USGS 3DEP lidar' + (fit.size === 1 ? ' (' + fit.keys().next().value + ')' : ''), st };
+}
 async function ptJob(ctx, st){
   const t0 = performance.now(), idx = await ptIndex(); if (!idx) throw new Error('no index');
   const cands = ptCands(idx, ctx.lat, ctx.lon); st.cands = cands.map(c => c[0]);
@@ -1554,6 +1600,11 @@ async function obstacles(ctx){
     if (!(share(a) > 0.05 && share(b) > 0.05)) continue;
     for (let i = 0; i < N; i++) { const s = a[i], g = b[i]; if (s === s && g === g && s !== 0 && g !== 0) { nd[i] = Math.min(500, Math.max(0, s - g)); got++; } }
     names.push(src.name); credits.push(src.credit); break;
+  }
+  /* the US: the survey's own surface, by way of the lidar worker (ptObstacles); the maps fill only what it leaves */
+  if (got < N * 0.6 && CFG.lidar && ctx.lat >= 18 && ctx.lat <= 72 && ctx.lon <= -64) {
+    const u = await within(ptObstacles(ctx).catch(() => null), 150000);
+    if (u) { for (let i = 0; i < N; i++) if (!(nd[i] === nd[i]) && u.nd[i] === u.nd[i]) { nd[i] = u.nd[i]; got++; } names.push(u.name); credits.push('3DEP lidar \u00a9 USGS'); }
   }
   if (got < N * 0.6) {
     const [can, bld] = await Promise.all([within(metaCanopy(ctx).catch(() => null), 60000), within(buildings(ctx).catch(() => null), 60000)]);
