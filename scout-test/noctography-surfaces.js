@@ -1114,6 +1114,25 @@ function notUSA(lat, lon){
   if (lon < -67.5) return lat >= 44.98;
   return true;
 }
+/* South Tyrol (Autonome Provinz Bozen - Südtirol), added 20 December 2026. Two laser surveys on one WCS, each as a surface and
+   as bare ground: a 2.5 m grid over the whole province, and a 0.5 m grid over the settled valleys only (Santa Maddalena has
+   it; Seceda, the Drei Zinnen and Lake Braies do not). The ring asks for both and lays the fine one over the coarse. A grid
+   coarser than 2 m a cell, or more than 4.5 km across (Shotfinder's), asks for the 2.5 m one alone: the server reads every 0.5 m cell under the box,
+   and a 20 km box at 0.5 m did not answer in three minutes. Answers are asked for deflated, a third of the bytes.
+   Scout's ground (Mapterhorn) already holds the province's 2.5 m bare ground; what this adds is the surface: trees,
+   roofs and walls as surveyed. */
+function bzWcs(kind){
+  const base = 'https://geoservices9.civis.bz.it/geoserver/ows?geotiff:compression=DEFLATE', ax = ['X', 'Y', 'i', 'j'];
+  const fine = wcs3857(base, 'p_bz-Elevation__Digital' + kind + 'Model-0.5m', ax), coarse = wcs3857(base, 'p_bz-Elevation__Digital' + kind + 'Model-2.5m', ax);
+  return async ctx => {
+    const side = (ctx.box.x1 - ctx.box.x0) * Math.cos(ctx.lat * D2R), m = side / ctx.W;
+    const [a, b] = await Promise.all([m <= 2 && side <= 4500 ? fine(ctx).catch(() => null) : null, coarse(ctx).catch(() => null)]);
+    if (!a || !b) return a || b;
+    const out = Float32Array.from(b);
+    for (let i = 0; i < out.length; i++) { const v = a[i]; if (v === v && v !== 0) out[i] = v; }
+    return out;
+  };
+}
 const SOURCES = [
   { id: 'ea', name: 'Environment Agency LIDAR', credit: 'LIDAR \u00a9 Environment Agency', box: [49.85, 55.82, -6.45, 1.8], scales: true,
     surface: direct(EA + 'lidar-composite-digital-surface-model-first-return-dsm-1m/wcs', 'df4e3ec3-315e-48aa-aaaf-b5ae74d7b2bb__Lidar_Composite_Elevation_FZ_DSM_1m', ['X', 'Y', 'i', 'j']),
@@ -1133,9 +1152,11 @@ const SOURCES = [
   { id: 'be', name: 'Digitaal Vlaanderen', credit: 'DHMV \u00a9 Digitaal Vlaanderen', box: [50.67, 51.51, 2.54, 5.92],
     surface: wcsLatLon('https://geo.api.vlaanderen.be/el-dsm/wcs', 'EL.GridCoverage.DSM', { lat: 'y', lon: 'x', scale: true }, { lat: 0.000009, lon: 0.000014 }),
     terrain: wcsLatLon('https://geo.api.vlaanderen.be/el-dtm/wcs', 'EL.GridCoverage.DTM', { lat: 'y', lon: 'x', scale: true }, { lat: 0.000009, lon: 0.000014 }) },
-  { id: 'ch', name: 'swisstopo', credit: 'swissSURFACE3D, swissALTI3D \u00a9 swisstopo', box: [45.8, 47.85, 5.9, 10.55],
+  { id: 'ch', name: 'swisstopo', credit: 'swissSURFACE3D, swissALTI3D \u00a9 swisstopo', box: [45.8, 47.85, 5.9, 10.55], rock: { line: 2400, mixed: 2000, steep: 0.7 },
     surface: swissStac('ch.swisstopo.swisssurface3d-raster', /_0\.5_2056_5728\.tif$/),
     terrain: swissStac('ch.swisstopo.swissalti3d', /_2_2056_5728\.tif$/) },
+  { id: 'bz', name: 'Autonome Provinz Bozen (South Tyrol)', credit: 'DOM, DGM \u00a9 Autonome Provinz Bozen - S\u00fcdtirol, CC0', box: [46.2, 47.1, 10.35, 12.5], scales: true, rock: { line: 2300, mixed: 2000, steep: 0.7 },
+    surface: bzWcs('Elevation'), terrain: bzWcs('Terrain') },
   { id: 'dk', name: 'Dataforsyningen (Denmark)', credit: 'DHM \u00a9 Klimadatastyrelsen', box: [54.5, 57.8, 8.0, 15.2], needs: 'dk', scales: true,
     surface: ctx => dkWcs(ctx, 'dhm_overflade'), terrain: ctx => dkWcs(ctx, 'dhm_terraen') },
   { id: 'es', name: 'IGN Espa\u00f1a MDT', credit: 'MDT \u00a9 Instituto Geogr\u00e1fico Nacional', box: [35.85, 43.9, -9.4, 4.4], terrainOnly: true,
@@ -1516,6 +1537,26 @@ function ptCarve(ctx, S, terrain, bld){
   return bld.hang;
 }
 
+/* A mountain survey's surface stands above its bare ground on cliffs, towers and boulder fields as it does on woods (the bare
+   ground is smoothed there), and a raised pixel that no map calls a building is drawn as trees: the scree under the Drei
+   Zinnen came out wooded (20 December 2026). For a source marked rock, a raised pixel is rock (kind 5, drawn as ground at
+   its full height) where no tree can be: above the tree line (rock.line, metres); or where Meta's tree-height model sees no
+   tree (under 1.5 m) and the place is near the tree line (above rock.mixed) or the bare ground is steep (rock.steep, rise
+   over run). Meta alone will not do lower down: it misses trees the survey has (the trees by Santa Maddalena church
+   became mounds). Without Meta's answer only the tree line is used. */
+function rockKind(ctx, surface, terrain, can, R){
+  const W = ctx.W, kind = new Uint8Array(W * W), d = 2 * (ctx.box.x1 - ctx.box.x0) / W * Math.cos(ctx.lat * D2R), s2 = R.steep * R.steep; let n = 0;
+  for (let j = 0; j < W; j++) for (let i = 0, p = j * W; i < W; i++, p++) {
+    const t = terrain[p]; if (!(surface[p] - t >= 2.5)) continue;
+    if (t >= R.line) { kind[p] = 5; n++; continue; }
+    const c = can ? can[p] : NaN; if (!(c < 1.5)) continue;
+    if (t >= R.mixed) { kind[p] = 5; n++; continue; }
+    if (i < 1 || j < 1 || i >= W - 1 || j >= W - 1) continue;
+    const gx = (terrain[p + 1] - terrain[p - 1]) / d, gy = (terrain[p + W] - terrain[p - W]) / d;
+    if (gx * gx + gy * gy >= s2) { kind[p] = 5; n++; }
+  }
+  return n ? kind : null;
+}
 /* The whole answer for one ring: national surface and terrain where there is one, then trees and
    buildings from the global sources over whatever is left bare. */
 async function fetchFor(ctx){
@@ -1523,19 +1564,25 @@ async function fetchFor(ctx){
      tried in turn until one has data here */
   const cands = SOURCES.filter(s => ctx.lat >= s.box[0] && ctx.lat <= s.box[1] && ctx.lon >= s.box[2] && ctx.lon <= s.box[3] && (!s.where || s.where(ctx.lat, ctx.lon)) && (!s.needs || CFG.tokens[s.needs]) && (!s.proxy || CFG.proxy));
   const credits = [], names = [];
-  let surface = null, terrain = null, pending = null, kind = null, degraded = false;
+  let surface = null, terrain = null, pending = null, kind = null, degraded = false, used = null;
   for (const src of cands) {
     /* a source that errors (rather than answering "nothing here") is having a bad day: the result
        is marked so it is not kept offline, and the next visit asks again */
     const [a, b] = await Promise.all([src.surface ? src.surface(ctx).catch(() => { degraded = true; return null; }) : null, src.terrain ? src.terrain(ctx).catch(() => { degraded = true; return null; }) : null]);
     if (share(a) > 0.05 && agrees(a, ctx.H)) surface = a;
     if (share(b) > 0.05 && agrees(b, ctx.H)) terrain = b;
-    if (surface || terrain) { credits.push(src.credit); names.push(surface && surface.label || src.name); break; }
+    if (surface || terrain) { credits.push(src.credit); names.push(surface && surface.label || src.name); used = src; break; }
   }
   /* a point surface still on its way: Scout comes back for it; one that is here says which of its raised pixels are solid */
   if (ctx.ptPending) pending = ctx.ptPending;
   let ptk = null;
   if (surface && surface.pt) { const can = await within(rm(ctx, 'can', metaCanopy).catch(() => null), ctx.patient ? 30000 : 12000); ptk = ptKind(ctx, surface, terrain, can); }
+  else if (surface && terrain && used && used.rock) { const can = await within(rm(ctx, 'can', metaCanopy).catch(() => null), ctx.patient ? 30000 : 12000);
+    ptk = rockKind(ctx, surface, terrain, can, used.rock); if (can && ptk) credits.push('Canopy height \u00a9 Meta and WRI');
+    /* the tree model did not answer (in testing it often failed on a first visit, and twice hung for minutes): it is asked
+       again and Scout comes back once, when it answers or after 45 seconds, so that the patient pass's result is the one
+       kept offline */
+    if (!can && !ctx.patient) { const p0 = pending, p1 = within(rm(ctx, 'can', metaCanopy).catch(() => null), 45000).then(() => true); pending = p0 ? Promise.all([p0, p1]).then(() => true) : p1; } }
   let hang = null;
   /* national surface covers most of the ring: done. Otherwise lay trees and buildings on the ground */
   if (share(surface) < 0.6) {
@@ -1561,7 +1608,7 @@ async function fetchFor(ctx){
       /* Overture's parts that start in the air, where no national survey covers the patch under them */
       if (bld && bld.hang) { const had = surface; hang = had && had.pt ? ptCarve(ctx, out, terrain || base, bld) : had ? bld.hang.filter(b => !(had[b.k] === had[b.k])) : bld.hang; }
       surface = out;
-      if (can) { credits.push('Canopy height \u00a9 Meta and WRI'); names.push('Meta tree height'); }
+      if (can) { if (!credits.includes('Canopy height \u00a9 Meta and WRI')) credits.push('Canopy height \u00a9 Meta and WRI'); names.push('Meta tree height'); }
       if (bld) { credits.push(bld.credit || 'Buildings \u00a9 OpenStreetMap contributors'); names.push(bld.name || bld.count + ' OpenStreetMap buildings'); }
       if (!terrain) terrain = Float32Array.from(base);
     }
