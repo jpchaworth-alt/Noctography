@@ -583,11 +583,13 @@ async function search(q, n){
 }
 /* where to stand for a first look at a model picked from the search: a few of its heights to the north of it
    (to the south, below the equator), so that Scout's opening view, which faces the Milky Way's side, has it in frame */
-/* a spot to stand with a clear view of a model: from the place first opened (from), 16 directions and three distances round the
-   model are tried against Scout's own heights. A spot must be open ground (nothing standing on it, and not water), and the line from an eye
-   1.7 m up to two thirds of the way up the model must pass over everything between. North of the model comes first (south of it
-   below the equator), so the sky beyond it is the night sky's side; then the nearest distance. Returns null if from is already clear
-   or nothing is. */
+/* a spot to stand with a good view of a model or a place: 48 directions round it and a ladder of distances (from about 40 m out to
+   nine times its height, 1.2 km at most) are scored against Scout's own heights, and the best wins. A spot must be open ground
+   (nothing standing on it, and not water). Its score is how much of the subject shows from an eye 1.7 m up, how large it stands, whether
+   the eye looks down on it or is hemmed in, and the night sky's side (north of it; south below the equator). Returns null if the place
+   first opened (from) is as good as the best, within a small margin, or nothing shows a fifth of the subject.
+   Until 21 December 2026 this took the first of 48 spots from which two thirds of the height could be seen, and stayed put when
+   none passed: in a city none did, and 57 of 207 famous places opened looking at a wall */
 /* the tops of the trees Scout draws one by one near the eye (they are not in its surface, which is cut to the ground under a
    wood), on the grid of its nearest ring, so that a clear view is not one straight into a wood */
 function treeTops(sc){
@@ -599,45 +601,127 @@ function treeTops(sc){
   return (lat, lon) => { const fx = ((lon + 180) / 360 * n - r.x0) * 256, s = Math.sin(lat * D2R), fy = ((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n - r.y0) * 256;
     if (fx < 0 || fy < 0 || fx >= W || fy >= W) return -1e9; return top[Math.floor(fy) * W + Math.floor(fx)]; };
 }
-function clearSpot(sc, r, from){
+/* whether a place is inside the part of Scout's nearest ring that holds its detailed surface (45 pixels in from the edge, where it
+   eases into the coarser ground beyond, which has no buildings) */
+function ringHas(sc){
+  const x = sc.rings && sc.rings[0]; if (!x || !x.r || !x.data) return null;
+  const r = x.r, W = x.data.W, n = Math.pow(2, r.z);
+  return (lat, lon) => { const fx = ((lon + 180) / 360 * n - r.x0) * 256, s = Math.sin(lat * D2R), fy = ((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n - r.y0) * 256;
+    return fx >= 45 && fy >= 45 && fx < W - 45 && fy < W - 45; };
+}
+/* what Scout's nearest ring holds at a place (5 and 6: bare rock), or null where it has no such grid */
+function kindAt(sc){
+  const x = sc.rings && sc.rings[0], K = x && x.data && x.data.kind; if (!K || !x.r) return null;
+  const r = x.r, W = x.data.W, n = Math.pow(2, r.z);
+  return (lat, lon) => { const fx = ((lon + 180) / 360 * n - r.x0) * 256, s = Math.sin(lat * D2R), fy = ((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n - r.y0) * 256;
+    return fx < 0 || fy < 0 || fx >= W || fy >= W ? 0 : K[Math.floor(fy) * W + Math.floor(fx)]; };
+}
+/* the height of a place with none on the list: what Scout's surface holds over it, within 20 m of its point */
+function topFrom(sc, r, g0){
+  let hi = 0; const cl = Math.cos(r.lat * D2R);
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const q = sc.heightAt(r.lat + j * 10 / 111320, r.lon + i * 10 / (111320 * cl)); if (q != null && q === q && q - g0 > hi) hi = q - g0; }
+  return hi >= 4 ? Math.min(hi, 400) : 10;
+}
+function clearSpot(sc, r, from, settled){
   if (!sc || !sc.heightAt || !sc.groundAt) return null;
   const g0 = sc.groundAt(r.lat, r.lon); if (g0 == null || g0 !== g0) return null;
-  /* aim at two thirds of the way up the model: for a model file, from the ground it stands on (a dam's foot, not the top of the
-     wall where its origin is); vw: the side to see it from (a dam's downstream face), tried first */
+  /* the model's own ground and height (a dam's foot, not the top of the wall where its origin is); vw: the side to see it from
+     (a dam's downstream face), which scores highest */
   const mm0 = DATA && DATA.all.find(x => x.id === r.fg && x.e); if (mm0 && mm0.e.st) return null;
-  const mm = mm0, base = mm && mm.k === 'M' ? standOn(sc, mm) : g0, top = mm && mm.k === 'M' ? mm.e.t : r.h;
-  const tz = (base == null || base !== base ? g0 : base) + Math.max(2, (top || 10) * 0.67), cl = Math.cos(r.lat * D2R), ns = mm && mm.e.vw != null ? mm.e.vw : r.lat >= 0 ? 0 : 180;
+  const mm = mm0, isM = mm && mm.k === 'M', cl = Math.cos(r.lat * D2R), ns = mm && mm.e.vw != null ? mm.e.vw : r.lat >= 0 ? 0 : 180;
+  const b0 = isM ? standOn(sc, mm) : g0, base = b0 == null || b0 !== b0 ? g0 : b0;
   const at = (b, d) => ({ lat: r.lat + d * Math.cos(b * D2R) / 111320, lon: r.lon + d * Math.sin(b * D2R) / (111320 * cl) });
+  const hAt = (la, lo) => { const v = sc.heightAt(la, lo); return v == null || v !== v ? -1e9 : v; };
+  const top = isM ? mm.e.t : r.h || topFrom(sc, r, g0);
   const TT = treeTops(sc), tree = (la, lo) => TT ? TT(la, lo) : -1e9;
-  const clear = p => {
-    const g = sc.groundAt(p.lat, p.lon), h = sc.heightAt(p.lat, p.lon); if (g == null || h == null || g !== g || h - g > 0.5 || tree(p.lat, p.lon) > g + 2) return false;
-    if (sc.waterAt && sc.waterAt(p.lat, p.lon) === true) return false;
+  const keep0 = Math.max(15, footprintR(r) + 5), selfMax = mm ? keep0 : Math.max(30, Math.min(150, top * 1.5)), wide = Math.max(3, Math.min(30, mm ? keep0 * 0.5 : top * 0.2));
+  /* how much of the subject shows from a spot, 0 to 1, along one line to it. Everything between the eye and the subject's own
+     near side is taken as standing in the way; the near side is where Scout's surface comes down to the ground on the way out
+     from its point (a model has its own outline), so a large building's own walls do not count against it */
+  const show = (p, ez, q) => {
+    const D = metres(p.lat, p.lon, q.lat, q.lon); if (D < 20) return 0;
+    let edge = keep0;
+    if (!mm) { let seen = false, gap = 0; for (let s = 0; s <= Math.min(selfMax, D - 12); s += 3) { const f = 1 - s / D, la = p.lat + (q.lat - p.lat) * f, lo = p.lon + (q.lon - p.lon) * f, g = sc.groundAt(la, lo), up = g != null && g === g && hAt(la, lo) - g > 2.5;
+        if (up) { seen = true; gap = 0; edge = Math.max(edge, s + 3); } else if (seen) { gap += 3; if (gap >= 9) break; } else if (s > 40) break; } }
+    let m = -1e9; const end = D - edge;
+    for (let s = 3; s < end; s += 3) { const f = s / D, la = p.lat + (q.lat - p.lat) * f, lo = p.lon + (q.lon - p.lon) * f, hh = Math.max(hAt(la, lo), tree(la, lo)); if (hh < -1e8) continue; const k = (hh - ez) / s; if (k > m) m = k; }
+    return m < -1e8 ? 1 : Math.max(0, Math.min(1, (base + top - (ez + m * D)) / top));
+  };
+  /* where the eye can stand, and how high: open ground, or bare rock that is about level (a slickrock bench stands above the bare-ground
+     model, and Scout stands you on it); never a roof, a tree or water */
+  const KK = kindAt(sc);
+  const stand = p => {
+    const g0p = sc.groundAt(p.lat, p.lon), h = sc.heightAt(p.lat, p.lon); if (g0p == null || h == null || g0p !== g0p || tree(p.lat, p.lon) > g0p + 2) return null;
+    let g = g0p;
+    if (h - g0p > 0.5) { const k = KK ? KK(p.lat, p.lon) : 0; if (k !== 5 && k !== 6) return null;
+      for (const o of [[3, 0], [-3, 0], [0, 3], [0, -3]]) if (Math.abs(hAt(p.lat + o[1] / 111320, p.lon + o[0] / (111320 * cl)) - h) > 1.5) return null;
+      g = h; }
+    if (sc.waterAt && sc.waterAt(p.lat, p.lon) === true) return null;
     /* round a dam (z0) the reservoir is not marked as water in Scout's land cover, but the survey's ground over water is nearly
        flat: there, ground within 12 m that is level to 60 cm is taken for water (a flat field is passed over too, which does no harm) */
     if (mm && mm.e.z0 != null) { let lo = 1e9, hi = -1e9; for (const dy of [-12, 0, 12]) for (const dx of [-12, 0, 12]) { const q = sc.groundAt(p.lat + dy / 111320, p.lon + dx / (111320 * cl)); if (q != null && q === q) { lo = Math.min(lo, q); hi = Math.max(hi, q); } }
-      if (hi - lo < 0.6) return false; }
-    const ez = g + 1.7, D = metres(p.lat, p.lon, r.lat, r.lon), keep = Math.max(15, footprintR(r) + 5);
-    for (let s = 3; s < D - keep; s += 3) { const f = s / D, la = p.lat + (r.lat - p.lat) * f, lo = p.lon + (r.lon - p.lon) * f, hh = Math.max(sc.heightAt(la, lo) ?? -1e9, tree(la, lo));
-      if (hh == null || hh !== hh || hh < -1e8) continue; if (hh > ez + (tz - ez) * f - 0.3) return false; }
-    return true;
+      if (hi - lo < 0.6) return null; }
+    return g;
   };
-  if (from && clear(from)) return null;
-  const d0 = from ? metres(from.lat, from.lon, r.lat, r.lon) : Math.max(120, Math.min(600, (r.h || 20) * 8)), tries = [];
-  for (const k of [1, 0.6, 1.6]) for (let i = 0; i < 16; i++) { const b = ns + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 22.5; tries.push({ b, d: Math.max(60, Math.min(1000, d0 * k)) }); }
-  tries.sort((a, b) => (Math.abs(((a.b - ns + 540) % 360) - 180) > 90 ? 1 : 0) - (Math.abs(((b.b - ns + 540) % 360) - 180) > 90 ? 1 : 0));
+  /* a spot's score: how much of the subject shows (its middle and both its sides, so a slot between two blocks does not pass), how
+     large it stands in the view (best 6 to 25 degrees tall), not looking down on it, not hemmed in by something close
+     beside the line of sight, and the night sky's side of it */
+  const score = (p, b) => {
+    const g = stand(p); if (g == null) return null;
+    const ez = g + 1.7, D = metres(p.lat, p.lon, r.lat, r.lon); if (D < 20) return null;
+    const mid = show(p, ez, r), bx = Math.atan2((r.lon - p.lon) * cl, r.lat - p.lat); let vis = mid, hem = 0;
+    if (mid > 0) { const ox = Math.cos(bx) * wide / (111320 * cl), oy = -Math.sin(bx) * wide / 111320;
+      vis = (2 * mid + show(p, ez, { lat: r.lat + oy, lon: r.lon + ox }) + show(p, ez, { lat: r.lat - oy, lon: r.lon - ox })) / 4;
+      /* hemmed in: within 80 m of the eye, 15 degrees to either side of the line to the subject, something stands 24 degrees up or more */
+      for (const sd of [-1, 1]) { const bb = bx + sd * 15 * D2R; let m = 0;
+        for (let t = 4; t <= 80 && t < D * 0.6; t += 4) { const hh = Math.max(hAt(p.lat + t * Math.cos(bb) / 111320, p.lon + t * Math.sin(bb) / (111320 * cl)), tree(p.lat + t * Math.cos(bb) / 111320, p.lon + t * Math.sin(bb) / (111320 * cl))); if (hh > -1e8 && (hh - ez) / t > m) m = (hh - ez) / t; }
+        if (m > 0.45) hem += 0.5; } }
+    /* its own height as an angle (best 6 to 25 degrees: a statue on a summit can stand high in the view and still be a speck), and
+       less for craning: its top more than 35 degrees up */
+    const up = Math.atan2(base + top - ez, D) / D2R, ang = Math.atan2(top, D) / D2R;
+    const size = (ang >= 6 && ang <= 25 ? 1 : ang < 6 ? Math.max(0, (ang - 1) / 5) : Math.max(-0.5, (55 - ang) / 30)) - (up > 35 ? Math.min(1, (up - 35) / 30) : 0);
+    const down = Math.max(0, Math.min(1, (ez - (base + top * 0.5)) / Math.max(top, 10)));
+    const side = (1 + Math.cos((b - ns) * D2R)) / 2;
+    /* size scales what shows: from the foot of a 300 m tower all of it is in view and none of it is worth looking at */
+    return { p, vis, s: vis * Math.max(0.1, 0.5 + 0.5 * size) + 0.12 * side - 0.4 * down - 0.25 * hem };
+  };
+  const bear = p => Math.atan2((p.lon - r.lon) * cl, p.lat - r.lat) / D2R;
+  const f0 = from ? score(from, bear(from)) : null;
+  const d0 = from ? metres(from.lat, from.lon, r.lat, r.lon) : Math.max(120, Math.min(600, (r.h || 20) * 8)), ds = [];
+  /* how far the subject itself reaches from its point, where it is a place and not a model: out along eight bearings for as long as
+     Scout's surface stands above the ground, the middle of the eight. The nearest spots tried are 25 m beyond that, so a monastery or
+     a cathedral is not looked at from under its own eaves */
+  let selfR = 0;
+  if (!mm) { const rs = []; for (let b = 0; b < 360; b += 45) { let e = 0, seen = false, gap = 0;
+      for (let s = 0; s <= selfMax; s += 3) { const q = at(b, s), g = sc.groundAt(q.lat, q.lon), up = g != null && g === g && hAt(q.lat, q.lon) - g > 2.5;
+        if (up) { seen = true; gap = 0; e = s + 3; } else if (seen) { gap += 3; if (gap >= 9) break; } else if (s > 40) break; }
+      rs.push(e); }
+    rs.sort((x, y) => x - y); selfR = rs[4]; }
+  const near = Math.max(40, keep0 + 25, selfR + 25);
+  const far = Math.max(near * 2, Math.min(1200, Math.max(top * 9, d0 * 1.6)));
+  for (let d = near; d <= far; d *= 1.2) ds.push(d);
   /* a subject on a summit or a cliff top (Christ the Redeemer stands 136 m above the slope 240 m from it): from close in the
-     hill hides it, so spots farther out are tried after the near ones, up to 3 km, as far as Scout's ground goes */
+     hill hides it, so spots farther out are tried too, up to 3 km, as far as Scout's ground goes */
   let low = g0; for (let i = 0; i < 8; i++) { const q = at(i * 45, d0), gq = sc.groundAt(q.lat, q.lon); if (gq != null && gq === gq && gq < low) low = gq; }
-  if (g0 - low > 30) for (const k of [4, 8, 14]) for (let i = 0; i < 16; i++) tries.push({ b: ns + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 22.5, d: Math.min(3000, (g0 - low) * k) });
-  for (const t of tries) { const p = at(t.b, t.d); if (clear(p)) return p; }
-  return null;
+  if (g0 - low > 30) for (const k of [4, 8, 14]) ds.push(Math.min(3000, (g0 - low) * k));
+  /* only spots inside the detailed ring count (the far ones for a summit apart): beyond it Scout's heights have no buildings, every
+     line looks clear, and the spot chosen turned out blocked once Scout had moved there */
+  let best = null; const IN = ringHas(sc);
+  for (const d of ds) for (let i = 0; i < 48; i++) { const b = ns + i * 7.5, q = at(b, d); if (IN && d <= 1200 && !IN(q.lat, q.lon)) continue; const c = score(q, b); if (c && (!best || c.s > best.s)) best = c; }
+  /* nothing shows a fifth of the subject: stay, unless the place first opened is itself no place to stand (on a roof, in a wood) */
+  if (!best || (best.vis < 0.2 && f0)) return null;
+  /* a spot this chose before (settled) is left only for a much better one, and only when less than half the subject shows from it:
+     Scout's heights shift a little when it moves (buildings near the eye are eased into the ground), and without this it moved
+     three times running at Tokyo Tower */
+  if (f0 && (f0.s >= best.s - 0.12 || (settled && (f0.vis >= 0.5 || f0.s >= best.s - 0.3)))) return null;
+  return best.p;
 }
 /* how far up to look from a spot to a model or a place: at half its height, from Scout's ground at both, so a statue on a summit
    136 m above the spot is about 30 degrees up, not the 4 degrees that suits level ground. null where the ground is not in */
 function aimAlt(sc, r, p){
   if (!sc || !sc.groundAt || !p) return null;
   const g = sc.groundAt(p.lat, p.lon), g0 = sc.groundAt(r.lat, r.lon); if (g == null || g0 == null || g !== g || g0 !== g0) return null;
-  const mm = DATA && DATA.all.find(x => x.id === r.fg && x.e), base = mm && mm.k === 'M' ? standOn(sc, mm) : g0, top = mm && mm.k === 'M' ? mm.e.t : r.h;
+  const mm = DATA && DATA.all.find(x => x.id === r.fg && x.e), base = mm && mm.k === 'M' ? standOn(sc, mm) : g0, top = mm && mm.k === 'M' ? mm.e.t : r.h || topFrom(sc, r, g0);
   const d = metres(p.lat, p.lon, r.lat, r.lon); if (d < 5) return null;
   const tz = (base == null || base !== base ? g0 : base) + Math.max(2, (top || 10) * 0.5);
   return Math.max(-10, Math.min(60, Math.atan2(tz - (g + 1.7), d) / D2R));

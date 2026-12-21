@@ -246,6 +246,23 @@ function arcgis3857(base, extra){
 }
 /* Cloud-optimised GeoTIFF tiles on a projected grid: read only the window the ring needs, at about
    the ring's own resolution, from each tile that touches it */
+/* GeoTIFFs are read a range at a time by the geotiff library, which never gives up on a request. One that hangs (the worker
+   waiting on a bucket) keeps its place on the connection for good, and enough of them stop everything else that goes through
+   the workers: seen 21 December 2026 in a long Scout visit, when buildings, tree heights and the US points all stopped
+   answering until the page was left. So each range request gets 25 seconds and is then dropped */
+function gtOpen(G, href, o){
+  if (!G.BaseClient || !G.fromCustomClient || typeof AbortController === 'undefined') return G.fromUrl(href, o);
+  class Timed extends G.BaseClient {
+    async request({ headers, credentials, signal } = {}) {
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 25000), off = () => ac.abort();
+      if (signal) signal.addEventListener('abort', off);
+      try { const r = await fetch(this.url, { headers, credentials, signal: ac.signal }), buf = await r.arrayBuffer();
+        return { ok: r.ok, status: r.status, getHeader: n => r.headers.get(n), getData: async () => buf }; }
+      finally { clearTimeout(t); if (signal) signal.removeEventListener('abort', off); }
+    }
+  }
+  return G.fromCustomClient(new Timed(href), o);
+}
 async function readCogWindows(ctx, hrefs, proj){
   const G = await GT(), rasters = [];
   const c = ctx.geo, corners = [[c.n, c.w], [c.n, c.e], [c.s, c.w], [c.s, c.e], [(c.n + c.s) / 2, c.w], [(c.n + c.s) / 2, c.e]].map(p => proj(p[0], p[1]));
@@ -253,7 +270,7 @@ async function readCogWindows(ctx, hrefs, proj){
   const N0 = Math.min(...corners.map(p => p[1])) - 20, N1 = Math.max(...corners.map(p => p[1])) + 20;
   await Promise.all(hrefs.map(async href => {
     try {
-      const tif = await G.fromUrl(href, { allowFullFile: false });
+      const tif = await gtOpen(G, href, { allowFullFile: false });
       const img = await tif.getImage();
       const [bx0, by0, bx1, by1] = img.getBoundingBox(), iw = img.getWidth(), ih = img.getHeight();
       const rx = (bx1 - bx0) / iw, ry = (by1 - by0) / ih;
@@ -432,7 +449,7 @@ async function metaCanopy(ctx){
     const href = CFG.proxy.replace(/\/$/, '') + '/canopy/' + quadkey(tx, ty, z) + '.tif';
     try {
       /* bigger reads mean far fewer round trips through the worker to the bucket */
-      const tif = await G.fromUrl(href, { allowFullFile: false, blockSize: CFG.canopyBlock || 4194304 });
+      const tif = await gtOpen(G, href, { allowFullFile: false, blockSize: CFG.canopyBlock || 4194304 });
       let img = await tif.getImage();
       const [bx0, by0, bx1, by1] = img.getBoundingBox();
       /* a grid kilometres across (Shotfinder's) reads the smallest overview still about as fine as it is,
@@ -683,8 +700,10 @@ function ovHeight(q, area){
 let ovViaProxy = null, ovProxyBad = 0;
 async function ovTile(pm, z, tx, ty){
   if (CFG.proxy && ovViaProxy !== false) {
+    /* 20 seconds, then dropped: a request left hanging holds its place on the connection (see gtOpen) */
+    const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 20000) : 0;
     try {
-      const r = await fetch(CFG.proxy + '/buildings/' + z + '/' + tx + '/' + ty);
+      const r = await fetch(CFG.proxy + '/buildings/' + z + '/' + tx + '/' + ty, ac ? { signal: ac.signal } : undefined);
       if (r.status === 204) { ovViaProxy = true; ovProxyBad = 0; return null; }
       if (r.ok) {
         ovViaProxy = true; ovProxyBad = 0;
@@ -696,7 +715,7 @@ async function ovTile(pm, z, tx, ty){
       }
       /* a worker that keeps failing (its own release gone from the archive, as in December 2026) is not asked again this visit */
       if (r.status === 404 || (r.status >= 500 && ++ovProxyBad >= 4)) ovViaProxy = false;
-    } catch (e) {}
+    } catch (e) {} finally { if (tm) clearTimeout(tm); }
   }
   const r = await pm.getZxy(z, tx, ty);
   return r && r.data ? new Uint8Array(r.data) : null;
@@ -1209,7 +1228,7 @@ const SOURCES = [
      raised is left to be drawn as trees. */
 const PT = { base: 'https://s3-us-west-2.amazonaws.com/usgs-lidar-public/', lib: 'https://cdn.jsdelivr.net/npm/laz-perf@0.0.7/lib/worker/',
   index: (() => { try { return new URL('noctography-usgs.json?v=1', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-usgs.json?v=1'; } })(),
-  core: 300, fcore: 300, focus: null, budget: 5e6, outer: true, on: true, stats: null };
+  core: 300, fcore: 300, focus: null, budget: 5e6, outer: true, on: true, open: 70, stats: null };
 let ptIdxP = null, ptPool = null; const ptJobs = new Map();
 function ptIndex(){ return ptIdxP || (ptIdxP = fetch(PT.index).then(r => r.ok ? r.json() : null).then(j => j && j.r ? j.r : null).catch(() => { ptIdxP = null; return null; })); }
 const PT_WORKER = `importScripts(LIB + 'laz-perf.js'); let LP = null; const ready = createLazPerf({ locateFile: f => LIB + f }).then(m => { LP = m; });
@@ -1335,10 +1354,13 @@ async function ptRead(ctx, name, terr, st){
 const PT_M = 20037508.342789244;
 let ptWorkerBad = false;
 async function ptTile(survey, z, x, y, st){
-  const url = CFG.lidar + '/lidar/v1/' + survey + '/' + z + '/' + x + '/' + y, r = await fetch(url);
+  /* a worker that does not answer in 30 seconds counts as failed (the page then reads the points itself): without this a hung
+     request held the whole surface up for two minutes (21 December 2026) */
+  const url = CFG.lidar + '/lidar/v1/' + survey + '/' + z + '/' + x + '/' + y, ac = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 30000) : 0;
+  let r, buf; try { r = await fetch(url, ac ? { signal: ac.signal } : undefined); if (r.ok && r.status !== 204) buf = await r.arrayBuffer(); } finally { if (tm) clearTimeout(tm); }
   if (r.status === 204) return null;
   if (!r.ok) throw new Error('lidar worker ' + r.status);
-  const buf = await r.arrayBuffer(); if (buf.byteLength !== 4112 + 65536 * 3 || new Uint8Array(buf, 0, 4).join() !== '78,76,84,49') throw new Error('lidar tile');
+  if (buf.byteLength !== 4112 + 65536 * 3 || new Uint8Array(buf, 0, 4).join() !== '78,76,84,49') throw new Error('lidar tile');
   const dv = new DataView(buf), u = new Uint16Array(buf, 4112, 65536);
   for (let j = 0; j < 256; j++) { let prev = 0; for (let i = 0, o = j * 256; i < 256; i++) { prev = (prev + u[o + i]) & 65535; u[o + i] = prev; } }
   st.tiles = (st.tiles || 0) + 1; st.built = (st.built || 0) + (/^built/.test(r.headers.get('x-lidar') || '') ? 1 : 0);
@@ -1445,7 +1467,7 @@ async function ptJob(ctx, st){
     for (let i = 0; i < N; i++) { const h = g.hs[i]; if (h === h) { out[i] = terr[i] + (h > 0.3 ? h : 0); n++; } }
     st.share = +(n / N).toFixed(3); st.ms = Math.round(performance.now() - t0);
     if (n < N * 0.02) continue;
-    out.pt = g; out.label = 'USGS 3DEP lidar' + (c[1] ? ' (' + c[1] + ')' : '');
+    out.pt = g; out.label = 'USGS 3DEP lidar' + (c[1] ? ' (' + c[1] + ')' : ''); g.survey = c[0]; g.ft = st.feet ? 0.3048 : 1; g.dz = st.dz;
     return out;
   }
   return null;
@@ -1479,6 +1501,149 @@ async function usgsPoints(ctx){
   const v = await Promise.race([job, Promise.all([others, late(6000)]).then(() => undefined), late(20000)]);
   if (v === undefined) { ctx.ptPending = job.then(x => !!x, () => false); return null; }
   return v;
+}
+/* Openings under rock round the subject (a natural arch, a rock bridge), from the survey's own points (21 December 2026).
+   A surface holds one height a pixel, so an arch stands as a wall. Here the points within PT.open metres of the subject Scout is
+   aimed at are read again, every level of the survey, and kept as columns: one list of heights a pixel. Over a rock pixel
+   whose points fall into two groups with nothing between them (4 m or more, and most of the column's height), the lower group is
+   the ground under the span and the upper group is the span. The laser sees a span's top and, at its edges, its sides, never
+   its underside: the underside is put at the lowest point of the upper group within two pixels, at least a metre under the top.
+   Each such pixel goes down to its lower group in the surface (and in the bare ground, where that stood higher), and is handed
+   back as a block in the air (hang) from the underside to the top, marked rock so that Scout HD draws it with the photograph, as
+   it does rock, and not as a building.
+   Only read where rock stands 5 m or more near the subject; about 3 to 6 MB the first time (Delicate Arch), then kept with the
+   ring. Returns the blocks, null for none, or a promise (the read is still on its way: Scout comes back) */
+const ptOpenJobs = new Map();
+async function ptColumns(name, B, W, i0, j0, n){
+  const base = PT.base + name + '/', ept = await fetch(base + 'ept.json').then(r => r.ok ? r.json() : null);
+  if (!ept || !ept.bounds || String((ept.srs || {}).horizontal) !== '3857' || ept.dataType !== 'laszip') return null;
+  const b = ept.bounds, S = b[3] - b[0], pm = (B.x1 - B.x0) / W, box = { x0: B.x0 + i0 * pm, x1: B.x0 + (i0 + n) * pm, y1: B.y1 - j0 * pm, y0: B.y1 - (j0 + n) * pm };
+  const H = new Map(), key = q => q.join('-');
+  const loadH = async k => { const j = await fetch(base + 'ept-hierarchy/' + k + '.json').then(r => r.ok ? r.json() : null); if (j) for (const q in j) H.set(q, j[q]); else H.set(k, 0); };
+  await loadH('0-0-0-0');
+  let level = [[0, 0, 0, 0]]; const picks = [];
+  for (let d = 0; d <= 24 && level.length; d++) {
+    const ptr = level.filter(q => H.get(key(q)) === -1);
+    for (let i = 0; i < ptr.length; i += 6) await Promise.all(ptr.slice(i, i + 6).map(q => loadH(key(q))));
+    const next = [], sz = S / Math.pow(2, d), half = sz / 2;
+    for (const q of level) {
+      const c = H.get(key(q)); if (c === undefined || c === -1) continue;
+      /* a node high in the tree spreads its points over kilometres: it is read only if about 300 of them or more fall in the box */
+      if (c > 0) { const x0 = b[0] + q[1] * sz, y0 = b[1] + q[2] * sz, ox = Math.max(0, Math.min(box.x1, x0 + sz) - Math.max(box.x0, x0)), oy = Math.max(0, Math.min(box.y1, y0 + sz) - Math.max(box.y0, y0));
+        if (c * ox * oy / (sz * sz) >= 300) picks.push(key(q)); }
+      for (let e = 0; e < 8; e++) { const x = q[1] * 2 + (e & 1), y = q[2] * 2 + ((e >> 1) & 1), z = q[3] * 2 + (e >> 2), x0 = b[0] + x * half, y0 = b[1] + y * half;
+        if (x0 > box.x1 || x0 + half < box.x0 || y0 > box.y1 || y0 + half < box.y0) continue;
+        const ck = (d + 1) + '-' + x + '-' + y + '-' + z; if (H.has(ck)) next.push([d + 1, x, y, z]); }
+    }
+    level = next;
+  }
+  if (!picks.length || picks.length > 60) return null;
+  const pool = ptWorkers(), q = { W: n, x0: box.x0, y1: box.y1, k: 1 / pm }, cols = new Map(); let bytes = 0, bad = 0;
+  await Promise.all(picks.map(async k => { const r = await pool.run({ ...q, url: base + 'ept-data/' + k + '.laz' }); if (!r || r.err) { bad++; return; } bytes += r.bytes;
+    for (let i = 0; i < r.px.length; i++) { const c = r.pc[i] & 31; if (c === 7 || c === 18) continue; const p = r.px[i]; let a = cols.get(p); if (!a) cols.set(p, a = []); a.push(r.pz[i]); } }));
+  if (bad > picks.length / 3) return null;
+  return { cols, n, i0, j0, bytes, nodes: picks.length };
+}
+function ptOpen(ctx, g, surface, terrain, kind, can){
+  const W = ctx.W, B = ctx.box, pm = (B.x1 - B.x0) / W;
+  /* kind 6: rock that Scout HD leaves sharp (its 3 by 3 median would wear a leg two pixels wide down to a stump, and fill a narrow
+     opening): the changed pixels, and the rock within two pixels of a span */
+  const again = () => { for (const e of g.open.px) { const p = e[0], t = terrain[p]; if (t === t) { if (e[1] < t) terrain[p] = e[1]; surface[p] = e[1]; kind[p] = 6; g.hs[p] = Math.max(0, e[1] - t); } }
+    for (const p of g.open.sharp) if (kind[p] === 5 || (kind[p] === 0 && g.hs[p] >= 2.5)) kind[p] = 6; return g.open.blocks; };
+  if (g.open) return g.open.blocks.length ? again() : null;
+  const fo = ctx.ptFocus; if (!fo || !g.survey || !PT.open || typeof Worker === 'undefined') return null;
+  /* not where a foreground model stands at the subject: a lookout's cab on its legs is the model's to draw */
+  try { const NF = window.NoctoForegrounds; if (NF && NF.near && NF.near(fo.lat, fo.lon, 40).length) return null; } catch (e) {}
+  const mpp = pm * Math.cos(ctx.lat * D2R), R = Math.ceil(PT.open / mpp), n = 2 * R + 1, hs = g.hs;
+  const i0 = Math.round((mercX(fo.lon) - B.x0) / pm) - R, j0 = Math.round((B.y1 - mercY(fo.lat)) / pm) - R;
+  if (i0 < 1 || j0 < 1 || i0 + n > W - 1 || j0 + n > W - 1) return null;
+  let rock = 0; for (let j = 0; j < n; j++) for (let i = 0, o = (j0 + j) * W + i0; i < n; i++) if (kind[o + i] === 5 && hs[o + i] >= 5) rock++;
+  if (rock < 6) return null;
+  const key = [g.survey, B.x0, B.y0, W, i0, j0].join('/'); let job = ptOpenJobs.get(key);
+  if (!job) { job = ptColumns(g.survey, B, W, i0, j0, n).catch(() => null); job.then(v => { job.v = v; job.done = true; }); ptOpenJobs.set(key, job); if (ptOpenJobs.size > 3) ptOpenJobs.delete(ptOpenJobs.keys().next().value); }
+  if (!job.done) return job;
+  const C = job.v; if (!C) return null;
+  /* heights here are above sea level, from the points alone: under a wide bridge the bare-ground model is smeared across the
+     gap (at Rainbow Bridge it runs 26 to 49 m above the creek bed), so nothing below is measured from it */
+  const lo = new Float32Array(n * n).fill(NaN), hi = new Float32Array(n * n).fill(1e9), top = new Float32Array(n * n).fill(NaN), bot = new Float32Array(n * n).fill(NaN), gr = new Float32Array(n * n), cand = new Uint8Array(n * n);
+  for (const [q, a] of C.cols) { const i = q % n, j = (q - i) / n, p = (j0 + j) * W + i0 + i, t = terrain[p], k0 = kind[p], cn = can ? can[p] : NaN; if (a.length < 3 || !(t === t) || t === 0) continue;
+    const z = Float32Array.from(a).sort(), zb = z[0] * g.ft - g.dz, u = z[z.length - 1] * g.ft - g.dz; bot[q] = zb; top[q] = u;
+    if (k0 === 2 || k0 === 3 || k0 === 4 || a.length < 5) continue;
+    /* rock for sure (kind 5, or the tree model sees no tree here), or not known: then only a wide, clean gap counts */
+    const sure = k0 === 5 || (cn === cn && cn < 1.5); if (!sure && cn === cn) continue;
+    let gap = 0, at = 0; for (let e = 1; e < z.length; e++) { const d = z[e] - z[e - 1]; if (d > gap) { gap = d; at = e; } }
+    gap *= g.ft; const l = z[at - 1] * g.ft - g.dz, h = z[at] * g.ft - g.dz;
+    if (gap < 4 || u - l < 6 || (at < 2 && gap < 8) || z.length - at < 2 || gap < 0.45 * (u - l) || l - zb > 0.5 * (u - zb) + 3 || (!sure && (gap < 6 || gap < 0.7 * (u - l)))) continue;
+    lo[q] = l; hi[q] = h; gr[q] = gap / (u - l); cand[q] = 1; }
+  /* a pixel that straddles the edge of a cliff or a fin has the top and the ground beside it too: such pixels lie in a line one
+     wide, so only pixels in a block of four are kept (1); the rest of what follows marks 2: span with no ground seen, 3: shadow */
+  const keep = new Uint8Array(n * n), in4 = (i, j) => i >= 0 && j >= 0 && i < n - 1 && j < n - 1 && cand[j * n + i] && cand[j * n + i + 1] && cand[(j + 1) * n + i] && cand[(j + 1) * n + i + 1];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (cand[j * n + i] && (in4(i, j) || in4(i - 1, j) || in4(i, j - 1) || in4(i - 1, j - 1))) keep[j * n + i] = 1;
+  /* The laser reaches the ground under a span only from the side it comes in on, so the far half of a span has its top and
+     nothing under it, and beyond that there may be shadow with no points at all. From each kept pixel, each side the ground was
+     seen from is found (open ground reached through such pixels), and the line is carried on the other way: through such
+     pixels, then up to four with no ground seen and a top that carries on from the last (the rest of the span), then up to
+     four of shadow, and it must come out on open ground. Then those pixels are span and shadow too; a cliff behind an overhang
+     never comes out. A wide span (Rainbow Bridge, 10 m across) has the ground seen only at its two edges, each a line one pixel
+     wide: those count, and up to eight pixels of span between them, where both edges have a clean gap (six tenths of the height or
+     more: the side of a fin or a cliff sends points back all the way down, an edge in the air does not). Open ground: points
+     within 3 m of each other, no higher than the ground under the span allowing for a slope */
+  const inb = (x, y) => x >= 0 && y >= 0 && x < n && y < n, seen = q => bot[q] === bot[q], open = (q, l, k) => seen(q) && !cand[q] && top[q] - bot[q] < 3 && top[q] < l + 3 + 0.7 * k * mpp;
+  const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]], mark = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i; if (!cand[q]) continue; const kq = keep[q] === 1; if (!kq && gr[q] < 0.6) continue;
+    for (const d of DIR) { let x = i, y = j, k = 0; do { x += d[0]; y += d[1]; k++; } while (k < 8 && inb(x, y) && cand[y * n + x]);
+      if (!inb(x, y) || !open(y * n + x, lo[q], k)) continue;
+      let nt = 0, nv = 0, far = 0, fr = 1, pt = top[q], so = hi[q], ok = false; const path = []; x = i; y = j;
+      for (k = 1; k <= 24; k++) { x -= d[0]; y -= d[1]; if (!inb(x, y)) break; const e = y * n + x;
+        if (cand[e]) { if (nv) break; if (nt) { far++; if (gr[e] < fr) fr = gr[e]; } if (hi[e] < so) so = hi[e]; path.push([e, 1]); pt = top[e]; continue; }
+        if (open(e, lo[q], k)) { ok = true; break; }
+        if (!seen(e)) { if (++nv > 4) break; path.push([e, 3]); continue; }
+        if (nv || far || bot[e] < lo[q] + 4 || Math.abs(top[e] - pt) > 6 || ++nt > 8) break;
+        path.push([e, 2]); pt = top[e]; }
+      const both = far >= 1 && fr >= 0.6;
+      if (ok && (both || (kq && nt <= 4))) { mark.push([q, 1, lo[q], so]); for (const m of path) mark.push([m[0], m[1], lo[q], so]); } } }
+  for (const m of mark) { const e = m[0]; if (keep[e] === 1) continue; if (m[1] === 1) { keep[e] = 1; continue; } if (m[1] === 2 || !keep[e]) keep[e] = m[1]; if (!(lo[e] <= m[2])) lo[e] = m[2]; if (m[1] === 2 && m[3] < hi[e]) hi[e] = m[3]; }
+  /* a pixel left standing inside a span (too few points for a gap to show, or a top with nothing seen under it on any line)
+     would stand as a needle under it: where the span carries on at both sides of it, straight across, it is span too */
+  for (let pass = 0; pass < 2; pass++) { const add = [];
+    for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const q = j * n + i; if (keep[q]) continue;
+      for (const d of [[1, 0], [0, 1], [1, 1], [1, -1]]) { const a = (j + d[1]) * n + i + d[0], b = (j - d[1]) * n + i - d[0];
+        if (!(keep[a] === 1 || keep[a] === 2) || !(keep[b] === 1 || keep[b] === 2)) continue;
+        const tq = seen(q) ? top[q] : (top[a] + top[b]) / 2; if (Math.abs(tq - top[a]) > 6 && Math.abs(tq - top[b]) > 6) continue;
+        add.push([q, Math.min(lo[a], lo[b]), Math.min(hi[a], hi[b]), tq]); break; } }
+    for (const m of add) { keep[m[0]] = 2; lo[m[0]] = m[1]; hi[m[0]] = m[2]; top[m[0]] = m[3]; } }
+  /* and a sliver left standing at the edge of a span (one or two pixels with the span's top over them but no clean gap of their
+     own): raised, next to the span, at about its height, and with at most one raised neighbour that is not span. A leg or an
+     abutment has more rock beside it and stays */
+  { const add = [], sp = e => keep[e] === 1 || keep[e] === 2;
+    for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const q = j * n + i; if (keep[q] || !seen(q)) continue;
+      let ref = -1, solid = 0;
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const e = (j + b) * n + i + a; if (sp(e)) { if (ref < 0 || lo[e] < lo[ref]) ref = e; } }
+      if (ref < 0 || top[q] < lo[ref] + 4 || Math.abs(top[q] - top[ref]) > 6) continue;
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const e = (j + b) * n + i + a; if (!keep[e] && seen(e) && top[e] > lo[ref] + 4) solid++; }
+      if (solid <= 1) add.push([q, lo[ref], hi[ref]]); }
+    for (const m of add) { keep[m[0]] = 2; lo[m[0]] = m[1]; hi[m[0]] = m[2]; } }
+  /* px: each pixel that changes, with the height its ground goes to (the bare ground goes down with it where it stood higher);
+     blocks: the span over it, in metres above that ground */
+  const px = [], blocks = [], lonX = x => x / PT_M * 180, latY = y => (2 * Math.atan(Math.exp(y / PT_M * Math.PI)) - Math.PI / 2) / D2R;
+  let spans = 0;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i, kq = keep[q]; if (!kq) continue;
+    const p = (j0 + j) * W + i0 + i, t = terrain[p]; if (!(t === t) || !(lo[q] === lo[q])) continue;
+    if (kq === 3) { px.push([p, +lo[q].toFixed(2)]); continue; }
+    let so = hi[q]; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const x = i + a, y = j + b; if (!inb(x, y) || !(keep[y * n + x] === 1 || keep[y * n + x] === 2)) continue; if (hi[y * n + x] < so) so = hi[y * n + x]; }
+    so = Math.min(so, top[q] - 1); if (so < lo[q] + 2) continue;
+    const x0 = B.x0 + (i0 + i) * pm, y1 = B.y1 - (j0 + j) * pm, w = lonX(x0), e = lonX(x0 + pm), nn = latY(y1), ss = latY(y1 - pm), tf = Math.min(t, lo[q]);
+    px.push([p, +lo[q].toFixed(2)]); spans++;
+    blocks.push({ h: +(top[q] - tf).toFixed(2), mh: +(so - tf).toFixed(2), pts: Float64Array.of(w, nn, e, nn, e, ss, w, ss), c: [(w + e) / 2, (nn + ss) / 2], roof: { shape: 'flat', rh: 0, rock: 1 }, hang: 1, k: p }); }
+  /* and where there is a span, plain ground in the box that the points put 4 m or more under the bare-ground model goes down to
+     the points: the smear beside the bridge, which would stand in front of the opening */
+  if (spans) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i; if (keep[q] || cand[q] || !seen(q) || top[q] - bot[q] >= 3) continue;
+    const p = (j0 + j) * W + i0 + i, t = terrain[p]; if (t === t && top[q] < t - 4) px.push([p, +top[q].toFixed(2)]); }
+  const sharp = []; { const mk = new Uint8Array(n * n); for (const b of blocks) { const i = b.k % W - i0, j = (b.k - b.k % W) / W - j0; for (let y = Math.max(0, j - 2); y <= Math.min(n - 1, j + 2); y++) for (let x = Math.max(0, i - 2); x <= Math.min(n - 1, i + 2); x++) mk[y * n + x] = 1; }
+    for (let q = 0; q < n * n; q++) if (mk[q]) sharp.push((j0 + (q - q % n) / n) * W + i0 + q % n); }
+  g.open = { px, blocks, sharp };
+  if (PT.stats) PT.stats.open = { blocks: blocks.length, nodes: C.nodes, bytes: C.bytes };
+  return blocks.length ? again() : null;
 }
 /* What a ring asks for is kept for a little while by the ring's own box (ringMemo): when the points or the tree heights come
    late, Scout asks for the whole ring again, and without this the bare ground, the tree heights and the buildings were all
@@ -1575,8 +1740,8 @@ async function fetchFor(ctx){
   }
   /* a point surface still on its way: Scout comes back for it; one that is here says which of its raised pixels are solid */
   if (ctx.ptPending) pending = ctx.ptPending;
-  let ptk = null;
-  if (surface && surface.pt) { const can = await within(rm(ctx, 'can', metaCanopy).catch(() => null), ctx.patient ? 30000 : 12000); ptk = ptKind(ctx, surface, terrain, can); }
+  let ptk = null, ptCan = null; const ptG = surface && surface.pt ? surface.pt : null;
+  if (surface && surface.pt) { const can = await within(rm(ctx, 'can', metaCanopy).catch(() => null), ctx.patient ? 30000 : 12000); ptk = ptKind(ctx, surface, terrain, can); ptCan = can; }
   else if (surface && terrain && used && used.rock) { const can = await within(rm(ctx, 'can', metaCanopy).catch(() => null), ctx.patient ? 30000 : 12000);
     ptk = rockKind(ctx, surface, terrain, can, used.rock); if (can && ptk) credits.push('Canopy height \u00a9 Meta and WRI');
     /* the tree model did not answer (in testing it often failed on a first visit, and twice hung for minutes): it is asked
@@ -1628,6 +1793,11 @@ async function fetchFor(ctx){
     }
   }
   if (ptk) { if (!kind) kind = ptk; else for (let i = 0; i < kind.length; i++) if (!kind[i] && ptk[i]) kind[i] = ptk[i]; }
+  /* openings under rock round the subject (ptOpen): the read is given a while, and if it is still on its way Scout comes back */
+  if (ptG && surface && terrain && kind && ctx.ptFocus) { try { let op = ptOpen(ctx, ptG, surface, terrain, kind, ptCan);
+      if (op && op.then) { const job = op; await within(job, ctx.patient ? 60000 : 20000); op = ptOpen(ctx, ptG, surface, terrain, kind, ptCan);
+        if (op && op.then) { op = null; if (!ctx.patient) { const p0 = pending, p1 = within(job, 60000).then(() => true); pending = p0 ? Promise.all([p0, p1]).then(() => true) : p1; } } }
+      if (op && op.length) hang = (hang || []).concat(op); } catch (e) {} }
   if (!surface && !terrain) return null;
   if (surface || terrain) degraded = degraded && !names.some(n => cands.some(c => c.name === n));
   return { surface, terrain, kind, name: names.join(' + '), credit: credits.join(' \u00b7 '), terrainOnly: !surface, pending, degraded, hang };

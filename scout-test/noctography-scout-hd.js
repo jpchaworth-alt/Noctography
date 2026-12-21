@@ -761,6 +761,10 @@ function farMesh(x, list, lat, lon){
       const h = gAt(lo, la); if (h === h && h < g) g = h;
     }
     if (!(g < Infinity)) continue;
+    /* a block of rock in the air (the span of a natural arch, one pixel of the surface: noctography-surfaces.js ptOpen) stands on
+       its own pixel's bare ground, as the surface round it does, and is lit and coloured as ground, not as a building */
+    const rock = !!(b.roof && b.roof.rock), vRock = v;
+    if (rock && BARE && b.k >= 0 && b.k < BARE.length) { const bb = BARE[b.k]; if (bb === bb && bb != null && bb !== 0) g = bb; }
     for (let i = 0, j = m - 1; i < m; j = i++) a += XY[j * 2] * XY[i * 2 + 1] - XY[i * 2] * XY[j * 2 + 1];
     const ord = a >= 0 ? (i => i) : (i => m - 1 - i);
     const cb = bearingDist(lat, lon, b.c[1], b.c[0]), curv = cb.d * cb.d / (2 * R_EFF);
@@ -806,6 +810,7 @@ function farMesh(x, list, lat, lon){
     const t0 = v;
     for (let k = 0; k < m; k++) { const p = ord(k), tp = b.taper || 1; put(ox + (XY[p * 2] - ox) * tp, oy + (XY[p * 2 + 1] - oy) * tp, zt, 0, 0, 1, u0, v0); }
     for (let k = 1; k < m - 1; k++) { idx[q++] = t0; idx[q++] = t0 + k; idx[q++] = t0 + k + 1; }
+    if (rock) for (let k = vRock; k < v; k++) can[k * 2 + 1] = 0;
   }
   return { pos: pos.subarray(0, v * 3), uv: uv.subarray(0, v * 2), nrm: nrm.subarray(0, v * 3), can: can.subarray(0, v * 2), idx: idx.subarray(0, q), count: q };
 }
@@ -1100,7 +1105,8 @@ class Scene {
       const a = win.subarray(0, k).sort(); med[j * W + i] = a[k >> 1];
     }
     /* building outlines stay sharp: the median would round every corner */
-    if (kind) for (let i = 0; i < med.length; i++) if ((kind[i] === 2 || kind[i] === 3) && surf[i] === surf[i]) med[i] = surf[i];
+    /* and rock round a natural arch (kind 6, from ptOpen in noctography-surfaces.js): a leg two pixels wide would be worn to a stump */
+    if (kind) for (let i = 0; i < med.length; i++) if ((kind[i] === 2 || kind[i] === 3 || kind[i] === 6) && surf[i] === surf[i]) med[i] = surf[i];
     /* Anything tall with a smooth, level top that no map marks (an unmapped roof, a wall, a tank)
        is not a wood either: a tree crown is never flat to within half a metre across 8 m. */
     const flat = new Uint8Array(surf.length);
@@ -1196,7 +1202,7 @@ class Scene {
       /* 5: rock, or a structure no map has, from a point surface (ptKind in noctography-surfaces.js): ground at its full height,
          never trees and never a grey block */
       const b0 = bareAt(i, j), isB = (!!kind && (kind[k] === 2 || kind[k] === 3) && (b0 !== b0 || v - b0 > 1.5)) || (!!flat[k] && b0 === b0 && v - b0 > 3) || (!!smask && !!smask[k] && (b0 !== b0 || v - b0 > 1.5));
-      if (!isB && kind && kind[k] === 5) { H[k] = v; continue; }
+      if (!isB && kind && (kind[k] === 5 || kind[k] === 6)) { H[k] = v; continue; }
       if (isB) bldW[k] = 1;
       else if (b0 === b0) canopy[k] = ss(1.5, 5, v - b0);
       const d = Math.hypot(i - ci, j - cj) * m;

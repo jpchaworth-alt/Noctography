@@ -24,9 +24,9 @@
   <script src="../noctography-offline.js?v=2"></script>
   <script src="../noctography-comp.js?v=2.0.1"></script>
   <script src="../noctography-sync.js?v=4"></script>
-  <script src="./noctography-surfaces.js?v=test8"></script>
-  <script src="./noctography-scout-hd.js?v=test10"></script>
-  <script src="./noctography-foregrounds.js?v=test11"></script>
+  <script src="./noctography-surfaces.js?v=test9"></script>
+  <script src="./noctography-scout-hd.js?v=test11"></script>
+  <script src="./noctography-foregrounds.js?v=test12"></script>
   <script src="./noctography-ar.js?v=test2"></script>
 <script src="../noctography-eclipse-data.js?v=3"></script>
 <script src="../noctography-eclipse.js?v=7"></script>
@@ -1552,22 +1552,35 @@ class Component extends DCLogic {
   /* a foreground model picked from the search: the pin goes on it and you stand a few of its heights to the north of it
      (to the south, below the equator; a dam, on its downstream side), facing it, with the map open so you can choose your own spot */
   async openModel(r) {
+    const tok = this._omTok = (this._omTok || 0) + 1;
     const NF = window.NoctoForegrounds, st = NF && NF.standFor ? NF.standFor(r) : { lat: r.lat, lon: r.lon }, D = Math.PI / 180;
     /* the way to face from a spot: towards the model */
     const face = p => (Math.atan2(Math.sin((r.lon - p.lon) * D) * Math.cos(r.lat * D), Math.cos(p.lat * D) * Math.sin(r.lat * D) - Math.sin(p.lat * D) * Math.cos(r.lat * D) * Math.cos((r.lon - p.lon) * D)) / D + 360) % 360;
     /* the US survey points are read in full detail round the subject as well as round you (noctography-surfaces.js, PT.focus) */
     try { const P = window.NoctoSurfaces && window.NoctoSurfaces.points; if (P) P.focus = { lat: r.lat, lon: r.lon }; } catch (e) {}
     await this.openPlace({ name: r.name, area: r.name, lat: st.lat, lon: st.lon, az: face(st), alt: 4 }, { map: true, fresh: true });
+    if (this._omTok !== tok) return;
     this.fgSet({ lat: r.lat, lon: r.lon });
-    /* once Scout has the ground and the survey round it, move to a spot with a clear view of the model, unless you have moved since */
+    /* once Scout has the ground and the survey round it, move to a spot with a clear view of the model, unless you have moved since.
+       The surface can come in two goes (trees and mapped buildings first, a survey's own points up to a minute later), and a spot
+       chosen on the first can be wrong on the second. So the choice is made again each time the surface changes, for up to 90
+       seconds and three moves, for as long as you have neither moved nor turned the view yourself (21 December 2026; before, it
+       was made once, after 20 seconds at most, on whatever had loaded) */
     if (!NF || !NF.clearSpot) return;
-    const here = () => { const p = this.loc(); return p && Math.abs(p.lat - st.lat) < 1e-7 && Math.abs(p.lon - st.lon) < 1e-7; };
-    for (let i = 0; i < 40; i++) { await new Promise(q => setTimeout(q, 500)); const sc = this.sc; if (!here()) return; if (sc && Math.abs(sc.lat - st.lat) < 1e-7 && sc.surfaceInfo && sc.surfaceInfo.state !== 'loading') break; }
-    const p = here() ? NF.clearSpot(this.sc, r, st) : null;
+    const at = q => { const p = this.loc(); return p && Math.abs(p.lat - q.lat) < 1e-7 && Math.abs(p.lon - q.lon) < 1e-7; };
     /* and look up or down to it from Scout's ground (aimAlt): a statue on a summit is well above the 4 degrees that suit level ground */
     const up = q => { const a = NF.aimAlt ? NF.aimAlt(this.sc, r, q) : null; return a == null ? 4 : Math.round(a * 10) / 10; };
-    if (p && here()) { await this.openPlace({ name: r.name, area: r.name, lat: p.lat, lon: p.lon, az: face(p), alt: up(p) }, { map: this.state.mapOn, fresh: true }); this.fgSet({ lat: r.lat, lon: r.lon }); }
-    else if (here() && this._view) { this._view.alt = up(st); this.syncView(); this.dirty(); }
+    /* a later call (another place picked: tok) ends this one */
+    let cur = st, seen = null, az0 = null, moves = 0; const t0 = Date.now();
+    while (Date.now() - t0 < 90000) {
+      await new Promise(q => setTimeout(q, 500)); const sc = this.sc; if (this._omTok !== tok || !at(cur)) return;
+      if (az0 != null && this._view && Math.abs(((this._view.az - az0 + 540) % 360) - 180) > 0.05) return;
+      if (!sc || Math.abs(sc.lat - cur.lat) > 1e-7 || !sc.surfaceInfo || sc.surfaceInfo.state === 'loading' || sc.surfaceInfo === seen) continue;
+      seen = sc.surfaceInfo;
+      const p = moves < 3 ? NF.clearSpot(sc, r, cur, moves > 0) : null;
+      if (p) { await this.openPlace({ name: r.name, area: r.name, lat: p.lat, lon: p.lon, az: face(p), alt: up(p) }, { map: this.state.mapOn, fresh: true }); if (this._omTok !== tok) return; this.fgSet({ lat: r.lat, lon: r.lon }); cur = p; moves++; seen = null; az0 = null; continue; }
+      if (this._view) { this._view.alt = up(cur); this.syncView(); this.dirty(); az0 = this._view.az; }
+    }
   }
   fgPin() {
     if (this._fgPin === undefined) { try { this._fgPin = JSON.parse(localStorage.getItem('noctography.scout.fgpin') || 'null'); } catch (e) { this._fgPin = null; } }
