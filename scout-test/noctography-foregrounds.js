@@ -272,7 +272,7 @@ function buildLighthouse(L){ const S = new Soup(); lighthouse(S, L);
 function buildMill(P){ const S = new Soup(); if (P.type === 'P') post(S, P); else tower(S, P); return S; }
 
 /* ---------------- the catalogue ---------------- */
-const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=8', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=8'; } })();
+const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=9', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=9'; } })();
 const BASE = DATA_URL.replace(/[^/]*$/, ''), FG_DIR = '../foregrounds/';
 const RANGE = 20000;                 /* metres: as far as Scout draws its own lighthouses */
 const SAME = 30;                     /* metres: Scout's own rule for a landmark drawn by hand and its list block beside it */
@@ -547,7 +547,7 @@ function norm(s){ return String(s || '').replace(/['\u2019]/g, '').toLowerCase()
 /* Places worth pointing a camera at that have no model (yet): the 12,303 of the candidate list, from lighthouses to mountains,
    with a kind, the place and the country. Fetched once, the first time someone searches. A place found this way opens like a
    model: the pin on it, and a spot with a clear view of it (subj) */
-const PLACES_URL = BASE + 'noctography-places.json?v=2';
+const PLACES_URL = BASE + 'noctography-places.json?v=3';
 const PKIND = { L: ['Lighthouse', 20], C: ['Castle', 25], H: ['Church', 35], T: ['Temple', 25], W: ['Tower', 50], M: ['Monument', 25], B: ['Bridge', 40],
   D: ['Landmark', 60], I: ['Windmill', 15], A: ['Ancient site', 5], N: ['Natural feature', 120], U: ['Hut', 6], R: ['Tree', 12] };
 let placesP = null, placesFail = 0;
