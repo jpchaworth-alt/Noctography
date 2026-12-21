@@ -272,7 +272,7 @@ function buildLighthouse(L){ const S = new Soup(); lighthouse(S, L);
 function buildMill(P){ const S = new Soup(); if (P.type === 'P') post(S, P); else tower(S, P); return S; }
 
 /* ---------------- the catalogue ---------------- */
-const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=6', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=6'; } })();
+const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=7', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=7'; } })();
 const BASE = DATA_URL.replace(/[^/]*$/, ''), FG_DIR = '../foregrounds/';
 const RANGE = 20000;                 /* metres: as far as Scout draws its own lighthouses */
 const SAME = 30;                     /* metres: Scout's own rule for a landmark drawn by hand and its list block beside it */
@@ -309,7 +309,7 @@ function catOf(m){
   if (!CATS.has(m.cat)) {
     const name = m.cat, c = {};
     const drop = () => setTimeout(() => CATS.delete(name), 60000);
-    c.p = fetch(BASE + FG_DIR + name + '?v=1').then(r => r.ok ? r.json() : null).then(j => {
+    c.p = fetch(BASE + FG_DIR + name + '?v=2').then(r => r.ok ? r.json() : null).then(j => {
       if (!j) { drop(); return; }
       const by = new Map(DATA.all.filter(x => x.cat === name).map(x => [x.id, x]));
       for (const e of j) { const x = by.get(e.i); if (x) x.e = e; }
@@ -563,9 +563,10 @@ async function search(q, n){
   const want = norm(q); if (want.length < 3 || !NF.on) return [];
   n = n || 4;
   const D = await load(), words = want.split(' '), hits = [];
-  /* hs: one of a group (each of Velika Planina's herdsmen's huts has its own model, so each stands on its own ground), left out of
-     the search so that the group's own entry comes up instead */
-  if (D) for (const m of D.all) { if (m.e && m.e.hs) continue; if (!words.every(w => m.key.indexOf(w) >= 0)) continue; hits.push({ m, rank: rankOf(m.key, want) }); }
+  /* hs: 1 on a model file: one of a group (each of Velika Planina's herdsmen's huts has its own model, so each stands on its own ground), left out of
+     the search so that the group's own entry comes up instead. (A world lighthouse's hs is something else, where its height came
+     from; until 21 December 2026 that hid every one whose area file had loaded) */
+  if (D) for (const m of D.all) { if (m.k === 'M' && m.e && m.e.hs === 1) continue; if (!words.every(w => m.key.indexOf(w) >= 0)) continue; hits.push({ m, rank: rankOf(m.key, want) }); }
   hits.sort((a, b) => a.rank - b.rank || a.m.name.length - b.m.name.length || (a.m.name < b.m.name ? -1 : 1));
   const out = hits.slice(0, n).map(({ m }) => ({ name: m.name, sub: (m.label || KIND[m.k]) + (m.area ? ', ' + m.area : ''), lat: m.lat, lon: m.lon, fg: m.id, h: m.h }));
   if (out.length >= n) return out;
