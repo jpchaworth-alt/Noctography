@@ -406,9 +406,10 @@ async function structures(o, list){
       else for (const p of m.e.fp) put(p, m.e.sink);
       continue;
     }
-    /* thin: the radius of a windmill's sails. Scout HD cuts the thin lump the survey made of the real sails inside it */
+    /* thin: the radius of a windmill's sails. Scout HD cuts the thin lump the survey made of the real sails inside it.
+       tower: a lighthouse abroad, built from a description; Scout HD clears the map's building round it as well (21 December 2026) */
     out.push({ h: 0.01, mh: 0, pts: circle(m.lat, m.lon, footprint(m), 16), c: [m.lon, m.lat], d, taper: 1, roof: { shape: 'flat', rh: 0 }, hand: 'model ' + m.name, fg: m.id, fgH: m.h,
-      thin: m.k === 'W' && m.e.sails ? m.e.sails.R + 1.5 : 0 }); }
+      thin: m.k === 'W' && m.e.sails ? m.e.sails.R + 1.5 : 0, tower: m.id.slice(0, 3) === 'lw-' ? 1 : 0 }); }
   return out;
 }
 
@@ -546,7 +547,7 @@ function norm(s){ return String(s || '').replace(/['\u2019]/g, '').toLowerCase()
 /* Places worth pointing a camera at that have no model (yet): the 12,303 of the candidate list, from lighthouses to mountains,
    with a kind, the place and the country. Fetched once, the first time someone searches. A place found this way opens like a
    model: the pin on it, and a spot with a clear view of it (subj) */
-const PLACES_URL = BASE + 'noctography-places.json?v=1';
+const PLACES_URL = BASE + 'noctography-places.json?v=2';
 const PKIND = { L: ['Lighthouse', 20], C: ['Castle', 25], H: ['Church', 35], T: ['Temple', 25], W: ['Tower', 50], M: ['Monument', 25], B: ['Bridge', 40],
   D: ['Landmark', 60], I: ['Windmill', 15], A: ['Ancient site', 5], N: ['Natural feature', 120], U: ['Hut', 6], R: ['Tree', 12] };
 let placesP = null, placesFail = 0;

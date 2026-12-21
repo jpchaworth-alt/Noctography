@@ -1162,6 +1162,25 @@ class Scene {
                cell that stands well clear of the ground is cut as well, unless it is part of something at least
                three cells across (two where a cell is 2 m or more) and of much the same height: a shed or a house stays,
                a sail lying over a roof goes */
+            /* a lighthouse abroad (s.tower: the world lighthouses, built from descriptions, not fitted to a survey) whose map building is wider than the tower: the map draws the lighthouse and its
+               keeper's house as one building at the tower's height, so a tall grey block stood round the model (Lindesnes,
+               Métis-sur-Mer, 21 December 2026). Cells of a map building joined to the tower (3 m or more above the bare ground),
+               and other cells within 12 m of it that stand at least half the model's height (Meta's tree heights can see a tower
+               as a tall tree), are cut as well, up to 25 m out. A separate house beside the tower, with ground between, stays */
+            if (s.tower && s.fgH > 0 && bare) {
+              const lim = rr * g + 25 / m, near = rr * g + 12 / m, hmin = 0.5 * s.fgH, vis = new Uint8Array(H.length), st = [Math.floor(ox), Math.floor(oy)];
+              while (st.length) {
+                const jj = st.pop(), ii = st.pop();
+                if (ii < 0 || jj < 0 || ii >= W || jj >= W) continue;
+                const k = jj * W + ii; if (vis[k]) continue; vis[k] = 1;
+                const dd = Math.hypot(ii + 0.5 - ox, jj + 0.5 - oy); if (dd > lim) continue;
+                const v = med[k], b0 = bareAt(ii, jj);
+                const isBld = !!kind && (kind[k] === 2 || kind[k] === 3);
+                if (!(v === v && b0 === b0 && v - b0 >= (isBld ? 3 : hmin))) continue;
+                if (dd > near && !isBld) continue;
+                cut[k] = 1; st.push(ii + 1, jj, ii - 1, jj, ii, jj + 1, ii, jj - 1);
+              }
+            }
             if (s.thin > 0) {
               const Rp = s.thin / m, nb = m < 2 ? 3 : 2;
               const up = (ii, jj) => { if (ii < 0 || jj < 0 || ii >= W || jj >= W) return false; const v = med[jj * W + ii], b0 = bareAt(ii, jj); return v === v && b0 === b0 && v - b0 > 2.5; };
@@ -1305,7 +1324,11 @@ class Scene {
          and whose top is above that part's own middle height (the Shard's parts and outline; a pedestal under
          a statue stays, as it is lower than the statue's middle) */
       const hands = structs.filter(q => q.hand), inPoly = (x, y, P) => { let c = false; for (let i = 0, k = P.length / 2 - 1; i < P.length / 2; k = i++) { const xi = P[i * 2], yi = P[i * 2 + 1], xk = P[k * 2], yk = P[k * 2 + 1]; if ((yi > y) !== (yk > y) && x < (xk - xi) * (y - yi) / (yk - yi) + xi) c = !c; } return c; };
-      const blist = (bl ? bl.list : []).filter(b => !hands.some(q => b.h > q.mh + 0.5 * (q.h - q.mh) && inPoly(b.c[0], b.c[1], q.pts)));
+      /* and a map building that has a lighthouse abroad (q.tower) inside it and stands at least half its height: the map draws a
+         lighthouse and its keeper's house as one building at the tower's height, and its middle is off the tower, so a tall grey
+         block stood round the model (Lindesnes, Métis-sur-Mer, 21 December 2026). A lower house beside the tower stays */
+      const blist = (bl ? bl.list : []).filter(b => !hands.some(q => (b.h > q.mh + 0.5 * (q.h - q.mh) && inPoly(b.c[0], b.c[1], q.pts))
+        || (q.tower && q.fgH > 0 && b.pts && b.h >= 0.5 * q.fgH && inPoly(q.c[0], q.c[1], b.pts))));
       res = { list: blist.concat(structs) };
     } catch (e) { res = null; }
     if (this.token !== token || !this.G) return;
