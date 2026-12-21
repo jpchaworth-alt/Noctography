@@ -272,7 +272,7 @@ function buildLighthouse(L){ const S = new Soup(); lighthouse(S, L);
 function buildMill(P){ const S = new Soup(); if (P.type === 'P') post(S, P); else tower(S, P); return S; }
 
 /* ---------------- the catalogue ---------------- */
-const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=7', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=7'; } })();
+const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=8', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=8'; } })();
 const BASE = DATA_URL.replace(/[^/]*$/, ''), FG_DIR = '../foregrounds/';
 const RANGE = 20000;                 /* metres: as far as Scout draws its own lighthouses */
 const SAME = 30;                     /* metres: Scout's own rule for a landmark drawn by hand and its list block beside it */
@@ -309,7 +309,7 @@ function catOf(m){
   if (!CATS.has(m.cat)) {
     const name = m.cat, c = {};
     const drop = () => setTimeout(() => CATS.delete(name), 60000);
-    c.p = fetch(BASE + FG_DIR + name + '?v=2').then(r => r.ok ? r.json() : null).then(j => {
+    c.p = fetch(BASE + FG_DIR + name + '?v=3').then(r => r.ok ? r.json() : null).then(j => {
       if (!j) { drop(); return; }
       const by = new Map(DATA.all.filter(x => x.cat === name).map(x => [x.id, x]));
       for (const e of j) { const x = by.get(e.i); if (x) x.e = e; }
@@ -335,7 +335,7 @@ function keptOnly(url){
 }
 function bundle(name){
   let b = BUNDLES.get(name); if (b) return b;
-  const url = BASE + FG_DIR + name + '?v=2';
+  const url = BASE + FG_DIR + name + '?v=3';
   BUNDLES.set(name, b = { buf: null, held: !!(window.NoctoForegrounds && window.NoctoForegrounds.hold) });
   (b.held ? keptOnly(url) : fetch(url).then(r => r.ok ? r.arrayBuffer() : null)).then(buf => { if (buf) { b.buf = buf; b.held = false; gen++; repaint(); } }).catch(() => {});
   return b;
