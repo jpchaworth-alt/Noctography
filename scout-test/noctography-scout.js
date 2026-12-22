@@ -1389,6 +1389,28 @@ function loadHa(src, done){
   im.onerror = () => { HA.loading = false; };
   im.src = src;
 }
+/* H-alpha for a drawing made in 2D (22 December 2026). It was worked out a pixel at a time by the processor on every
+   movement: up to 1,100 by 740 pixels a frame in Scout's full scene, which made it jerk on a computer too. One small
+   WebGL canvas (bandLayer's H-alpha half) now makes the picture and it is laid over the sky. Returns false where there
+   is no WebGL, and the processor's version is used as before. */
+let haG = null;
+function haOver(ctx, W, H, w, h, view, when, lat, lon, map, k, nv){
+  if (haG === null) { const c = document.createElement('canvas'), L = bandLayer(c); haG = L ? { c, L } : false; }
+  if (!haG) return false;
+  const c = haG.c; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  if (!haG.L.draw(view, when, lat, lon, 0, { map, k, nv })) { if (!haG.L.ok()) haG = false; return false; }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(c, 0, 0, W, H); ctx.restore();
+  return true;
+}
+/* the turn and the scale of a view from its own unproject: the middle, the middle of the right side and of the top */
+function viewOf(unproject, W, H){
+  const c = unproject(W / 2, H / 2), r = unproject(W, H / 2), t = unproject(W / 2, 0); if (!c || !r || !t) return null;
+  const F = dirOf(c.az, c.alt), side = q => { const d = dirOf(q.az, q.alt), f = d[0] * F[0] + d[1] * F[1] + d[2] * F[2]; if (f < 0.05) return null;
+    const v = [d[0] / f - F[0], d[1] / f - F[1], d[2] / f - F[2]], n = Math.hypot(v[0], v[1], v[2]); return n > 1e-6 ? { v: v.map(x => x / n), s: 1 / n } : null; };
+  const R = side(r), U = side(t); if (!R || !U) return null;
+  return { V: [R.v[0], U.v[0], F[0], R.v[1], U.v[1], F[1], R.v[2], U.v[2], F[2]], Sx: R.s, Sy: U.s };
+}
 function haLayer(ctx, W, H, unproject, lat, lon, when, sky, o){
   const E = window.NoctoEngine, M = HA.map; o = o || {};
   if (!M || !E) return false;
@@ -1396,6 +1418,8 @@ function haLayer(ctx, W, H, unproject, lat, lon, when, sky, o){
   const moon = sky.moon.alt > 0 ? 1 - 0.7 * sky.moon.frac * Math.min(1, sky.moon.alt / 20) : 1;
   const k = (o.strength == null ? 0.45 : o.strength) * dark * moon * Math.min(1.6, o.gain || 1);
   if (k <= 0.01) return false;
+  { const v = haG === false ? null : viewOf(unproject, W, H), w2 = Math.min(1100, Math.max(2, Math.round(W / 2)));
+    if (v && haOver(ctx, W, H, w2, Math.max(2, Math.round(w2 * H / W)), v, when, lat, lon, M, k, !!o.nv)) return true; }
   const w = o.w || 200, h = Math.max(2, Math.round(w * H / W)), now = performance.now();
   if (!HA.cv) HA.cv = document.createElement('canvas');
   const cv = HA.cv, c0 = unproject(W / 2, H / 2), c1 = unproject(0, 0);
@@ -1456,9 +1480,11 @@ function bandLayer(canvas){
   try { gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }); } catch (e) {}
   if (!gl) return null;
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  /* highp in the fragment shaders (22 December 2026): at mediump many phones hold a place on the map to about one part in
+     two thousand, two pixels of a 4096 map, so the band and the H-alpha moved in steps as the view turned */
   const prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 aDir; attribute vec2 aUv; uniform mat3 uM; uniform mat3 uV; uniform vec2 uS; varying vec2 vUv; varying float vUp;\nvoid main(){ vec3 h = uM * aDir; vUp = h.z; vec3 d = uV * h; vUv = aUv; gl_Position = vec4(d.x * uS.x, d.y * uS.y, 0.0, d.z); }'));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float; uniform sampler2D uT; uniform float uG; varying vec2 vUv; varying float vUp;\nvoid main(){ vec3 c = min(texture2D(uT, vUv).rgb * uG * smoothstep(-0.01, 0.09, vUp), vec3(1.0)); gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform sampler2D uT; uniform float uG; varying vec2 vUv; varying float vUp;\nvoid main(){ vec3 c = min(texture2D(uT, vUv).rgb * uG * smoothstep(-0.01, 0.09, vUp), vec3(1.0)); gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }'));
   /* both programs take aDir at 0 and aUv at 1, so one pair of attribute settings serves either mesh */
   const aDir = 0, aUv = 1;
   gl.bindAttribLocation(prog, aDir, 'aDir'); gl.bindAttribLocation(prog, aUv, 'aUv');
@@ -1485,7 +1511,7 @@ function bandLayer(canvas){
      the graphics chip. The sharper survey patches the full scene feathers in are not used here. */
   const hp = gl.createProgram();
   gl.attachShader(hp, sh(gl.VERTEX_SHADER, 'attribute vec3 aDir; attribute vec2 aUv; uniform mat3 uM; uniform mat3 uV; uniform vec2 uS; varying vec2 vUv; varying float vUp;\nvoid main(){ vec3 h = uM * aDir; vUp = h.z; vec3 d = uV * h; vUv = aUv; gl_Position = vec4(d.x * uS.x, d.y * uS.y, 0.0, d.z); }'));
-  gl.attachShader(hp, sh(gl.FRAGMENT_SHADER, 'precision mediump float; uniform sampler2D uT; uniform float uK; uniform vec3 uC; varying vec2 vUv; varying float vUp;\nvoid main(){ float v = pow(max(0.0, (texture2D(uT, vUv).r - 0.06) / 0.94), 0.9); float air = clamp((degrees(asin(clamp(vUp, -1.0, 1.0))) + 1.0) / 14.0, 0.0, 1.0); vec3 c = min(uC * v * uK * air, vec3(1.0)); gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }'));
+  gl.attachShader(hp, sh(gl.FRAGMENT_SHADER, '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform sampler2D uT; uniform float uK; uniform vec3 uC; varying vec2 vUv; varying float vUp;\nvoid main(){ float v = pow(max(0.0, (texture2D(uT, vUv).r - 0.06) / 0.94), 0.9); float air = clamp((degrees(asin(clamp(vUp, -1.0, 1.0))) + 1.0) / 14.0, 0.0, 1.0); vec3 c = min(uC * v * uK * air, vec3(1.0)); gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }'));
   gl.bindAttribLocation(hp, aDir, 'aDir'); gl.bindAttribLocation(hp, aUv, 'aUv');
   gl.linkProgram(hp);
   const haOk = !!gl.getProgramParameter(hp, gl.LINK_STATUS);
@@ -1516,7 +1542,8 @@ function bandLayer(canvas){
       const band = bandLifted, bandOn = !!band && gain > 0.02, haOn = haOk && !!ha && !!ha.map && ha.k > 0.01;
       if (!bandOn && !haOn) return false;
       try {
-        const V = horToView(view.az, view.alt), Sx = 1 / Math.tan(view.hfov / 2 * D2R), Sy = 1 / Math.tan(view.vfov / 2 * D2R);
+        /* view.V, view.Sx and view.Sy: the turn and the scale given outright (haLayer, whose view can also be tilted) */
+        const V = view.V || horToView(view.az, view.alt), Sx = view.V ? view.Sx : 1 / Math.tan(view.hfov / 2 * D2R), Sy = view.V ? view.Sy : 1 / Math.tan(view.vfov / 2 * D2R);
         if (bandOn) {
           gl.useProgram(prog); mesh(vb, ib); gl.disable(gl.BLEND);
           gl.activeTexture(gl.TEXTURE0);
@@ -1543,7 +1570,9 @@ function bandLayer(canvas){
             hTex = hTex || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, hTex);
             gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, ha.map.W, ha.map.H, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, ha.map.px);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            /* smaller copies of the map for wide views, so it does not shimmer as it moves and is quicker to read */
+            const p2 = n => (n & (n - 1)) === 0, mip = p2(ha.map.W) && p2(ha.map.H); if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
             hTexOf = ha.map;
           } else gl.bindTexture(gl.TEXTURE_2D, hTex);
@@ -1562,7 +1591,7 @@ function bandLayer(canvas){
 }
 window.NoctoScout = {
   bandLayer, galToHor, eqToHor, horToView,
-  loadHa, haLayer,
+  loadHa, haLayer, haOver,
   belowWash,
   pano: { strip: panoStrip, grid: panoGrid, footprint: panoFootprint, arch: panoArch, TOP: PANO_TOP, BOT: PANO_BOT },
   Scene, plan, sizeLine, ringsFor, projector, drawSky, drawStarMap, discScale, focalT, skyLabels, drawLabels, loadBand, galToEq, skyColour, skyBackground, software,

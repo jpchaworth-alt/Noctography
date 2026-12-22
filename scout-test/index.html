@@ -20,13 +20,13 @@
   <script src="../noctography-png.js?v=3.0.2"></script>
   <script src="../noctography-moon.js?v=3"></script>
   <script src="../noctography-find.js?v=11"></script>
-  <script src="./noctography-scout.js?v=test4"></script>
+  <script src="./noctography-scout.js?v=test5"></script>
   <script src="../noctography-offline.js?v=2"></script>
   <script src="../noctography-comp.js?v=2.0.1"></script>
   <script src="../noctography-sync.js?v=4"></script>
   <script src="./noctography-surfaces.js?v=test10"></script>
   <script src="./noctography-scout-hd.js?v=test13"></script>
-  <script src="./noctography-foregrounds.js?v=test19"></script>
+  <script src="./noctography-foregrounds.js?v=test20"></script>
   <script src="./noctography-ar.js?v=test5"></script>
 <script src="../noctography-eclipse-data.js?v=3"></script>
 <script src="../noctography-eclipse.js?v=7"></script>
@@ -4628,6 +4628,10 @@ void main() {
        survey joins and the sharpening's star residuals were all that got brighter */
     const k = 0.75 * this.state.haStr / 100 * dark * moon * Math.min(1.6, gain);
     if (k <= 0.01) return;
+    /* by the graphics chip, where there is one (noctography-scout.js haOver); what follows is the processor's way, kept for
+       a browser without it (22 December 2026: H-alpha made Sky AR jerk, on a computer as well) */
+    { const w2 = Math.min(1600, Math.max(2, Math.round(W / 1.5)));
+      if (S.haOver && this.HA_DSS !== true && S.haOver(ctx, W, H, w2, Math.max(2, Math.round(w2 * H / W)), view, when, p.lat, p.lon, M, k, false)) return; }
     const w = this.state.playing ? 400 : Math.min(1100, Math.round(W / 1.8)), h = Math.max(2, Math.round(w * H / W));
     if (!this._haCv) this._haCv = document.createElement('canvas');
     const cv = this._haCv;
