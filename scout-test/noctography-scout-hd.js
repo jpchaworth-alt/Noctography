@@ -1011,11 +1011,12 @@ class Scene {
       const ctx = { W, box, lat, lon, lonOf, latOf, m: r.mPerPx, mMerc: (box.x1 - box.x0) / W, H: Float32Array.from(x.data.base), patient: !!again,
         geo: { n: yToLat(r.y0, r.z), s: yToLat(r.y0 + r.n, r.z), w: xToLon(r.x0, r.z), e: xToLon(r.x0 + r.n, r.z) } };
       let res = null;
-      /* surface8: copies kept before 13 December 2026 (surface6) hold England's laser survey drawn too near the
-         middle of the ring, and copies kept on 14 December 2026 (surface7, from test files that were on the live site
-         for a few hours) may hold plain OpenStreetMap buildings from the days Overture's release had gone. Neither
-         is read again */
-      const O = window.NoctoOffline, ck = 'https://offline.noctography.net/surface9/' + r.z + '/' + r.x0 + '/' + r.y0 + (NS.bldSource && NS.bldSource() === 'overture' ? '/ov' : '');
+      /* surface10: copies kept before 13 December 2026 (surface6) hold England's laser survey drawn too near the
+         middle of the ring, copies kept on 14 December 2026 (surface7, from test files that were on the live site
+         for a few hours) may hold plain OpenStreetMap buildings from the days Overture's release had gone, and
+         copies kept up to 22 December 2026 (to surface9) hold every map building half a pixel to the north-west
+         of its place (see fillRings in noctography-surfaces.js). None of them is read again */
+      const O = window.NoctoOffline, ck = 'https://offline.noctography.net/surface10/' + r.z + '/' + r.x0 + '/' + r.y0 + (NS.bldSource && NS.bldSource() === 'overture' ? '/ov' : '');
       const packed = O && !again ? await O.get(ck) : null;
       if (packed) {
         try {

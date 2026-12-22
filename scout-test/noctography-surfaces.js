@@ -500,7 +500,7 @@ async function ofmBuildings(ctx){
       if (!(h > 0.5)) continue;
       const rings = f.loadGeometry().map(r => r.map(p => {
         const lon = (tx + p.x / ext) / n * 360 - 180, yy = Math.PI - 2 * Math.PI * (ty + p.y / ext) / n;
-        return [PX(lon), yOfLat(R2D * Math.atan(Math.sinh(yy)))];
+        return [PX(lon) + 0.5, yOfLat(R2D * Math.atan(Math.sinh(yy))) + 0.5];
       }));
       fillRings(out, W, rings, h); count++;
     }
@@ -534,7 +534,7 @@ async function ofmStructures(ctx){
     if (WL) for (let k = 0; k < WL.length; k++) {
       const f = WL.feature(k); if (f.type !== 3) continue;
       const wx = WL.extent;
-      fillRings(wtmp, W, f.loadGeometry().map(rg => rg.map(p => { const lon = (tx + p.x / wx) / n * 360 - 180, yy = Math.PI - 2 * Math.PI * (ty + p.y / wx) / n; return [PX(lon), yOfLat(R2D * Math.atan(Math.sinh(yy)))]; })), 1);
+      fillRings(wtmp, W, f.loadGeometry().map(rg => rg.map(p => { const lon = (tx + p.x / wx) / n * 360 - 180, yy = Math.PI - 2 * Math.PI * (ty + p.y / wx) / n; return [PX(lon) + 0.5, yOfLat(R2D * Math.atan(Math.sinh(yy))) + 0.5]; })), 1);
       wcount++;
     }
     if (!L) return;
@@ -586,6 +586,10 @@ async function ofmPaths(s, w, n, e){
 /* scanline fill, even-odd across all rings together so courtyards stay open. With a roof, each
    pixel takes the roof's height there: a spire or a pyramid rises to its apex over the middle, a dome
    curves up to it, and a pitched roof is drawn at its mean height. */
+/* The outlines are in pixels counted from the grid's top left corner, a pixel's middle at +0.5. PX and yOfLat count from the
+   middle of the first pixel, so every caller that uses them adds a half: without it, every map building and every lake stood
+   half a pixel to the north-west of its place (a metre on the finest grid), and a strip of the map's building was left
+   standing along the north and west sides of a model that took its place (La Palma, 22 December 2026) */
 function fillRings(out, W, rings, h, roof){
   let ymin = 1e9, ymax = -1e9;
   rings.forEach(r => r.forEach(p => { if (p[1] < ymin) ymin = p[1]; if (p[1] > ymax) ymax = p[1]; }));
@@ -936,7 +940,7 @@ async function overtureBuildings(ctx){
         if (name === 'building_part' && how === 'g') continue;
         const rings = f.loadGeometry().map(rg => rg.map(p => {
           const lon = (tx + p.x / ext) / n * 360 - 180, yy = Math.PI - 2 * Math.PI * (ty + p.y / ext) / n;
-          return [PX(lon), yOfLat(R2D * Math.atan(Math.sinh(yy)))];
+          return [PX(lon) + 0.5, yOfLat(R2D * Math.atan(Math.sinh(yy))) + 0.5];
         }));
         const h = how === 'g' ? ovHeight(q, ringArea(rings[0]) * (ctx.m || 1) * (ctx.m || 1))[0] : h0;
         const mh0 = Math.max(0, +q.min_height || 0);
@@ -1023,7 +1027,7 @@ async function osmBuildings(ctx){
     return { church: 16, cathedral: 30, castle: 18, industrial: 9, warehouse: 9, retail: 7, commercial: 12, apartments: 15, garage: 3, shed: 3, hut: 3 }[t.building] || 7;
   };
   const fill = (ring, h) => {
-    const pts = ring.map(p => [PX(p.lon), yOfLat(p.lat)]);
+    const pts = ring.map(p => [PX(p.lon) + 0.5, yOfLat(p.lat) + 0.5]);
     const y0 = Math.max(0, Math.floor(Math.min(...pts.map(p => p[1])))), y1 = Math.min(W - 1, Math.ceil(Math.max(...pts.map(p => p[1]))));
     for (let y = y0; y <= y1; y++) {
       const yc = y + 0.5, xs = [];

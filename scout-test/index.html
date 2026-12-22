@@ -24,9 +24,9 @@
   <script src="../noctography-offline.js?v=2"></script>
   <script src="../noctography-comp.js?v=2.0.1"></script>
   <script src="../noctography-sync.js?v=4"></script>
-  <script src="./noctography-surfaces.js?v=test9"></script>
-  <script src="./noctography-scout-hd.js?v=test12"></script>
-  <script src="./noctography-foregrounds.js?v=test18"></script>
+  <script src="./noctography-surfaces.js?v=test10"></script>
+  <script src="./noctography-scout-hd.js?v=test13"></script>
+  <script src="./noctography-foregrounds.js?v=test19"></script>
   <script src="./noctography-ar.js?v=test3"></script>
 <script src="../noctography-eclipse-data.js?v=3"></script>
 <script src="../noctography-eclipse.js?v=7"></script>
@@ -2388,7 +2388,10 @@ class Component extends DCLogic {
      thing the surface model has within 6 m of the pin, which is very often the subject itself */
   findSubject() {
     const fp = this.fgPin(), sc = this.sc; if (!fp || !sc || !sc.heightAt) return null;
-    const gAt = (la, lo) => (sc.groundAt ? sc.groundAt(la, lo) : null) ?? sc.heightAt(la, lo), g = gAt(fp.lat, fp.lon); if (g == null) return null;
+    /* on a foreground model the subject stands on the ground the model stands on (NoctoForegrounds.baseAt), not on the survey's
+       ground at the pin, which under a big dome can be the dome itself (22 December 2026) */
+    const NFb = window.NoctoForegrounds, gm = NFb && NFb.baseAt ? NFb.baseAt(sc, fp.lat, fp.lon) : null;
+    const gAt = (la, lo) => (sc.groundAt ? sc.groundAt(la, lo) : null) ?? sc.heightAt(la, lo), g = gm != null ? gm : gAt(fp.lat, fp.lon); if (g == null) return null;
     const cl = Math.cos(fp.lat * Math.PI / 180); let rise = 0;
     for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) { const la = fp.lat + dy / 111320, lo = fp.lon + dx / (111320 * cl), sv = sc.heightAt(la, lo), b = gAt(la, lo); if (sv != null && b != null && sv - b > rise) rise = sv - b; }
     /* a lighthouse or a tower Scout knows the height of, at the pin, counts too */

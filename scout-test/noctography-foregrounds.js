@@ -272,7 +272,7 @@ function buildLighthouse(L){ const S = new Soup(); lighthouse(S, L);
 function buildMill(P){ const S = new Soup(); if (P.type === 'P') post(S, P); else tower(S, P); return S; }
 
 /* ---------------- the catalogue ---------------- */
-const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=11', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=9'; } })();
+const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=12', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=9'; } })();
 const BASE = DATA_URL.replace(/[^/]*$/, ''), FG_DIR = '../foregrounds/';
 const RANGE = 20000;                 /* metres: as far as Scout draws its own lighthouses */
 const SAME = 30;                     /* metres: Scout's own rule for a landmark drawn by hand and its list block beside it */
@@ -405,6 +405,11 @@ async function structures(o, list){
         out.push({ h: 0.01, mh: 0, pts, c: [m.lon, m.lat], d, taper: 1, roof: { shape: 'flat', rh: 0 }, hand: 'model ' + m.name, fg: m.id, fgH: m.h, thin: m.id.slice(0, 3) === 'wm-' ? reach(m) + 1.5 : 0, sink }); };
       if (m.e.cf) { for (const p of m.e.fp) put(p, undefined); for (const p of m.e.cf) put(p, m.e.sink); }
       else for (const p of m.e.fp) put(p, m.e.sink);
+      /* cu: the outlines of the map's own buildings that the model stands in for, each a little wider than the map has it. Where
+         the map's outline is bigger than the model's, or stands a few metres off it, the part outside the model's outline was
+         left standing: a strip a cell or two wide, which Scout drew as spikes (beside the access towers of the MAGIC telescopes,
+         22 December 2026). They are cut with the model's own outline; fp alone still says where the model itself stands */
+      if (m.e.cu) for (const p of m.e.cu) put(p, undefined);
       continue;
     }
     /* thin: the radius of a windmill's sails. Scout HD cuts the thin lump the survey made of the real sails inside it.
@@ -538,6 +543,19 @@ function topAt(sc, lat, lon){
     if (Math.abs(m.lat - lat) > 0.02 || !m.e) continue;
     if (m.k === 'M') { const x = (lon - m.lon) * 111320 * Math.cos(m.lat * D2R), y = (lat - m.lat) * 111320; if (Math.hypot(x, y) > 12 && !m.e.fp.some(p => inPoly(p, x, y))) continue; const g = standOn(sc, m); return g == null ? null : g + m.e.t; }
     if (metres(lat, lon, m.lat, m.lon) > footprint(m) + 2) continue; const g = sc.groundAt ? sc.groundAt(m.lat, m.lon) : null; return g == null ? null : (m.k === 'L' && m.e.p.sea ? 0 : g) + m.h; }
+  return null;
+}
+
+/* the ground the model at a spot stands on, in metres above sea level, or null: Shotfinder's subject stands on it. The ground
+   at the pin itself can be wrong under a building: where the survey's bare ground still has the building in it (the dome of the
+   Gran Telescopio Canarias, a cone 37 m high), the pin's ground was the top of the dome, and the height offered was added to that
+   (22 December 2026). Whatever height Shotfinder then uses, the top comes out where the model's top is drawn */
+function baseAt(sc, lat, lon){
+  if (!DATA || !NF.on || !sc) return null;
+  for (const m of DATA.all) {
+    if (Math.abs(m.lat - lat) > 0.02 || !m.e) continue;
+    if (m.k === 'M') { const x = (lon - m.lon) * 111320 * Math.cos(m.lat * D2R), y = (lat - m.lat) * 111320; if (Math.hypot(x, y) > 12 && !m.e.fp.some(p => inPoly(p, x, y))) continue; const g = standOn(sc, m); return g == null || !(g === g) ? null : g + m.e.t - m.h; }
+    if (metres(lat, lon, m.lat, m.lon) > footprint(m) + 2) continue; const g = sc.groundAt ? sc.groundAt(m.lat, m.lon) : null; return g == null || !(g === g) ? null : (m.k === 'L' && m.e.p.sea ? 0 : g); }
   return null;
 }
 
@@ -762,7 +780,7 @@ function standFor(r){
   return { lat: r.lat + ns * d / 111320, lon: r.lon, d };
 }
 
-const NF = window.NoctoForegrounds = { on: true, hold: false, setHold, facing: 225, url: null, load, near, structures, sync, topAt, search, at, standFor, clearSpot, aimAlt, footprint,
+const NF = window.NoctoForegrounds = { on: true, hold: false, setHold, facing: 225, url: null, load, near, structures, sync, topAt, baseAt, search, at, standFor, clearSpot, aimAlt, footprint,
   get count(){ return DATA ? DATA.all.length : 0; },
   /* turn every windmill's sails to face a compass bearing: the models are rebuilt on the next frame */
   setFacing(deg){ NF.facing = ((+deg % 360) + 360) % 360; repaint(); },
