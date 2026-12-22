@@ -272,7 +272,7 @@ function buildLighthouse(L){ const S = new Soup(); lighthouse(S, L);
 function buildMill(P){ const S = new Soup(); if (P.type === 'P') post(S, P); else tower(S, P); return S; }
 
 /* ---------------- the catalogue ---------------- */
-const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=10', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=9'; } })();
+const DATA_URL = (() => { try { return new URL('noctography-foregrounds.json?v=11', document.currentScript && document.currentScript.src || location.href).href; } catch (e) { return 'noctography-foregrounds.json?v=9'; } })();
 const BASE = DATA_URL.replace(/[^/]*$/, ''), FG_DIR = '../foregrounds/';
 const RANGE = 20000;                 /* metres: as far as Scout draws its own lighthouses */
 const SAME = 30;                     /* metres: Scout's own rule for a landmark drawn by hand and its list block beside it */
@@ -289,7 +289,8 @@ function index(j){
   for (const e of j.M || []) all.push({ k: 'M', id: e.i, name: e.n, area: e.a || '', lat: e.la, lon: e.lo, h: e.h, e, label: e.lb || MKIND[e.i.slice(0, 2)] || 'Landmark' });
   /* lighthouses beyond the UK (X): only their names and places are here; their numbers are in area files (cat) */
   for (const x of j.X || []) all.push({ k: 'L', id: x[0], name: x[1], area: x[2] || '', lat: x[3], lon: x[4], h: x[5], e: null, cat: x[6] });
-  for (const m of all) { m.key = norm(m.name); m.range = m.k === 'M' ? Math.max(2500, Math.min(RANGE, m.h * 120)) : RANGE; }
+  /* rg: a model that is photographed from far off (an observatory dome with the Moon behind it) says how far away it is still drawn */
+  for (const m of all) { m.key = norm(m.name); m.range = m.k === 'M' ? (m.e.rg > 0 ? Math.min(RANGE, m.e.rg) : Math.max(2500, Math.min(RANGE, m.h * 120))) : RANGE; }
   return { v: j.v, all };
 }
 /* the data file is asked for once, the first time anything needs it. If it cannot be had, it is not asked for again for a minute */
@@ -547,7 +548,7 @@ function norm(s){ return String(s || '').replace(/['\u2019]/g, '').toLowerCase()
 /* Places worth pointing a camera at that have no model (yet): the 12,303 of the candidate list, from lighthouses to mountains,
    with a kind, the place and the country. Fetched once, the first time someone searches. A place found this way opens like a
    model: the pin on it, and a spot with a clear view of it (subj) */
-const PLACES_URL = BASE + 'noctography-places.json?v=3';
+const PLACES_URL = BASE + 'noctography-places.json?v=4';
 const PKIND = { L: ['Lighthouse', 20], C: ['Castle', 25], H: ['Church', 35], T: ['Temple', 25], W: ['Tower', 50], M: ['Monument', 25], B: ['Bridge', 40],
   D: ['Landmark', 60], I: ['Windmill', 15], A: ['Ancient site', 5], N: ['Natural feature', 120], U: ['Hut', 6], R: ['Tree', 12] };
 let placesP = null, placesFail = 0;
@@ -556,8 +557,32 @@ function places(){
   if (Date.now() - placesFail < 60000) return Promise.resolve(null);
   return placesP = fetch(NF.placesUrl || PLACES_URL).then(r => r.ok ? r.json() : null).then(j => {
     if (!j || !j.p) throw new Error('no places');
-    return j.p.map(p => ({ name: p[0], lat: p[1], lon: p[2], k: p[3], cc: j.cn[p[4]] || p[4], pl: p[5], h: p[6] || PKIND[p[3]][1], key: norm(p[0]) }));
+    return j.p.map(p => ({ name: p[0], lat: p[1], lon: p[2], k: p[3], cc: j.cn[p[4]] || p[4], pl: p[5], h: p[6] || PKIND[p[3]][1], hk: p[6] > 0, key: norm(p[0]) }));
   }).catch(() => { placesP = null; placesFail = Date.now(); return null; });
+}
+/* What Scout knows stands at a spot, and how tall, for Shotfinder's pin: the model the spot is on (inside a building model's
+   outline or within 15 m of its middle; within 30 m of a lighthouse or a windmill, Scout's own rule for the same landmark), or
+   else a place of the candidate list with a recorded height within 60 m. { name, label, h in metres, est, fg or subj, d } or null.
+   A place whose height is only the usual one for its kind (a lighthouse 20 m, a castle 25 m) is never offered: that is not a
+   known height (21 December 2026) */
+async function at(lat, lon){
+  if (!NF.on || !(lat === lat) || !(lon === lon)) return null;
+  const D = await load(); let best = null;
+  if (D) for (const m of D.all) {
+    if (Math.abs(m.lat - lat) > 0.03 || !(m.h > 0)) continue;
+    const d = metres(lat, lon, m.lat, m.lon); let on = false;
+    if (m.k === 'M') { if (!m.e) continue; const x = (lon - m.lon) * 111320 * Math.cos(m.lat * D2R), y = (lat - m.lat) * 111320; on = d <= 15 || (m.e.fp || []).some(p => inPoly(p, x, y)); }
+    else on = d <= SAME;
+    if (on && (!best || d < best.d)) best = { name: m.name, label: m.label || KIND[m.k], h: m.h, est: !!(m.e && m.e.est === 1), fg: m.id, d };
+  }
+  if (best) return best;
+  const P = await places(); if (!P) return null;
+  for (const p of P) {
+    if (!p.hk || Math.abs(p.lat - lat) > 0.001) continue;
+    const d = metres(lat, lon, p.lat, p.lon);
+    if (d <= 60 && (!best || d < best.d)) best = { name: p.name, label: PKIND[p.k][0], h: p.h, est: false, subj: 1, d };
+  }
+  return best;
 }
 const rankOf = (key, want) => key === want ? 0 : key.indexOf(want) === 0 ? 1 : key.indexOf(' ' + want) >= 0 ? 2 : 3;
 async function search(q, n){
@@ -737,7 +762,7 @@ function standFor(r){
   return { lat: r.lat + ns * d / 111320, lon: r.lon, d };
 }
 
-const NF = window.NoctoForegrounds = { on: true, hold: false, setHold, facing: 225, url: null, load, near, structures, sync, topAt, search, standFor, clearSpot, aimAlt, footprint,
+const NF = window.NoctoForegrounds = { on: true, hold: false, setHold, facing: 225, url: null, load, near, structures, sync, topAt, search, at, standFor, clearSpot, aimAlt, footprint,
   get count(){ return DATA ? DATA.all.length : 0; },
   /* turn every windmill's sails to face a compass bearing: the models are rebuilt on the next frame */
   setFacing(deg){ NF.facing = ((+deg % 360) + 360) % 360; repaint(); },
