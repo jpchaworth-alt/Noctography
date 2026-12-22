@@ -35,6 +35,25 @@ const ALIGN_TTL = 6 * 3600 * 1000;   // an alignment is worth reloading for a ni
    dropped once either is passed: a correction from another night or another place is a fresh error. */
 const NUDGE_V = 2, NUDGE_KM = 2;
 
+/* What to ask a camera for. Until 22 December 2026 this was a width of 1920 and nothing else, and a Galaxy S25 answered
+   with 1920 by 824: the whole width of the sensor and barely half its height. Held upright, the screen then showed
+   59 degrees across through the ultra wide, where a 16:9 picture from the same lens shows about 73, so a 24mm frame
+   only just fitted and there was no room to zoom in on it. Chrome on Android is now asked for 1920 by 1080 as well,
+   and not to resize: the camera's own 16:9 picture, or the nearest it has. 16:9 and not the sensor's whole 4:3,
+   because a phone's screen is taller in shape than either and cuts both to the same view, and 16:9 is a quarter fewer
+   pixels to move and is offered by every camera. Not resizing matters: left to crop and scale, a browser may cut the
+   picture asked for out of a wider one, which loses the ends of the long side, and the long side is what every lens
+   figure here describes. All three are wishes, not demands, so a camera that cannot meet them still opens.
+   Constraints are given as for a phone held sideways, whichever way it is held; the browser turns the picture.
+   Safari is left as it was: an iPhone already answers a width of 1920 with 16:9. plain is the old request, for a
+   camera that will not open for the new one (askPlain: for the rest of this visit, said by the page that found out). */
+const ASK_HEIGHT = (() => { const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || ''; return /Android/i.test(ua) && /Chrome\/\d/.test(ua) && !/Firefox/i.test(ua); })();
+function videoWant(base, plain){
+  const w = Object.assign({}, base || {}, { width: { ideal: 1920 } });
+  if (ASK_HEIGHT && !plain && !S.askPlain) { w.height = { ideal: 1080 }; w.resizeMode = 'none'; }
+  return w;
+}
+
 const S = {
   motion: false, camera: false, stream: null, video: null,
   alpha: 0, beta: 70, gamma: 0, absolute: false, compass: null, compassRaw: null,
@@ -52,6 +71,9 @@ const S = {
      agreed to do for us (the rest is done in CSS, which is all iOS Safari allows) */
   lens: 'wide', cameras: [], deviceId: null, zoom: 1, hwZoom: 1,
   trackLabel: '', trackAuto: false,
+  /* the picture the camera gave: its size as the browser reports it, frames a second, and whether the browser resized
+     it; whether the fuller request has opened a camera in this visit, and whether it has been given up */
+  shape: null, zoomCaps: null, askOk: false, askPlain: false,
   hfovByLens: Object.assign({}, LENS_NOMINAL),
   calibrated: {},
   /* true north: the World Magnetic Model's declination where the user stands, added to every heading
@@ -647,9 +669,10 @@ function settleIdentity(tr, asked){
 async function startCamera(video, opts){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
   let o = opts || {};
+  if (o.plainAsk) S.askPlain = true;
   let want;
   if (o.deviceId) {
-    want = { deviceId: { exact: o.deviceId }, width: { ideal: 1920 } };
+    want = videoWant({ deviceId: { exact: o.deviceId } });
   } else {
     /* A named single-lens device in preference to facingMode, which on iOS hands back the
        self-switching virtual camera and with it a field of view that quietly changes. Labels
@@ -662,12 +685,14 @@ async function startCamera(video, opts){
       || S.cameras.filter(c => !c.auto)[0];
     if (pick) {
       o = Object.assign({}, o, { deviceId: pick.id, lens: pick.kind });
-      want = { deviceId: { exact: pick.id }, width: { ideal: 1920 } };
+      want = videoWant({ deviceId: { exact: pick.id } });
     } else {
-      want = { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } };
+      want = videoWant({ facingMode: { ideal: 'environment' } });
     }
   }
-  if (o._retry) want = { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } };
+  /* the second try, for whatever the phone calls its rear camera: asked the old way too, unless the fuller request is
+     known to open a camera on this phone */
+  if (o._retry) want = videoWant({ facingMode: { ideal: 'environment' } }, !S.askOk);
   /* One stream at a time: asking for a second camera while the first is live fails outright on
      iOS, so the old one is released before the new one is requested. */
   if (S.stream && S.stream !== o.stream) {
@@ -702,6 +727,10 @@ async function startCamera(video, opts){
     await listCameras();
     if (tr) { const k = settleIdentity(tr, S.lens); if (k && k !== S.lens && (o._retry || S.cameras.length > 1)) S.lens = k; }
     S.opened = { asked: o.deviceId || null, got: S.deviceId, at: Date.now() };
+    S.shape = null; S.zoomCaps = null;
+    try { const g = tr && tr.getSettings ? tr.getSettings() : null;
+      if (g && g.width && g.height) S.shape = { w: g.width, h: g.height, fps: g.frameRate ? Math.round(g.frameRate) : null, resize: g.resizeMode || '' }; } catch (e) {}
+    if (ASK_HEIGHT && !S.askPlain && !o._retry && S.shape && Math.max(S.shape.w, S.shape.h) / Math.min(S.shape.w, S.shape.h) < 1.9) S.askOk = true;
     await applyHardwareZoom();
     return true;
   } catch (e) {
@@ -748,6 +777,39 @@ function pickLensForField(target){
   // nothing contains a field this wide, so the widest camera there is; otherwise the tightest
   // one that still holds it, which is the one that needs the least digital zoom
   return fit.length ? fit[fit.length - 1] : S.cameras[0];
+}
+/* Whether the camera in use takes zoom itself (Chrome on Android), or the page has to enlarge the picture (Safari). */
+function zoomOffered(){
+  const track = S.stream && S.stream.getVideoTracks && S.stream.getVideoTracks()[0];
+  if (!track || !track.getCapabilities) return false;
+  if (S.zoomTrack && S.zoomTrack.t === track && S.zoomTrack.refused) return false;
+  if (S.zoomCaps && S.zoomCaps.t === track) return S.zoomCaps.ok;
+  let ok = false;
+  try { const c = track.getCapabilities(); ok = !!(c && c.zoom && (c.zoom.max || 1) >= 2); } catch (e) {}
+  S.zoomCaps = { t: track, ok };
+  return ok;
+}
+/* Which camera for a wanted field, given the one in use. Changing camera restarts the picture, about a second of
+   black on a phone, so a pinch does it as seldom as it can. The camera in use is kept for as long as it can show the
+   field at all. A wider one is taken only when it cannot, and then at once. A tighter one is taken only once the one
+   in use would be enlarging by more than STAY past the point where the tighter one could take over: half as much again
+   where the camera zooms itself (it reads the sensor afresh), and a tenth where the page can only enlarge the picture it has.
+
+   Before (pickLensForField alone, with a margin in Scout), the tighter camera was taken the moment it could hold the
+   field, and the wider one only 10 per cent past the tighter one's limit. Between those two nothing happened: a pinch
+   out from the main camera did nothing at all unless one movement of the fingers carried it past the margin, and a
+   pinch resting near the changeover went through the black twice (a Galaxy S25, 22 December 2026). */
+const STAY_HW = 1.5, STAY_CSS = 1.1;
+function lensForField(target){
+  if (!S.cameras.length) return null;
+  const cur = S.cameras.find(c => c.kind === S.lens);
+  if (!cur) return pickLensForField(target);
+  const hc = hfovFor(cur.kind);
+  if (target > hc * 1.004) { const n = pickLensForField(target); return n && hfovFor(n.kind) > hc ? n : cur; }
+  const stay = zoomOffered() ? STAY_HW : STAY_CSS;
+  let pick = cur;
+  S.cameras.forEach(c => { const h = hfovFor(c.kind); if (h < hfovFor(pick.kind) && h >= target * stay) pick = c; });
+  return pick;
 }
 function zoomForField(target, kind){
   const b = hfovFor(kind || S.lens);
@@ -822,7 +884,7 @@ window.NoctoAR = {
     rate: Math.round(S.rate), still: heldStill(),
     lens: S.lens, label: S.trackLabel, auto: S.trackAuto, cameras: S.cameras.length,
     baseHfov: baseHfov(), effHfov: effHfov(), nominal: LENS_NOMINAL[S.lens] || 62,
-    calibrated: !!S.calibrated[S.lens], zoom: S.zoom, hwZoom: S.hwZoom,
+    calibrated: !!S.calibrated[S.lens], zoom: S.zoom, hwZoom: S.hwZoom, video: S.shape,
   }),
   /* hfov reads and writes the ACTIVE lens's calibration; effHfov is what the overlay uses */
   hfov: baseHfov,
@@ -841,7 +903,8 @@ window.NoctoAR = {
      every zoom restarted the stream over and over */
   recentlyFailed: id => !!(S.failedAt[id] && Date.now() - S.failedAt[id] < 30000),
   zoomTrusted: () => !!(S.zoomTrack && S.zoomTrack.trusted),
-  listCameras, hfovFor, pickLensForField, zoomForField, fieldRange, fieldForFrame,
+  zoomOffered, videoWant, shape: () => S.shape,
+  listCameras, hfovFor, pickLensForField, lensForField, zoomForField, fieldRange, fieldForFrame,
   zoom: () => S.zoom,
   cssZoom,
   maxZoom: () => MAX_ZOOM,

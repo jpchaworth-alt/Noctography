@@ -27,7 +27,7 @@
   <script src="./noctography-surfaces.js?v=test10"></script>
   <script src="./noctography-scout-hd.js?v=test13"></script>
   <script src="./noctography-foregrounds.js?v=test19"></script>
-  <script src="./noctography-ar.js?v=test3"></script>
+  <script src="./noctography-ar.js?v=test4"></script>
 <script src="../noctography-eclipse-data.js?v=3"></script>
 <script src="../noctography-eclipse.js?v=7"></script>
   <style>
@@ -352,6 +352,7 @@
           <div style="display: flex; align-items: center; gap: 8px;"><span style="font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #918B81;">Other</span><input type="number" inputmode="numeric" min="4" max="1200" step="1" value="{{ focalCustom }}" onChange="{{ onFocalDraft }}" onBlur="{{ onFocalCustom }}" onKeyDown="{{ onFocalKey }}" placeholder="{{ focalHint }}" aria-label="Focal length in mm" style="width: 84px; height: var(--chip-h, 34px); box-sizing: border-box; padding: 0 10px; border-radius: 6px; border: 1px solid {{ focalCustomEdge }}; background: rgba(10,10,11,.6); color: #F3F0EA; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 16px;"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #918B81;">mm</span></div>
           <div style="display: flex; gap: 4px;"><sc-for list="{{ orients }}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{ o.pick }}" style="min-height: var(--chip-h, 32px); padding: 0 11px; border-radius: 6px; border: 1px solid {{ o.edge }}; background: {{ o.bg }}; color: {{ o.fg }}; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; white-space: nowrap; cursor: pointer;">{{ o.label }}</button></sc-for></div>
           <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; line-height: 1.45; color: #ADA79B;">{{ sensorLine }}</span>
+          <sc-if value="{{ camLineOn }}" hint-placeholder-val="{{ false }}"><span data-cam-line="1" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; line-height: 1.45; color: #ADA79B;">{{ camLine }}</span></sc-if>
         </div>
       </sc-if>
       <sc-if value="{{ viewOpen }}" hint-placeholder-val="{{ false }}">
@@ -480,7 +481,7 @@
         <div role="status" style="box-sizing: border-box; max-width: 100%; padding: 8px 14px; border-radius: 18px; background: rgba(10,10,11,.82); border: 1px solid rgba(214,179,104,.55); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.4; color: #D6B368; text-align: center; text-wrap: pretty;">{{ liveNote }}</div>
       </sc-if>
       <sc-if value="{{ frameNoteOn }}" hint-placeholder-val="{{ false }}">
-        <button type="button" onClick="{{ frameNoteGo }}" aria-label="Dismiss" style="box-sizing: border-box; max-width: 100%; padding: 7px 14px; border-radius: 16px; background: rgba(10,10,11,.82); border: 1px solid rgba(240,236,228,.24); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; line-height: 1.4; color: #DCD7CC; text-align: center; text-wrap: pretty; cursor: pointer; pointer-events: auto;">{{ frameNote }}</button>
+        <button type="button" onClick="{{ frameNoteGo }}" aria-label="{{ frameNoteAria }}" data-frame-note="1" style="box-sizing: border-box; max-width: 100%; padding: 7px 14px; border-radius: 16px; background: rgba(10,10,11,.82); border: 1px solid rgba(240,236,228,.24); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; line-height: 1.4; color: #DCD7CC; text-align: center; text-wrap: pretty; cursor: pointer; pointer-events: auto;">{{ frameNote }}</button>
       </sc-if>
     </div>
   </sc-if>
@@ -792,7 +793,7 @@ class Component extends DCLogic {
     window.addEventListener('nocto-face', () => this.dirty());
     window.addEventListener('nocto-deepstars', () => { this.resetTrails && this.resetTrails(); this.dirty(); });
     if (window.NoctoEclipse && window.NoctoEclipse.face) { window.NoctoEclipse.face('moon'); window.NoctoEclipse.face('sun'); }
-    this._ro = new ResizeObserver(() => { this.resetTrails(); this.dirty(); const w = this._ev ? this._ev.clientWidth : 0; if (w && w !== this.state.evW) this.setState({ evW: w }); });
+    this._ro = new ResizeObserver(() => { this._stripNew = true; this.resetTrails(); this.dirty(); const w = this._ev ? this._ev.clientWidth : 0; if (w && w !== this.state.evW) this.setState({ evW: w }); });
     if (this._cv) this._ro.observe(this._cv);
     if (this._sv) this._ro.observe(this._sv);
     if (this._sv) this._sv.addEventListener('wheel', e => {
@@ -868,7 +869,9 @@ class Component extends DCLogic {
       if (this._movedAt && t - this._movedAt > 200) { this._movedAt = 0; this._dirty = true; }
       if (this._dirty) { this._dirty = false; const sp = this.splitOn(); if (!this.state.mapOn || sp) this.draw(); if (this.state.mapOn) this.drawMapView();
         /* while Live turns with the phone only the aim changes: the night strip is drawn again when the time does, or when the phone comes to rest */
-        if (!(((this.state.live && this._aimMoving) || this._movedAt) && this._stripMin === this._min)) { this._stripMin = this._min; this.drawStrip(); }
+        /* and when the strip has just been shown or has changed size. A phone in the hand never comes to rest, so a strip
+           opened in Live or VR stayed an empty box until the time was moved (Paul's notes, 22 December 2026). */
+        if (this._stripNew || !(((this.state.live && this._aimMoving) || this._movedAt) && this._stripMin === this._min)) { this._stripNew = false; this._stripMin = this._min; this.drawStrip(); }
         this.drawTape(); }
       this._raf = requestAnimationFrame(tick);
     };
@@ -992,7 +995,7 @@ class Component extends DCLogic {
   /* the camera, with the reason said out loud when it will not open */
   async liveCamera() {
     const A = window.NoctoAR;
-    let why = '', first = null, kind = '';
+    let why = '', first = null, kind = '', plainAsk = false;
     /* links opened inside another app's own browser, and a camera already refused for this site, are
        caught before asking: a refused camera fails at once with no prompt, which read as a fault */
     const app = A.inApp ? A.inApp() : '';
@@ -1003,7 +1006,11 @@ class Component extends DCLogic {
     else {
       /* the stream from this first ask is the one used: closing it and asking again straight away
          is what failed on an iPhone */
-      try { first = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false }); }
+      /* What to ask for is NoctoAR's (videoWant). On Android that is now a fuller picture than a width alone was getting,
+         untried on most phones, so a camera that will not open for it is asked the old way once before giving up. */
+      const base = { facingMode: { ideal: 'environment' } }, old = { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } };
+      const v1 = A.videoWant ? A.videoWant(base) : old, v2 = A.videoWant ? A.videoWant(base, true) : old, ask = v => navigator.mediaDevices.getUserMedia({ video: v, audio: false });
+      try { first = await ask(v1).catch(e => { const n = (e && e.name) || ''; if (JSON.stringify(v1) === JSON.stringify(v2) || n === 'NotAllowedError' || n === 'SecurityError' || n === 'NotFoundError') throw e; plainAsk = true; return ask(v2); }); }
       catch (e) {
         const n = (e && e.name) || 'unknown';
         kind = n === 'NotAllowedError' || n === 'SecurityError' ? 'refused' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'none' : n === 'NotReadableError' || n === 'AbortError' ? 'busy' : 'other';
@@ -1011,7 +1018,7 @@ class Component extends DCLogic {
       }
     }
     this.hdStep('Live camera');
-    const cam = !why && this._lv ? await A.startCamera(this._lv, { stream: first }) : false;
+    const cam = !why && this._lv ? await A.startCamera(this._lv, { stream: first, plainAsk }) : false;
     if (!cam && first) { try { first.getTracks().forEach(t => t.stop()); } catch (e) {} }
     if (!cam && !why && !this._lv) why = 'The camera opened but had nowhere to show.';
     if (!this.state.live || this.state.liveMode !== 'live') { A.stopCamera(); return; }
@@ -1085,8 +1092,21 @@ class Component extends DCLogic {
     const P = this._lvp, A = window.NoctoAR; if (P && P.has(e.pointerId)) P.set(e.pointerId, Object.assign({}, P.get(e.pointerId), { x: e.clientX, y: e.clientY }));
     if (this._lpinch && P && P.size === 2 && A) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y), k = d / Math.max(1, this._lpinch.d);
       if (this.state.liveMode === 'vr') { this._vrHfov = Math.max(12, Math.min(this.zoomMax(), (this._lpinch.h || this._view.hfov) / k)); this._liveAim = null; return; }
-      const want = 2 * Math.atan(Math.tan(this._lpinch.f * Math.PI / 360) / k) * 180 / Math.PI;
+      let want = 2 * Math.atan(Math.tan(this._lpinch.f * Math.PI / 360) / k) * 180 / Math.PI;
+      /* At either end of what the cameras can show, the pinch starts again from the end. Before, fingers that had gone on
+         past an end had to come all the way back before anything moved. A pinch that keeps pushing at an end is told so. */
+      const rng = A.fieldRange(), end = want > rng.wide ? rng.wide : want < rng.narrow ? rng.narrow : 0, L = this._lpinch;
+      if (end) {
+        L.over = (L.over || 1) * Math.tan(Math.max(want, end) * Math.PI / 360) / Math.tan(Math.min(want, end) * Math.PI / 360); L.d = d; L.f = want = end;
+        if (L.over > 1.12 && !L.said) { L.said = true; this.liveSay(end === rng.wide ? 'The camera is at its widest' : 'The camera is at its closest', 2200); }
+      } else L.over = 1;
       clearTimeout(this._lfT); this._lfT = setTimeout(() => this.liveField(want), 30); }
+  }
+  /* a short note over the view that goes by itself; not while Align waits for its tap, whose own note stays */
+  liveSay(text, ms) {
+    if (this.state.aligning || !this.state.live) return;
+    clearTimeout(this._lsT); this.setState({ liveNote: text });
+    this._lsT = setTimeout(() => { if (this.state.liveNote === text) this.setState({ liveNote: null }); }, ms || 2500);
   }
   /* Align: the tap is where the real thing is on the camera. The nearest bright object to that
      point on the drawn sky is taken to be it, and the compass is turned by the difference. */
@@ -1132,26 +1152,71 @@ class Component extends DCLogic {
     const s = Math.max(W / vw, H / vh), k = W / (Math.max(vw, vh) * s);
     return 2 * Math.atan(Math.tan(eff * Math.PI / 360) * k) * 180 / Math.PI;
   }
-  /* A pinch asks for a field; the phone's own lenses are switched to reach it, as the earlier Live
-     did, with digital zoom between them. Widening back only past a margin, or a pinch resting on the
-     crossover restarts the camera over and over. */
+  /* The field the screen shows for a camera whose long side sees `long` degrees, across and down, on a view w by h.
+     The picture turns with the phone, so its long side lies along the view's long side, and it is cut to fill the view. */
+  liveVisOf(long, w, h) {
+    const v = this._lv, R = Math.PI / 360;
+    let vw = (v && v.videoWidth) || w, vh = (v && v.videoHeight) || h;
+    if ((vw > vh) !== (w > h)) { const q = vw; vw = vh; vh = q; }
+    const s = Math.max(w / vw, h / vh), t = Math.tan(long * R) / Math.max(vw, vh);
+    return { across: Math.atan(t * w / s) / R, down: Math.atan(t * h / s) / R };   // R is half a degree in radians, so this is the whole angle
+  }
+  /* A pinch asks for a field; the phone's own cameras are changed to reach it, with zoom between them. Which camera,
+     and when to change, is NoctoAR.lensForField: the one in use for as long as it can show the field.
+     One request at a time, and the latest wins. A camera change takes about a second, and the field wanted when it
+     began is often not the one wanted when it ends. Before, the moves made meanwhile were dropped: a pinch out from
+     the main camera ended a tenth wider than it began, however far the fingers went (a Galaxy S25, 22 December 2026). */
   async liveField(target) {
     const A = window.NoctoAR; if (!A || !this._lv) return;
-    const rng = A.fieldRange(), t = Math.max(rng.narrow, Math.min(rng.wide, target));
-    if (A.cameras().length > 1 && !this._lensSwitching) {
-      const pick = A.pickLensForField(t), cur = A.lens();
-      if (pick && pick.kind !== cur) {
-        const widening = A.LENS_NOMINAL[pick.kind] > A.LENS_NOMINAL[cur];
-        const clear = !widening || t > A.hfovFor(cur) * 1.1;
-        if (clear && pick.id !== A.state.deviceId) {
-          this._lensSwitching = true;
-          try { await A.startCamera(this._lv, { deviceId: pick.id, lens: pick.kind }); } catch (e) {}
-          this._lensSwitching = false; this._liveAim = null;
-        } else if (clear) A.setLens(pick.kind);
+    /* (a request still marked as running after twelve seconds is taken to be stuck, and no longer holds the next one up) */
+    this._lfWant = target; const now = performance.now(); if (this._lfBusy && now - this._lfBusy < 12000) return;
+    const me = this._lfBusy = now || 1;
+    const camOn = () => !!this.state.live && this.state.liveMode === 'live';
+    try {
+      for (let n = 0; n < 600; n++) {
+        const want = this._lfWant, rng = A.fieldRange(), t = Math.max(rng.narrow, Math.min(rng.wide, want));
+        const pick = A.cameras().length > 1 ? (A.lensForField ? A.lensForField(t) : A.pickLensForField(t)) : null;
+        let changed = false;
+        if (pick && pick.kind !== A.lens()) {
+          if (pick.id === A.state.deviceId) A.setLens(pick.kind);
+          /* a camera that would not open a moment ago is not asked for on every move of the fingers */
+          else if (camOn() && !(A.recentlyFailed && A.recentlyFailed(pick.id))) {
+            /* the picture goes black while one camera closes and the other opens: said, so it does not read as a fault */
+            const say = 'Changing to the ' + ({ wide: 'main', ultrawide: 'ultra wide', tele: 'telephoto' }[pick.kind] || pick.kind) + ' camera\u2026';
+            this.liveSay(say, 6000); this._lensSwitching = true;
+            try { await A.startCamera(this._lv, { deviceId: pick.id, lens: pick.kind }); } catch (e) {}
+            this._lensSwitching = false; this._liveAim = null; changed = true;
+            if (this.state.liveNote === say) this.setState({ liveNote: null });
+            /* Live was left while the camera was opening: it is not left running */
+            if (!camOn()) { A.stopCamera(); break; }
+          }
+        }
+        /* the fingers moved on while the camera changed: choose again for where they are now */
+        if (changed && this._lfWant !== want) continue;
+        await A.setZoom(A.zoomForField(t));
+        this._liveAim = null; this.forceUpdate();
+        if (this._lfWant === want) break;
       }
-    }
-    await A.setZoom(A.zoomForField(t));
-    this._liveAim = null; this.forceUpdate();
+    } finally { if (this._lfBusy === me) this._lfBusy = 0; }
+  }
+  /* The camera and zoom at which the lens frame takes most of the screen: a tap on the frame's note asks for it. */
+  liveFit() {
+    const A = window.NoctoAR, cv = this._cv, L = this.lens(), R = Math.PI / 360; if (!A || !cv) return;
+    const q = this.liveVisOf(90, cv.offsetWidth, cv.offsetHeight);   // at 90 degrees tan(long / 2) is 1, so these are the view's two ratios
+    const long = Math.atan(Math.max(Math.tan(L.across * R) / Math.tan(q.across * R), Math.tan(L.down * R) / Math.tan(q.down * R)) / 0.86) / R;
+    clearTimeout(this._fmT); this.setState({ frameMiss: false });
+    this.liveField(long);
+  }
+  /* In Live over the camera the Lens sheet also says what the phone's own camera is showing: which camera, how far it is
+     zoomed, the field across and down the screen, and the size of the picture it gives. The lens frame is drawn against
+     these, so they are the first thing to ask for when a frame looks the wrong size on somebody's phone. */
+  camLineVals() {
+    const st = this.state, A = window.NoctoAR, cv = this._cv;
+    if (!(st.live && st.liveMode === 'live' && st.liveCam && A && cv && st.pop === 'focal')) return { camLineOn: false, camLine: '' };
+    const q = this.liveVisOf(A.effHfov(), cv.offsetWidth, cv.offsetHeight), v = this._lv, z = A.zoom();
+    const name = { wide: 'main', ultrawide: 'ultra wide', tele: 'telephoto' }[A.lens()] || A.lens();
+    return { camLineOn: true, camLine: 'Phone camera: ' + name + (z > 1.005 ? ' at ' + z.toFixed(1) + 'x' : '') + ' \u00b7 shows ' + Math.round(q.across) + '\u00b0 \u00d7 ' + Math.round(q.down) + '\u00b0'
+      + (v && v.videoWidth ? ' \u00b7 picture ' + v.videoWidth + '\u00d7' + v.videoHeight : '') };
   }
   liveVals(phone, left, land) {
     const st = this.state, A = window.NoctoAR, live = !!st.live;
@@ -1222,8 +1287,10 @@ class Component extends DCLogic {
         this.setState({ liveNote: 'Back on the compass' }); setTimeout(() => this.setState({ liveNote: null }), 2500); },
       camOffOn: !!camOff, camOffSteps: camOff ? camOff.steps : '',
       camRetry: () => { this.setState({ liveCamOff: null }); this.liveSet('live'); },
-      frameNoteOn: frameOn, frameNote: frameOn ? this.frameNoteText() : '',
-      frameNoteGo: () => { clearTimeout(this._fmT); this.setState({ frameMiss: false }); },
+      /* a tap on the note fits the frame where the cameras can show it, and sends the note away where they cannot */
+      frameNoteOn: frameOn, ...(() => { const q = frameOn ? this.frameNoteInfo() : null;
+        return { frameNote: q ? q.text : '', frameNoteAria: q && q.fit ? 'Fit the lens frame on the screen' : 'Dismiss',
+          frameNoteGo: () => { if (q && q.fit) this.liveFit(); else { clearTimeout(this._fmT); this.setState({ frameMiss: false }); } } }; })(),
     };
   }
   /* On a phone in Live and VR a short tap on the view hides every control, and the next brings them back.
@@ -1308,18 +1375,21 @@ class Component extends DCLogic {
     } finally { this._fullOnce = false; this.draw(); }
     return out;
   }
-  frameNoteText() {
-    const A = window.NoctoAR, cv = this._cv, v = this._view, L = this.lens(), R = Math.PI / 180;
-    const parts = [];
-    if (cv && v) {
-      const W = cv.offsetWidth, H = cv.offsetHeight, vf = 2 * Math.atan(Math.tan(v.hfov / 2 * R) * H / Math.max(1, W)) / R;
-      const fitsTurned = Math.tan(L.across / 2 * R) <= Math.tan(vf / 2 * R) && Math.tan(L.down / 2 * R) <= Math.tan(v.hfov / 2 * R);
-      if (H > W && fitsTurned) parts.push('turn sideways');
-    }
-    if (A && A.cameras && A.cameras().some(c => c.kind === 'ultrawide') && A.lens() !== 'ultrawide') parts.push('pinch out to the ultra wide');
-    const way = parts.length ? ' ' + parts.join(', or ').replace(/^./, c => c.toUpperCase()) + '.' : '';
-    return this.kit().focal + 'mm is wider than the camera sees.' + (way || ' VR shows it.');
+  /* Why the lens frame is not drawn in Live, and the way out, worked from the widest view the phone's cameras give and
+     not from the view as it happens to be zoomed. Before, the note went by which camera was in use: zoomed in on the
+     ultra wide past a 24mm frame it said "24mm is wider than the camera sees. VR shows it.", when a pinch out was all
+     it needed (a Galaxy S25, 22 December 2026). fit says a tap on the note can put the frame on the screen. */
+  frameNoteInfo() {
+    const A = window.NoctoAR, cv = this._cv, L = this.lens(), R = Math.PI / 360, mm = this.kit().focal + 'mm';
+    const plain = { text: mm + ' is wider than the camera sees. VR shows it.', fit: false };
+    if (!A || !cv || !A.fieldRange) return plain;
+    const W = cv.offsetWidth, H = cv.offsetHeight, wide = A.fieldRange().wide;
+    const fits = (w, h) => { const q = this.liveVisOf(wide, w, h); return Math.tan(L.across * R) <= Math.tan(q.across * R) * (1 + 1 / w) && Math.tan(L.down * R) <= Math.tan(q.down * R) * (1 + 1 / h); };
+    if (A.effHfov() < wide * 0.999 && fits(W, H)) return { text: 'Pinch out to see the ' + mm + ' frame, or tap here.', fit: true };
+    if (fits(H, W)) return { text: mm + ' is wider than the camera sees ' + (H > W ? 'upright. Turn the phone sideways.' : 'sideways. Turn the phone upright.'), fit: false };
+    return plain;
   }
+  frameNoteText() { return this.frameNoteInfo().text; }
   findStart() {
     this.setMap(true);
     setTimeout(() => { if (!this.fgPin()) { this._sfAfterPick = true; this.setState({ fgPick: true, pop: null }); } else this.setState({ pop: 'find' }); }, 300);
@@ -4227,6 +4297,9 @@ void main() {
   drawStrip() {
     const cv = this._sv, p = this.loc();
     if (!cv || !p || !window.NoctoPlan || !this.E) return;
+    /* hidden (the strip shut on a phone, or every control put away): nothing to draw on. Drawing anyway shrank the
+       canvas to two pixels, which is what was then stretched across the box when the strip came back. */
+    if (!cv.clientWidth || !cv.clientHeight) return;
     const dpr = window.devicePixelRatio || 1;
     const W = Math.max(2, Math.round(cv.clientWidth * dpr)), H = Math.max(2, Math.round(cv.clientHeight * dpr));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -4952,7 +5025,7 @@ void main() {
     this._cloudKey = key;
     fetch('https://api.open-meteo.com/v1/forecast?latitude=' + p.lat.toFixed(3) + '&longitude=' + p.lon.toFixed(3) + '&hourly=cloud_cover&forecast_days=16&past_days=2&timezone=UTC')
       .then(r => r.json()).then(j => { if (!j || !j.hourly || this._cloudKey !== key) return;
-        this._cloud = { t0: Date.parse(j.hourly.time[0] + ':00Z'), v: j.hourly.cloud_cover, at: Date.now() }; this.dirty(); })
+        this._cloud = { t0: Date.parse(j.hourly.time[0] + ':00Z'), v: j.hourly.cloud_cover, at: Date.now() }; this._stripNew = true; this.dirty(); })
       .catch(() => {});
   }
   cloudAt(ms) { const c = this._cloud; if (!c) return null; const k = Math.floor((ms - c.t0) / 3600000); return k >= 0 && k < c.v.length ? c.v[k] : null; }
@@ -5172,10 +5245,10 @@ void main() {
       fgMapInfoOn: lean ? false : v.fgMapInfoOn, fgRowTop: lean ? false : v.fgRowTop,
       /* the timeline upright: one bar (play, time, date) until it is opened by its button or a swipe up on the bar */
       speedOn: !lean, recOn: !lean || !!st.rec, tlBtnOn: lean && !land, stripDisp: tlShut ? 'none' : 'grid',
-      tlFlip: () => this.setState({ tlOpen: !st.tlOpen }, () => this.dirty()), tlAria: st.tlOpen ? 'Hide the timeline' : 'Show the timeline', tlExp: st.tlOpen ? 'true' : 'false', tlRot: st.tlOpen ? '180deg' : '0deg',
+      tlFlip: () => this.setState({ tlOpen: !st.tlOpen }, () => { this._stripNew = true; this.dirty(); }), tlAria: st.tlOpen ? 'Hide the timeline' : 'Show the timeline', tlExp: st.tlOpen ? 'true' : 'false', tlRot: st.tlOpen ? '180deg' : '0deg',
       tlDown: e => { this._tlp = { x: e.clientX, y: e.clientY }; },
       tlUp: e => { const a = this._tlp; this._tlp = null; if (!a || !lean || land) return; const dx = e.clientX - a.x, dy = e.clientY - a.y;
-        if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx) * 1.5 && (dy < 0) !== !!st.tlOpen) this.setState({ tlOpen: dy < 0 }, () => this.dirty()); },
+        if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx) * 1.5 && (dy < 0) !== !!st.tlOpen) this.setState({ tlOpen: dy < 0 }, () => { this._stripNew = true; this.dirty(); }); },
       tapeTop: land ? 'calc(' + safeT + ' + 70px)' : phone ? 'calc(env(safe-area-inset-top) + 62px)' : '60px',
       /* the Standard | Full switch is retired: Scout is the one view on every device */
       embedSwitchOn: false,
@@ -5415,6 +5488,7 @@ void main() {
           onFocalDraft: ev => this.setState({ focalDraft: ev.target.value }),
           onFocalKey: ev => { if (ev.key === 'Enter') ev.target.blur(); },
           sensorLine: sn + ' \u00b7 ' + k.mp + ' MP, from Kit \u00b7 frames ' + Math.round(L.across) + '\u00b0 \u00d7 ' + Math.round(L.down) + '\u00b0' }; })(),
+      ...this.camLineVals(),
       orients: [['land', 'Landscape'], ['port', 'Portrait']].map(([k2, label]) => ({ label, ...((this.kit().orient || 'land') === k2 ? ON : OFF), pick: () => this.setKit({ orient: k2 }) })),
       viewOpen: st.pop === 'view', viewEdge: st.pop === 'view' ? '#D6B368' : 'rgba(240,236,228,.14)', viewFg: st.pop === 'view' ? '#D6B368' : '#DCD7CC',
       viewToggle: () => this.setState({ pop: st.pop === 'view' ? null : 'view' }),
