@@ -1,0 +1,66 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Noctography models beside photographs</title>
+<style>
+:root{--g:#D6B368;--t:#F0ECE4;--m:#ADA79B;--c:#17171C;--l:rgba(240,236,228,.14)}
+*{box-sizing:border-box}body{margin:0;background:#0A0A0B;color:var(--t);font:15px/1.45 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#0A0A0Bf2;border-bottom:1px solid var(--l);padding:12px 16px}
+h1{font-size:18px;margin:0 0 6px}p{margin:4px 0;color:var(--m);max-width:90ch}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+select,input,button,textarea{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:8px;padding:7px 11px}
+button{cursor:pointer}button:focus-visible,.card:focus-visible{outline:2px solid var(--g)}
+.main{color:#111;background:var(--g);border-color:var(--g);font-weight:600}
+#bar{height:5px;background:var(--c);border-radius:3px;overflow:hidden;margin-top:8px}#bar i{display:block;height:100%;background:var(--g)}
+#list{padding:14px 16px;display:grid;gap:14px;max-width:1500px;margin:auto}
+.card{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:12px;display:grid;gap:10px}
+.card.on{border-color:var(--g)}.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px}
+.pics figure{margin:0;background:#CCD9E6;border-radius:8px;overflow:hidden;height:300px;position:relative}.pics .ph{background:#000}
+.pics img{width:100%;height:100%;object-fit:contain;display:block}figcaption{position:absolute;left:6px;top:6px;background:#000b;color:#fff;font-size:12px;padding:2px 7px;border-radius:6px}
+.none{height:100%;display:grid;place-items:center;color:var(--m);padding:20px;text-align:center}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.meta b{font-size:17px}.meta span,.cr{color:var(--m);font-size:13px}a{color:var(--g)}
+.act{display:flex;flex-wrap:wrap;gap:8px}.act button[aria-pressed=true]{color:#111;font-weight:700}
+.y[aria-pressed=true]{background:#7FC08A}.n[aria-pressed=true]{background:#E08474}.a[aria-pressed=true]{background:var(--g)}.act input{flex:1;min-width:180px}
+select,input{max-width:100%}@media(max-width:700px){header{position:static}.pics figure{height:260px}}
+#out{width:100%;height:220px;display:none}
+</style></head><body>
+<div style="padding:12px 16px 0"><h1>Noctography models beside photographs</h1>
+<p><b>Yes</b>: keep it. <b>Try again</b>: build it again (say what is wrong if you can). <b>No</b>: take it out, and let Scout draw what the map has. Anything you leave blank stays as it is. On a keyboard: Y, T, N, and the arrow keys.</p>
+<p>Your answers save themselves in this browser. When you stop, press <b>Copy my answers</b> and paste them into the chat.</p>
+<p>Models are drawn alone, with no ground, so a ragged or stepped underside is the part Scout hides below ground. The lighting is plain daylight, not Scout's night light. Each model fills its box, so do not judge size: the height is written beside the name.</p>
+</div><header><div class="row" style="margin-top:0"><select id="grp" aria-label="Which models"></select><select id="st" aria-label="Which answers"><option value="">All answers</option><option value="-">Not answered yet</option><option value="y">Yes</option><option value="a">Try again</option><option value="n">No</option></select>
+<input id="q" type="search" placeholder="Name or country" aria-label="Name or country"><button id="pv">Back</button><span id="pg"></span><button id="nx">Next</button><button id="ally">Yes to all on this page</button><button id="cp" class="main">Copy my answers</button><button id="dl">Save as a file</button></div>
+<div id="bar"><i></i></div><span id="cnt" class="cr"></span><textarea id="out" readonly aria-label="Your answers"></textarea></header>
+<main id="list"></main>
+<script type="module">
+const D=await(await fetch('items.json')).json(),I=D.items,KEY='nocto-model-review-1',PER=20,$=i=>document.getElementById(i);
+let A={};try{A=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(A));}catch(e){}};
+let page=0,cur=0,L=[];const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
+D.groups.forEach(([k,n])=>{const c=I.filter(m=>m.g===k).length;const o=el('option','',n+' ('+c+')');o.value=k;$('grp').append(o);});
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function filt(){const g=$('grp').value,s=$('st').value,q=norm($('q').value.trim());L=I.filter(m=>(q?norm(m.n+' '+m.a+' '+m.l).includes(q):m.g===g)&&(!s||(s==='-'?!(A[m.i]&&A[m.i].v):(A[m.i]&&A[m.i].v===s))));}
+const pageOf=f=>typeof f==='number'?'https://commons.wikimedia.org/?curid='+f:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(f.replace(/ /g,'_'));
+/* Commons is asked, fifty at a time, where the 500 px copy of each photograph is: {url, name}, or null if it has none */
+const WH=new Map(),PICS={};const pics=c=>PICS[c]||(PICS[c]=fetch('pics/'+String(c).padStart(2,'0')+'.json').then(r=>r.json()).catch(e=>{delete PICS[c];return{};}));
+async function ask(kind,list){for(let i=0;i<list.length;i+=50){const L=list.slice(i,i+50),put=new Map(L.map(f=>[f,null]));let ok=false;for(let n=0;n<3&&!ok;n++){try{const j=await(await fetch('https://commons.wikimedia.org/w/api.php?origin=*&format=json&action=query&prop=imageinfo&iiprop=url&iiurlwidth=500&'+kind+'='+L.map(f=>encodeURIComponent(kind==='titles'?'File:'+f:f)).join('|'))).json();const nz={};((j.query||{}).normalized||[]).forEach(x=>nz[x.to]=x.from);
+for(const p of Object.values(j.query.pages)){const g=(p.imageinfo||[])[0];if(!g)continue;put.set(kind==='titles'?(put.has(p.title.slice(5))?p.title.slice(5):(nz[p.title]||'').slice(5)):p.pageid,{url:g.thumburl||g.url,name:p.title.slice(5)});}ok=true;}catch(e){await new Promise(r=>setTimeout(r,900*(n+1)));}}if(ok)put.forEach((v,k)=>WH.set(k,v));}}
+const find=async ms=>{const w=[...new Set(ms.flatMap(m=>m.f.map(f=>f[0])))].filter(f=>!WH.has(f));await Promise.all([ask('pageids',w.filter(f=>typeof f==='number')),ask('titles',w.filter(f=>typeof f==='string'))]);};
+function fig(u,cap,ph){const f=el('figure',ph?'ph':'');const im=new Image();im.decoding='async';im.alt=cap;const no=()=>{im.remove();f.append(el('div','none','This photograph would not load. The link below opens it.'));};let tries=0;if(ph)im.onerror=()=>{if(tries++<2)setTimeout(()=>{im.src=im.src.replace(/#.*$|$/,'#'+tries);},1500*tries);else no();};Promise.resolve(u).then(v=>v?im.src=v:no());f.append(im,el('figcaption','',cap));return f;}
+function set(m,v,card){const o=A[m.i]||(A[m.i]={});o.v=o.v===v?'':v;save();card.querySelectorAll('.act button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===o.v));count();return o.v;}
+let turn=0;function draw(){const me=++turn;const P=Math.max(1,Math.ceil(L.length/PER));page=Math.max(0,Math.min(P-1,page));cur=0;const box=$('list');box.textContent='';
+const now=L.slice(page*PER,page*PER+PER),got=find(now);now.forEach((m,k)=>{const c=el('article','card'+(k?'':' on'));c.tabIndex=-1;const t=el('div','meta');t.append(el('b','',m.n),el('span','',[m.l,m.a,m.h?Math.round(m.h)+' m':''].filter(Boolean).join(' · ')));if(m.x)t.append(el('span','',m.x));
+const p=el('div','pics');[0,1].slice(0,m.nr).forEach(j=>p.append(fig(pics(m.c).then(P=>P[m.i]&&'data:image/webp;base64,'+P[m.i][j]),m.nr>1?'Model, side '+(j+1):'Model')));const cr=el('div','cr');
+if(m.f.length){m.f.forEach((f,j)=>p.append(fig(got.then(()=>(WH.get(f[0])||{}).url),m.u?'Photograph: found by place, may be of something else':'Photograph',1)));m.f.forEach(f=>{const a=el('a','',typeof f[0]==='number'?'The photograph on Commons':f[0]);got.then(()=>{const w=WH.get(f[0]);if(w)a.textContent=w.name;});a.href=pageOf(f[0]);a.target='_blank';a.rel='noopener';cr.append(a,' '+[f[1],f[2]].filter(Boolean).join(', ')+'. ');});}
+else{const f=el('figure','ph');const n=el('div','none');const a=el('a','','Look for one on the web');a.href='https://duckduckgo.com/?iax=images&ia=images&q='+encodeURIComponent(m.n+' '+m.a);a.target='_blank';a.rel='noopener';const w=el('span','','I found no free photograph. ');n.append(w);w.append(a);f.append(n);p.append(f);}
+const ac=el('div','act');[['y','Yes'],['a','Try again'],['n','No']].forEach(([v,x])=>{const b=el('button',v,x);b.dataset.v=v;b.setAttribute('aria-pressed',(A[m.i]||{}).v===v);b.onclick=()=>{mark(k);set(m,v,c);};ac.append(b);});
+const nt=el('input');nt.placeholder='What is wrong with it';nt.setAttribute('aria-label','Note on '+m.n);nt.value=(A[m.i]||{}).t||'';nt.oninput=()=>{(A[m.i]||(A[m.i]={})).t=nt.value;save();};ac.append(nt);c.append(t,p,ac,cr);box.append(c);});
+if(!L.length)box.append(el('p','','Nothing here.'));$('pg').textContent='Page '+(page+1)+' of '+P;$('pv').disabled=!page;$('nx').disabled=page>=P-1;count();
+/* the next page's photographs are fetched ahead */got.then(async()=>{const nx=L.slice(page*PER+PER,page*PER+2*PER);nx.forEach(m=>pics(m.c));await find(nx);if(me===turn)nx.forEach(m=>m.f.forEach(f=>{const w=WH.get(f[0]);if(w)new Image().src=w.url;}));});}
+function mark(k){const c=$('list').children;if(!c[k]||!c[k].classList.contains('card'))return;[...c].forEach((x,j)=>x.classList.toggle('on',j===k));cur=k;}
+function count(){const n={y:0,a:0,n:0};let g=0,gt=0;I.forEach(m=>{const v=(A[m.i]||{}).v;if(v)n[v]++;if(m.g===$('grp').value){gt++;if(v)g++;}});$('cnt').textContent='This group: '+g+' of '+gt+' answered. In all: '+n.y+' yes, '+n.a+' try again, '+n.n+' no, of '+I.length+'.';document.querySelector('#bar i').style.width=(gt?100*g/gt:0)+'%';}
+function text(){const by={y:[],a:[],n:[]};I.forEach(m=>{const o=A[m.i];if(!o||(!o.v&&!o.t))return;(by[o.v]||by.a).push(m.i+(o.v==='y'&&!o.t?'':' | '+m.n)+(o.t?' | '+o.t.replace(/\s+/g,' '):''));});return 'Model review, answers\nTRY AGAIN ('+by.a.length+')\n'+by.a.join('\n')+'\nNO ('+by.n.length+')\n'+by.n.join('\n')+'\nYES ('+by.y.length+')\n'+by.y.join(', ');}
+const go=()=>{page=0;filt();draw();};$('grp').onchange=$('st').onchange=go;$('q').oninput=go;$('pv').onclick=()=>{page--;draw();scrollTo(0,0);};$('nx').onclick=()=>{page++;filt();draw();scrollTo(0,0);};
+$('ally').onclick=()=>{L.slice(page*PER,page*PER+PER).forEach(m=>{const o=A[m.i]||(A[m.i]={});if(!o.v)o.v='y';});save();draw();};
+$('cp').onclick=async()=>{const t=text();$('out').style.display='block';$('out').value=t;$('out').select();let ok=false;try{await navigator.clipboard.writeText(t);ok=true;}catch(e){try{ok=document.execCommand('copy');}catch(e){}}$('cp').textContent=ok?'Copied':'Copy the text below';setTimeout(()=>$('cp').textContent='Copy my answers',2500);};
+$('dl').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([text()],{type:'text/plain'}));a.download='model-answers.txt';a.click();};
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;const c=$('list').children,n=c.length;const mv=k=>{mark(k);c[k]&&c[k].scrollIntoView({block:'center'});};const v={y:'y',t:'a',n:'n'}[e.key.toLowerCase()];
+if(v){const m=L[page*PER+cur];if(m&&set(m,v,c[cur])&&cur<n-1)mv(cur+1);}else if(e.key==='ArrowDown'){e.preventDefault();mv(Math.min(n-1,cur+1));}else if(e.key==='ArrowUp'){e.preventDefault();mv(Math.max(0,cur-1));}else if(e.key==='ArrowRight'&&!$('nx').disabled)$('nx').click();else if(e.key==='ArrowLeft'&&!$('pv').disabled)$('pv').click();});
+go();
+</script></body></html>
