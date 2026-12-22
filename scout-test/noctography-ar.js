@@ -28,6 +28,26 @@ const MAX_ZOOM = 12;
 const LENS_NOMINAL = { ultrawide: 106, wide: 71, tele: 18 };
 const LENS_WAS = { ultrawide: 104, wide: 62, tele: 26 };   // what earlier builds defaulted to
 const LENS_LABEL = { ultrawide: 'ultra wide', wide: 'wide', tele: 'telephoto' };
+/* Fields that were measured on a real phone, by model, where the published figures turned out wrong for the picture
+   a browser gets. One so far. Galaxy S25 (SM-S931), 22 December 2026, from two screen recordings of Live: with neither
+   camera zoomed, the main camera's picture is 1.68 times the ultra wide's (1.67 to 1.71 with the camera answering
+   1920 by 824, 1.62 to 1.70 with it answering 1920 by 1080), where 106 and 71 degrees say 1.86. Samsung gives the
+   two cameras' fields as 120 and 85 degrees, which taken across the diagonal is 1.89, and the lenses are listed as
+   13mm and 24mm, which is 1.85. So one of the two pictures is not the whole of what its lens sees. A picture cannot
+   be wider than its lens, and 71 degrees is already about the whole of what the main lens sees along the long side
+   of its sensor, so it is the ultra wide's that is cut: 100 degrees puts the two in the measured ratio. The ratio is measured; that
+   the main camera's 71 is right is not. Measuring a strip of wall at a known distance through each camera would
+   settle both. v goes up when a figure here changes, so that phones take the new one. A field the user has set by
+   hand is never overwritten. */
+const MEASURED = [{ model: /^SM-S931/, v: 1, hfov: { ultrawide: 100 } }];
+let modelAsk = null;
+function phoneModel(){
+  if (!modelAsk) modelAsk = (async () => {
+    try { const d = navigator.userAgentData; if (d && d.getHighEntropyValues) { const h = await d.getHighEntropyValues(['model']); return (h && h.model) || ''; } } catch (e) {}
+    return '';
+  })();
+  return modelAsk;
+}
 const CAL_V = 2;
 const LENS_MAP_V = 2;   // 2: cameras named "camera N" are sorted too (21 December 2026)
 const ALIGN_TTL = 6 * 3600 * 1000;   // an alignment is worth reloading for a night, not a week
@@ -46,7 +66,7 @@ const NUDGE_V = 2, NUDGE_KM = 2;
    figure here describes. All three are wishes, not demands, so a camera that cannot meet them still opens.
    Constraints are given as for a phone held sideways, whichever way it is held; the browser turns the picture.
    Safari is left as it was: an iPhone already answers a width of 1920 with 16:9. plain is the old request, for a
-   camera that will not open for the new one (askPlain: for the rest of this visit, said by the page that found out). */
+   camera that will not open for the new one (askPlain: until Live is opened again, said by the page that found out). */
 const ASK_HEIGHT = (() => { const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || ''; return /Android/i.test(ua) && /Chrome\/\d/.test(ua) && !/Firefox/i.test(ua); })();
 function videoWant(base, plain){
   const w = Object.assign({}, base || {}, { width: { ideal: 1920 } });
@@ -93,6 +113,7 @@ try {
   if (saved.calibrated && typeof saved.calibrated === 'object')
     S.calibrated = Object.assign({}, saved.calibrated);
   if (typeof saved.lensMapV === 'number') S.lensMapV = saved.lensMapV;
+  if (typeof saved.measuredV === 'number') S.measuredV = saved.measuredV;
   /* Corrected defaults have to reach phones that already have a saved file, without throwing
      away a figure the user actually measured. A value that still sits exactly on an old default
      was never touched and is replaced; anything else is a measurement and is kept. */
@@ -113,7 +134,7 @@ const save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify({
       calV: CAL_V, nudge: S.nudge, nudgeV: NUDGE_V, nudgeAt: S.nudgeAt, nudgePlace: S.nudgePlace, on: S.alignedOn,
-      hfovByLens: S.hfovByLens, calibrated: S.calibrated, lensMapV: S.lensMapV,
+      hfovByLens: S.hfovByLens, calibrated: S.calibrated, lensMapV: S.lensMapV, measuredV: S.measuredV,
     }));
   } catch (e) {}
 };
@@ -359,14 +380,32 @@ function unwake(){
 /* Lock the phone, or switch app, and every make stops the camera: iOS ends the track for good,
    Android usually does too. Coming back to a black picture was the result. The camera is started
    again on return, on the same lens, if it was meant to be running. */
+/* And the camera's own zoom does not survive it. Chrome on Android keeps the track alive while another app is in
+   front, and carries on from the same camera on return, but at no zoom. The picture came back wider while the app
+   went on drawing its frame and sky for the zoom it had asked for: after a visit to another app the houses were
+   0.78 times their size and the 50mm frame unchanged, and with the main camera at 2.2 times the picture came back
+   at 1 with no frame at all (a Galaxy S25, upload 35, 22 December 2026). The same figure is not normally sent to
+   the camera twice (hardwareZoomOnce), so it is sent again on purpose: when the page is back, and once more a
+   second later in case the camera was not ready to take it. Also when the track says its picture has started
+   again, which covers an interruption that never hid the page. */
+function rezoom(ev){
+  /* (a track can say this as it first starts, when the zoom has just been sent anyway) */
+  if (ev && ev.type === 'unmute' && Date.now() - (S.streamAt || 0) < 3000) return;
+  [350, 1500].forEach(ms => setTimeout(() => {
+    if (!S.camera || !S.stream || !(S.zoom > 1.0001)) return;
+    if (S.zoomTrack) S.zoomTrack.sent = null;
+    applyHardwareZoom();
+  }, ms));
+}
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   if (S.wantWake) wake();
   const tr = S.stream && S.stream.getVideoTracks ? S.stream.getVideoTracks()[0] : null;
   if (S.camera && S.video && (!tr || tr.readyState === 'ended')) {
     startCamera(S.video, { deviceId: S.deviceId, lens: S.lens }).then(() => applyHardwareZoom()).catch(() => {});
-  } else if (S.camera && S.video && S.video.paused) {
-    try { const p = S.video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  } else if (S.camera && S.video) {
+    if (S.video.paused) { try { const p = S.video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    rezoom();
   }
 });
 
@@ -587,6 +626,9 @@ async function listCameras(){
       S.lensMapV = LENS_MAP_V; save();
     }
   }
+  /* a phone whose cameras have been measured takes the measured fields, once for each version of them */
+  try { S.model = await phoneModel(); const mm = MEASURED.find(x => x.model.test(S.model || ''));
+    if (mm && S.measuredV !== mm.v) { Object.keys(mm.hfov).forEach(k => { if (!S.calibrated[k]) S.hfovByLens[k] = mm.hfov[k]; }); S.measuredV = mm.v; save(); } } catch (e) {}
   const seen = {};
   const out = [];
   pool.forEach(d => {
@@ -632,7 +674,7 @@ async function hardwareZoomOnce(){
      an unchanged one, and the picture lurched each time. */
   if (Z.sent != null && Math.abs(Z.sent - want) < 0.01) return;
   if (Z.refused) { S.hwZoom = 1; return; }
-  Z.sent = want;
+  Z.sent = want; Z.at = Date.now();
   try { await track.applyConstraints({ advanced: [{ zoom: want }] }); } catch (e) {}
   /* Once a camera has shown it does what it is asked, it is believed from then on. Samsung reports
      the zoom it had a moment ago for several frames after a change, and reading that back as the
@@ -654,6 +696,23 @@ async function hardwareZoomOnce(){
   S.hwZoom = got > 0 ? Math.max(1, Math.min(S.zoom, got)) : 1;
 }
 
+/* A look every two seconds at what the camera says its zoom is, for a camera that has shown it reports truly
+   (trusted). If it has gone back to something else, by whatever road, the figure is sent again. Twice at most
+   without the camera coming round: a camera that will not report truly is left alone, because Samsung's lurches at
+   every request, even an unchanged one. */
+let zoomWatch = null;
+function zoomCheck(){
+  const track = S.stream && S.stream.getVideoTracks && S.stream.getVideoTracks()[0], Z = S.zoomTrack;
+  if (!track || !Z || Z.t !== track || !Z.trusted || zoomBusy || Z.sent == null || document.visibilityState !== 'visible') return;
+  if (Date.now() - (Z.at || 0) < 1500) return;
+  let got = null;
+  try { const g = track.getSettings && track.getSettings(); got = g && g.zoom; } catch (e) {}
+  if (!(got > 0)) return;
+  if (Math.abs(got - Z.sent) <= 0.04 * Z.sent) { Z.fix = 0; return; }
+  if ((Z.fix || 0) >= 2) return;
+  Z.fix = (Z.fix || 0) + 1; Z.sent = null; applyHardwareZoom();
+}
+
 /* Which camera actually opened. Asking for one by deviceId can hand back another (a fallback, or a
    phone that routes every request to its main lens), and trusting the request left the overlay
    drawn for an ultra wide over the main lens's picture: no zooming out, and a frame the wrong size. */
@@ -669,7 +728,10 @@ function settleIdentity(tr, asked){
 async function startCamera(video, opts){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
   let o = opts || {};
-  if (o.plainAsk) S.askPlain = true;
+  /* a stream handed over was asked for by the page, which says how: the old way only if the new way would not open.
+     Said afresh at each opening of Live. Before, one refusal (a camera still closing is enough) left every later
+     camera of the visit asked the old way. */
+  if (o.stream) S.askPlain = !!o.plainAsk;
   let want;
   if (o.deviceId) {
     want = videoWant({ deviceId: { exact: o.deviceId } });
@@ -715,6 +777,9 @@ async function startCamera(video, opts){
        a virtual device the assumed field cannot be trusted, and the diagnostics should say so
        rather than leaving a wrong overlay to be blamed on the compass. */
     const tr = stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+    S.streamAt = Date.now();
+    try { if (tr && tr.addEventListener) tr.addEventListener('unmute', rezoom); } catch (e) {}
+    if (!zoomWatch) zoomWatch = setInterval(zoomCheck, 2000);
     S.trackLabel = (tr && tr.label) || '';
     S.trackAuto = isAuto(S.trackLabel);
     if (S.trackLabel && !o.lens) S.lens = classify(S.trackLabel);
@@ -747,6 +812,7 @@ async function startCamera(video, opts){
   }
 }
 function stopCamera(){
+  if (zoomWatch) { clearInterval(zoomWatch); zoomWatch = null; }
   if (S.stream) { S.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); S.stream = null; }
   if (S.video) { try { S.video.srcObject = null; } catch (e) {} S.video = null; }
   S.camera = false;
@@ -792,14 +858,18 @@ function zoomOffered(){
 /* Which camera for a wanted field, given the one in use. Changing camera restarts the picture, about a second of
    black on a phone, so a pinch does it as seldom as it can. The camera in use is kept for as long as it can show the
    field at all. A wider one is taken only when it cannot, and then at once. A tighter one is taken only once the one
-   in use would be enlarging by more than STAY past the point where the tighter one could take over: half as much again
-   where the camera zooms itself (it reads the sensor afresh), and a tenth where the page can only enlarge the picture it has.
+   in use would be enlarging by more than STAY past the point where the tighter one could take over: three quarters as
+   much again where the camera zooms itself (it reads the sensor afresh), and a tenth where the page can only enlarge the picture it has.
 
    Before (pickLensForField alone, with a margin in Scout), the tighter camera was taken the moment it could hold the
    field, and the wider one only 10 per cent past the tighter one's limit. Between those two nothing happened: a pinch
    out from the main camera did nothing at all unless one movement of the fingers carried it past the margin, and a
    pinch resting near the changeover went through the black twice (a Galaxy S25, 22 December 2026). */
-const STAY_HW = 1.5, STAY_CSS = 1.1;
+/* 1.75 from upload 36 (it was 1.5). At 1.5 the change to the main camera came at 47 degrees, which is where a 50mm
+   upright frame fills an upright phone's screen: the black second arrived just as the frame was being fitted, and
+   the pinch ran on past it (the same recording). At 1.75 it comes at 41 degrees, past where a 35mm or a 50mm frame
+   fills the screen whichever way up the phone is, and before an 85mm frame is half way there. */
+const STAY_HW = 1.75, STAY_CSS = 1.1;
 function lensForField(target){
   if (!S.cameras.length) return null;
   const cur = S.cameras.find(c => c.kind === S.lens);
@@ -903,7 +973,7 @@ window.NoctoAR = {
      every zoom restarted the stream over and over */
   recentlyFailed: id => !!(S.failedAt[id] && Date.now() - S.failedAt[id] < 30000),
   zoomTrusted: () => !!(S.zoomTrack && S.zoomTrack.trusted),
-  zoomOffered, videoWant, shape: () => S.shape,
+  zoomOffered, videoWant, shape: () => S.shape, model: () => S.model || '', rezoom,
   listCameras, hfovFor, pickLensForField, lensForField, zoomForField, fieldRange, fieldForFrame,
   zoom: () => S.zoom,
   cssZoom,

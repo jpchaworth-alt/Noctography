@@ -27,7 +27,7 @@
   <script src="./noctography-surfaces.js?v=test10"></script>
   <script src="./noctography-scout-hd.js?v=test13"></script>
   <script src="./noctography-foregrounds.js?v=test19"></script>
-  <script src="./noctography-ar.js?v=test4"></script>
+  <script src="./noctography-ar.js?v=test5"></script>
 <script src="../noctography-eclipse-data.js?v=3"></script>
 <script src="../noctography-eclipse.js?v=7"></script>
   <style>
@@ -803,6 +803,8 @@ class Component extends DCLogic {
       clearTimeout(this._wheelT); this._wheelT = setTimeout(() => this.setState({ min: this._min, hud: this._hud }), 60);
     }, { passive: false });
     { const root = document.querySelector('[data-scout-root]'); if (root) new ResizeObserver(() => this.fitPanels()).observe(root); }
+    /* back in Live from another app or a locked screen: if the lens frame is not on the screen, its note is said again */
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && this.state.live) { this._fm = ''; this._liveAim = null; this.dirty(); } });
     window.addEventListener('resize', () => { this.fitPanels(); if (Math.abs((this.state.vw || 0) - window.innerWidth) > 20 || Math.abs((this.state.vh || 0) - window.innerHeight) > 20) this.setState({ vw: window.innerWidth, vh: window.innerHeight }, () => requestAnimationFrame(() => this.drawStrip())); });
     if (this._cv) this._cv.addEventListener('wheel', e => {
       e.preventDefault();
@@ -988,6 +990,9 @@ class Component extends DCLogic {
     this.setState({ live: true, liveMode: mode, liveFollow: true, pano: false, mapOn: false, pop: null, liveNote: 'Finding the sky\u2026', day: 0, playing: false }, () => {
       this.computeStrip(false); this.liveClock(); this.resetTrails(); this.dirty();
     });
+    /* Live opens at the camera's widest. The zoom from the last time Live was open in this visit was still set, so
+       Live could open zoomed in, on whichever camera came up, with the lens frame off the screen. */
+    if (A.setZoom) A.setZoom(1);
     if (mode === 'live') this.liveCamera();
     /* with a walk planned, Live watches where you are, and guides you in while you are still on the way */
     this._wgDone = false; if (this._walk && this.touch) this.walkWatch(true);
@@ -1010,7 +1015,11 @@ class Component extends DCLogic {
          untried on most phones, so a camera that will not open for it is asked the old way once before giving up. */
       const base = { facingMode: { ideal: 'environment' } }, old = { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } };
       const v1 = A.videoWant ? A.videoWant(base) : old, v2 = A.videoWant ? A.videoWant(base, true) : old, ask = v => navigator.mediaDevices.getUserMedia({ video: v, audio: false });
-      try { first = await ask(v1).catch(e => { const n = (e && e.name) || ''; if (JSON.stringify(v1) === JSON.stringify(v2) || n === 'NotAllowedError' || n === 'SecurityError' || n === 'NotFoundError') throw e; plainAsk = true; return ask(v2); }); }
+      /* (a camera still closing from a moment ago is busy, not unable: it is asked the new way once more after a pause
+         before the old way is tried) */
+      const pause = ms => new Promise(r => setTimeout(r, ms));
+      try { first = await ask(v1).catch(e => { const n = (e && e.name) || ''; if (JSON.stringify(v1) === JSON.stringify(v2) || n === 'NotAllowedError' || n === 'SecurityError' || n === 'NotFoundError') throw e;
+        return (n === 'NotReadableError' || n === 'AbortError' ? pause(700).then(() => ask(v1)) : Promise.reject(e)).catch(() => { plainAsk = true; return ask(v2); }); }); }
       catch (e) {
         const n = (e && e.name) || 'unknown';
         kind = n === 'NotAllowedError' || n === 'SecurityError' ? 'refused' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'none' : n === 'NotReadableError' || n === 'AbortError' ? 'busy' : 'other';
