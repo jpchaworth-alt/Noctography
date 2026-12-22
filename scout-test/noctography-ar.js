@@ -29,6 +29,7 @@ const LENS_NOMINAL = { ultrawide: 106, wide: 71, tele: 18 };
 const LENS_WAS = { ultrawide: 104, wide: 62, tele: 26 };   // what earlier builds defaulted to
 const LENS_LABEL = { ultrawide: 'ultra wide', wide: 'wide', tele: 'telephoto' };
 const CAL_V = 2;
+const LENS_MAP_V = 2;   // 2: cameras named "camera N" are sorted too (21 December 2026)
 const ALIGN_TTL = 6 * 3600 * 1000;   // an alignment is worth reloading for a night, not a week
 /* A line-up corrects the compass where it was made. It is kept for six hours and within 2 km, and
    dropped once either is passed: a correction from another night or another place is a fresh error. */
@@ -69,6 +70,7 @@ try {
   }
   if (saved.calibrated && typeof saved.calibrated === 'object')
     S.calibrated = Object.assign({}, saved.calibrated);
+  if (typeof saved.lensMapV === 'number') S.lensMapV = saved.lensMapV;
   /* Corrected defaults have to reach phones that already have a saved file, without throwing
      away a figure the user actually measured. A value that still sits exactly on an old default
      was never touched and is replaced; anything else is a measurement and is kept. */
@@ -89,7 +91,7 @@ const save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify({
       calV: CAL_V, nudge: S.nudge, nudgeV: NUDGE_V, nudgeAt: S.nudgeAt, nudgePlace: S.nudgePlace, on: S.alignedOn,
-      hfovByLens: S.hfovByLens, calibrated: S.calibrated,
+      hfovByLens: S.hfovByLens, calibrated: S.calibrated, lensMapV: S.lensMapV,
     }));
   } catch (e) {}
 };
@@ -540,7 +542,10 @@ async function listCameras(){
      zooming out past 1x. Samsung, Xiaomi and most others number the main lens first and the ultra
      wide next. Depth and macro sensors are tiny, so anything under 1280 px wide is left out. A wrong
      guess shows as a field that needs the slider once, which is far better than no ultra wide. */
-  const c2 = d => { const m = /camera2 (\d+)/i.exec(d.label || ''); return m ? +m[1] : null; };
+  /* Some phones give the same numbering without the 2: "camera 2, facing back" and "camera 0, facing back" (a Galaxy
+     S25, Chrome 159, 21 December 2026). The pattern here only knew "camera2", so on that phone both rear cameras were
+     classed as the main lens, the first listed was kept, and Live could not zoom out to the ultra wide. Both forms now. */
+  const c2 = d => { const m = /camera2?\s+(\d+)/i.exec(d.label || ''); return m ? +m[1] : null; };
   const plain = pool.filter(d => classify(d.label) === 'wide' && !isAuto(d.label));
   let guess = null;
   if (plain.length > 1 && plain.every(d => c2(d) != null)) {
@@ -550,6 +555,15 @@ async function listCameras(){
     }).sort((a, b) => c2(a) - c2(b));
     guess = new Map();
     ['wide', 'ultrawide', 'tele'].forEach((k, i) => { if (real[i]) guess.set(real[i].deviceId, k); });
+    /* A phone whose cameras were not sorted before (the "camera N" form above): Live had opened whichever was listed
+       first and called it the main lens, so a field saved for the main lens there was measured through another camera.
+       Both go back to the published figures, once. */
+    if (S.lensMapV !== LENS_MAP_V) {
+      if (real.length > 1 && !plain.some(d => /camera2\s+\d/i.test(d.label || ''))) {
+        ['wide', 'ultrawide'].forEach(k => { S.hfovByLens[k] = LENS_NOMINAL[k]; if (S.calibrated) delete S.calibrated[k]; });
+      }
+      S.lensMapV = LENS_MAP_V; save();
+    }
   }
   const seen = {};
   const out = [];
