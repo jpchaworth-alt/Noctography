@@ -142,9 +142,13 @@ function setTier(t){ const s = store.get(); s.pick = TIERS[t] ? t : 'auto'; s.ca
 function capAt(t, from){ const s = store.get(); s.cap = t; s.crashed = { from, to: t, at: Date.now(), src: 'lost' }; store.set(s); return device(); }
 /* The watch: marked while a scene is on screen, refreshed every minute, cleared whenever the page is
    hidden or left the normal way. Found still marked at the next start, the page was closed under it. */
-let live = null, watching = false;
-function mark(tier){ live = tier; if (document.hidden) return; const s = store.get(); s.run = { tier, at: Date.now() }; store.set(s); }
-function unmark(){ live = null; const s = store.get(); if (s.run) { s.run = null; store.set(s); } }
+let live = null, watching = false, liveStep = '';
+/* (from 3.4) Simple ground ('off') is marked too, and the run carries the last step Scout reached
+   (step()), so a page closed under it is recorded with where it got to. Before, a phone that closed
+   even at Simple ground left no trace, and opened full Scout again each time, and closed again. */
+function mark(tier){ live = tier; if (document.hidden) return; const s = store.get(); s.run = { tier, at: Date.now(), step: liveStep }; store.set(s); }
+function step(name){ liveStep = String(name || '').slice(0, 60); if (live && !document.hidden) mark(live); }
+function unmark(){ live = null; liveStep = ''; const s = store.get(); if (s.run) { s.run = null; store.set(s); } }
 /* The guess is for iPads and phones, where the system kills a tab that holds too much and the
    page simply starts again. On a computer a reload looks identical and is far more likely, while a
    real loss of the GPU fires webglcontextlost, which caps the level properly (capAt). So on a
@@ -163,7 +167,13 @@ function watch(){
     const to = lower(s.run.tier);
     const lost = s.crashed && s.crashed.src === 'lost';
     if (ORDER.indexOf(to) > ORDER.indexOf(s.cap || 'full')) s.cap = to;
-    s.crashed = crashed = { from: s.run.tier, to: s.cap, at: Date.now(), src: lost ? 'lost' : 'watch' };
+    s.crashed = crashed = { from: s.run.tier, to: s.cap, at: Date.now(), src: lost ? 'lost' : 'watch', step: s.run.step || '' };
+  }
+  /* closed under Simple ground, with nothing lighter to fall back to: recorded, so the app can stop
+     opening full Scout on this device and say so (Noctography.dc.html fsCrash) */
+  else if (mobile && s.run && s.run.tier === 'off' && Date.now() - s.run.at < 3 * 60000) {
+    s.cap = 'off';
+    s.crashed = crashed = { from: 'off', to: 'off', at: Date.now(), src: 'watch', step: s.run.step || '' };
   }
   s.run = null; store.set(s);
   if (!watching) {
@@ -173,7 +183,8 @@ function watch(){
     document.addEventListener('visibilitychange', () => { if (document.hidden) quiet(); else if (live) mark(live); });
     /* five quiet minutes on a guessed cap: step back up a level, so one bad night does not stick */
     setInterval(() => { if (!live || document.hidden) { runFrom = 0; return; } mark(live); if (!runFrom) runFrom = Date.now();
-      if (Date.now() - runFrom > 5 * 60000) { runFrom = Date.now(); const q = store.get(); if (q.cap && !(q.crashed && q.crashed.src === 'lost')) { const i = ORDER.indexOf(q.cap); q.cap = i > 1 ? ORDER[i - 1] : null; if (!q.cap) q.crashed = null; store.set(q); } } }, 60000);
+      if (Date.now() - runFrom > 5 * 60000) { runFrom = Date.now(); const q = store.get(); if (q.crashed && q.crashed.from === 'off' && live === 'off') { q.crashed.cleared = Date.now(); store.set(q); }
+        else if (q.cap && !(q.crashed && q.crashed.src === 'lost')) { const i = ORDER.indexOf(q.cap); q.cap = i > 1 ? ORDER[i - 1] : null; if (!q.cap) q.crashed = null; store.set(q); } } }, 60000);
   }
   return crashed;
 }
@@ -198,7 +209,30 @@ function wcs(base, id){
     if (!r.ok) { clearTimeout(tm); return null; }
     const buf = await r.arrayBuffer(); clearTimeout(tm);
     const t = readTiff(buf);
-    return t && t.W === nx && t.H === ny ? t.data : null;
+    if (!t) return null;
+    /* The picture is laid where it says it is, not where it was asked to be: wcs3857 in noctography-surfaces.js
+       has the account. This older reader runs only if that file has not loaded. */
+    const mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2;
+    const g = t.box && t.box[0] < mx && t.box[2] > mx && t.box[1] < my && t.box[3] > my ? t.box : [b.x0, b.y0, b.x1, b.y1];
+    const sx = (b.x1 - b.x0) / nx, sy = (b.y1 - b.y0) / ny;
+    if (t.W === nx && t.H === ny && Math.abs(g[0] - b.x0) < 0.3 * sx && Math.abs(g[2] - b.x1) < 0.3 * sx && Math.abs(g[1] - b.y0) < 0.3 * sy && Math.abs(g[3] - b.y1) < 0.3 * sy) return t.data;
+    const out = new Float32Array(nx * ny).fill(NaN), d = t.data;
+    for (let j = 0; j < ny; j++) {
+      let fy = (g[3] - (b.y1 - (j + 0.5) * sy)) / (g[3] - g[1]) * t.H - 0.5;
+      if (fy < -0.5 || fy > t.H - 0.5) continue;
+      fy = Math.min(t.H - 1, Math.max(0, fy));
+      const y0 = Math.floor(fy), y1 = Math.min(t.H - 1, y0 + 1), v = fy - y0;
+      for (let i = 0; i < nx; i++) {
+        let fx = (b.x0 + (i + 0.5) * sx - g[0]) / (g[2] - g[0]) * t.W - 0.5;
+        if (fx < -0.5 || fx > t.W - 0.5) continue;
+        fx = Math.min(t.W - 1, Math.max(0, fx));
+        const x0 = Math.floor(fx), x1 = Math.min(t.W - 1, x0 + 1), u = fx - x0;
+        let s = 0, w = 0;
+        for (const [val, q] of [[d[y0 * t.W + x0], (1 - u) * (1 - v)], [d[y0 * t.W + x1], u * (1 - v)], [d[y1 * t.W + x0], (1 - u) * v], [d[y1 * t.W + x1], u * v]]) if (val === val) { s += val * q; w += q; }
+        if (w > 0.25) out[j * nx + i] = s / w;
+      }
+    }
+    return out;
   };
 }
 const EA = 'https://environment.data.gov.uk/spatialdata/';
@@ -230,7 +264,20 @@ function readTiff(buf){
   };
   if (T[322]) { const tw = T[322][0], th = T[323][0], across = Math.ceil(W / tw); T[324].forEach((o, i) => put(o, (i % across) * tw, Math.floor(i / across) * th, tw, th)); }
   else { const rps = T[278] ? T[278][0] : H; T[273].forEach((o, i) => put(o, 0, i * rps, W, Math.min(rps, H - i * rps))); }
-  return { W, H, data: out };
+  /* where the picture says it is, [west, south, east, north]: from its transformation, or its tie point and pixel size */
+  const dbl = (tag, need) => {
+    for (let i = 0; i < n; i++) {
+      const e = ifd + 2 + i * 12;
+      if (g16(e) === tag && g16(e + 2) === 12 && g32(e + 4) >= need) { const off = g32(e + 8), v = []; for (let k = 0; k < need; k++) v.push(dv.getFloat64(off + k * 8, le)); return v; }
+    }
+    return null;
+  };
+  let box = null;
+  const M = dbl(34264, 16), ps = dbl(33550, 2), tp = dbl(33922, 6);
+  if (M && M[1] === 0 && M[4] === 0 && M[0] > 0 && M[5] < 0) box = [M[3], M[7] + H * M[5], M[3] + W * M[0], M[7]];
+  else if (ps && tp && ps[0] > 0 && ps[1] > 0) box = [tp[3] - tp[0] * ps[0], tp[4] + (tp[1] - H) * ps[1], tp[3] + (W - tp[0]) * ps[0], tp[4] + tp[1] * ps[1]];
+  if (box && !box.every(Number.isFinite)) box = null;
+  return { W, H, data: out, box };
 }
 
 function lonToX(lon, z){ return (lon + 180) / 360 * Math.pow(2, z); }
@@ -259,13 +306,20 @@ function destPoint(lat, lon, azDeg, dM){
 
 /* The pin sits within half a tile of the middle of every ring, so an even count of tiles does not
    leave one side short. */
+/* The map tiles stop at 85.05 degrees, and they shrink on the ground on the way there: a ring with a set reach asked for
+   14 billion of them at 89.995 N. No ring is now more than MAX_N tiles across (about what 80 degrees asks for; past that it
+   takes coarser tiles), and past LAT_MAX there is no ground at all (see load) */
+const MAX_N = 24, LAT_MAX = 85;
 function plan(lat, lon, maxTex){
+  lat = clamp(lat, -LAT_MAX, LAT_MAX);
   const base = 156543.03392 * Math.cos(lat * D2R);
   const rings = RINGS.map(r => {
     /* a ring may pin its zoom (z) and its reach (km, the radius): then the tiles across follow from the
        latitude, so the reach is the same in Cornwall as in Glencoe */
-    const z = r.z ? Math.min(r.z, DEM_MAX_Z) : clamp(Math.ceil(Math.log2(base / r.targetM)), 3, DEM_MAX_Z);
-    const n = r.km ? Math.max(2, Math.ceil(2 * r.km * 1000 / (TILE * base / Math.pow(2, z)))) : r.n;
+    let z = r.z ? Math.min(r.z, DEM_MAX_Z) : clamp(Math.ceil(Math.log2(base / r.targetM)), 3, DEM_MAX_Z);
+    const across = () => r.km ? Math.max(2, Math.ceil(2 * r.km * 1000 / (TILE * base / Math.pow(2, z)))) : r.n;
+    while (r.km && across() > MAX_N && z > 3) z--;
+    const n = across();
     let kz = Math.min(IMG_MAX_Z, z + r.k);
     while (kz > z && n * TILE * Math.pow(2, kz - z) > maxTex) kz--;
     const fx = lonToX(lon, z), fy = latToY(lat, z);
@@ -281,6 +335,7 @@ function plan(lat, lon, maxTex){
    rings fetch after. Trees and buildings are not in it: those come per spot, when it is opened. */
 function areaTiles(box, maxTex){
   const out = new Set(), mt = maxTex || 4096;
+  if (Math.abs(box.n) > LAT_MAX || Math.abs(box.s) > LAT_MAX) return [];
   const c = plan((box.n + box.s) / 2, (box.w + box.e) / 2, mt).rings[0];
   const half = c.n * TILE * c.mPerPx / 2;   // metres
   const dLat = half / 111320, dLon = half / (111320 * Math.cos(((box.n + box.s) / 2) * D2R));
@@ -676,7 +731,7 @@ function makeTexture(G, r, atlas){
    ground under the outline so nothing floats on a slope. Roofs take the photograph's colour at the
    building; walls get the pale render the shader gives buildings. */
 function farMesh(x, list, lat, lon){
-  const r = x.r, W = x.data.W, H = x.data.heights, BARE = x.data.bare, BASE = x.data.base;
+  const r = x.r, W = x.data.W, H = x.data.heights, BARE = x.data.bare, BASE = x.data.base, KIND = x.data.kind;
   /* the ground under a structure is the bare ground: the surface model has the structure itself in it */
   const gAt = (lo, la) => { const px = clamp(Math.floor((lonToX(lo, r.z) - r.x0) * TILE), 0, W - 1), py = clamp(Math.floor((latToY(la, r.z) - r.y0) * TILE), 0, W - 1), k = py * W + px, b = BARE && BARE[k]; return b === b && b != null && b !== 0 ? b : BASE ? BASE[k] : H[k]; };
   /* Where the ground is a surface model (the inner ring in Britain), a lighthouse, tower or chimney is
@@ -685,7 +740,7 @@ function farMesh(x, list, lat, lon){
      it to about its own height. Not near the eye, where buildings are lowered into the ground. */
   const mpp = r.mPerPx || 2;
   const held = b => {
-    if (!BARE || b.hand || b.abs) return false;
+    if (!BARE || b.hand || b.abs || b.hang) return false;
     if (bearingDist(lat, lon, b.c[1], b.c[0]).d < 40) return false;
     const rad = Math.hypot((b.pts[1] - b.c[1]) * 111320, (b.pts[0] - b.c[0]) * 111320 * Math.cos(b.c[1] * D2R)), rp = Math.max(10, 2 * rad + 6) / mpp;
     const cx = (lonToX(b.c[0], r.z) - r.x0) * TILE, cy = (latToY(b.c[1], r.z) - r.y0) * TILE;
@@ -701,7 +756,7 @@ function farMesh(x, list, lat, lon){
   };
   list = list.filter(b => !held(b));
   let nv = 0, ni = 0;
-  for (const b of list) { const m = b.pts.length / 2; nv += m * 22 + 2; ni += m * 30 + (m - 2) * 3; }
+  for (const b of list) { const m = b.pts.length / 2; nv += m * 22 + 2; ni += m * 30 + (m - 2) * 3; if (b.hang) { nv += m; ni += (m - 2) * 3; } }
   const pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), nrm = new Float32Array(nv * 3), can = new Float32Array(nv * 2), idx = new Uint32Array(ni);
   let v = 0, q = 0;
   const put = (X, Y, Z, nx, ny, nz, u0, v0) => { pos[v * 3] = X; pos[v * 3 + 1] = Y; pos[v * 3 + 2] = Z; nrm[v * 3] = nx; nrm[v * 3 + 1] = ny; nrm[v * 3 + 2] = nz; uv[v * 2] = u0; uv[v * 2 + 1] = v0; can[v * 2] = 0; can[v * 2 + 1] = 1; return v++; };
@@ -714,11 +769,19 @@ function farMesh(x, list, lat, lon){
       const h = gAt(lo, la); if (h === h && h < g) g = h;
     }
     if (!(g < Infinity)) continue;
+    /* a block of rock in the air (the span of a natural arch, one pixel of the surface: noctography-surfaces.js ptOpen) stands on
+       its own pixel's bare ground, as the surface round it does, and is lit and coloured as ground, not as a building */
+    const rock = !!(b.roof && b.roof.rock), vRock = v;
+    if (rock && BARE && b.k >= 0 && b.k < BARE.length) { const bb = BARE[b.k]; if (bb === bb && bb != null && bb !== 0) g = bb; }
     for (let i = 0, j = m - 1; i < m; j = i++) a += XY[j * 2] * XY[i * 2 + 1] - XY[i * 2] * XY[j * 2 + 1];
     const ord = a >= 0 ? (i => i) : (i => m - 1 - i);
     const cb = bearingDist(lat, lon, b.c[1], b.c[0]), curv = cb.d * cb.d / (2 * R_EFF);
     const roof = b.roof || { shape: 'flat', rh: 0 };
-    const g0 = b.abs ? 0 : g, top = g0 + b.h - curv, zb = g0 + b.mh - curv;
+    const g0 = b.abs ? 0 : g, top = g0 + b.h - curv; let zb = g0 + b.mh - curv;
+    /* a part in the air over a lower roof (St Paul's in Melbourne: the dome's part starts above the height Overture gives the
+       church) is brought down to that roof, so no sky shows between them; over open ground or trees (a skybridge, the Space
+       Needle's saucer round its core) it stays where it is */
+    if (b.hang && BARE && KIND && b.k >= 0 && b.k < H.length && KIND[b.k] === 2) { const u = H[b.k] - BARE[b.k]; if (u > 2 && u < b.mh) zb = g0 + u - curv; }
     const zt = roof.shape === 'mid' ? top - roof.rh / 2 : roof.shape === 'flat' ? top : top - roof.rh;
     const u0 = ((lonToX(b.c[0], r.z) - r.x0) * TILE + 0.5) / W, v0 = ((latToY(b.c[1], r.z) - r.y0) * TILE + 0.5) / W;
     let ox = 0, oy = 0; for (let i = 0; i < m; i++) { ox += XY[i * 2]; oy += XY[i * 2 + 1]; } ox /= m; oy /= m;
@@ -730,6 +793,9 @@ function farMesh(x, list, lat, lon){
       const A = put(px, py, zb, nx, ny, 0, u0, v0), B = put(sx, sy, zb, nx, ny, 0, u0, v0), C = put(ox + (sx - ox) * tp, oy + (sy - oy) * tp, zt, nx, ny, 0, u0, v0), D = put(ox + (px - ox) * tp, oy + (py - oy) * tp, zt, nx, ny, 0, u0, v0);
       idx[q++] = A; idx[q++] = B; idx[q++] = C; idx[q++] = A; idx[q++] = C; idx[q++] = D;
     }
+    /* a part that starts in the air (hang) is closed underneath, or the sky shows through it from below */
+    if (b.hang) { const t1 = v; for (let k = 0; k < m; k++) { const p = ord(k); put(XY[p * 2], XY[p * 2 + 1], zb, 0, 0, -1, u0, v0); }
+      for (let k = 1; k < m - 1; k++) { idx[q++] = t1; idx[q++] = t1 + k + 1; idx[q++] = t1 + k; } }
     if (roof.shape === 'point' || roof.shape === 'dome') {
       /* a spire or pyramid straight to the apex; a dome in four bands, each ring drawn in toward the
          middle by the cosine of its angle and lifted by the sine */
@@ -752,6 +818,7 @@ function farMesh(x, list, lat, lon){
     const t0 = v;
     for (let k = 0; k < m; k++) { const p = ord(k), tp = b.taper || 1; put(ox + (XY[p * 2] - ox) * tp, oy + (XY[p * 2 + 1] - oy) * tp, zt, 0, 0, 1, u0, v0); }
     for (let k = 1; k < m - 1; k++) { idx[q++] = t0; idx[q++] = t0 + k; idx[q++] = t0 + k + 1; }
+    if (rock) for (let k = vRock; k < v; k++) can[k * 2 + 1] = 0;
   }
   return { pos: pos.subarray(0, v * 3), uv: uv.subarray(0, v * 2), nrm: nrm.subarray(0, v * 3), can: can.subarray(0, v * 2), idx: idx.subarray(0, q), count: q };
 }
@@ -850,6 +917,8 @@ class Scene {
   async load(lat, lon, o){
     o = o || {};
     if (!this.G || this.lost) { this.lat = lat; this.lon = lon; return null; }
+    /* near the poles there are no map tiles, so no ground: the sky, on a flat horizon */
+    if (Math.abs(lat) > LAT_MAX) { this.token = {}; this.clear(); this.lat = lat; this.lon = lon; this.ground = 0; this.plan = plan(lat, lon, this.G.maxTex); this.surfaceInfo = null; this.detail = { done: 0, total: 0 }; this.version++; return { ground: 0 }; }
     const keep = this.rings.some(Boolean);
     const token = this.token = {};
     if (window.NoctoOffline) window.NoctoOffline.begin(lat.toFixed(4) + ',' + lon.toFixed(4), o.name);
@@ -952,7 +1021,13 @@ class Scene {
       const ctx = { W, box, lat, lon, lonOf, latOf, m: r.mPerPx, mMerc: (box.x1 - box.x0) / W, H: Float32Array.from(x.data.base), patient: !!again,
         geo: { n: yToLat(r.y0, r.z), s: yToLat(r.y0 + r.n, r.z), w: xToLon(r.x0, r.z), e: xToLon(r.x0 + r.n, r.z) } };
       let res = null;
-      const O = window.NoctoOffline, ck = 'https://offline.noctography.net/surface6/' + r.z + '/' + r.x0 + '/' + r.y0 + (NS.bldSource && NS.bldSource() === 'overture' ? '/ov' : '');
+      /* surface11: copies kept up to 25 December 2026 (to surface10) may be short of trees where one of two tree-height
+         files had failed (see metaCanopy in noctography-surfaces.js). Copies kept before 13 December 2026 (surface6) hold England's laser survey drawn too near the
+         middle of the ring, copies kept on 14 December 2026 (surface7, from test files that were on the live site
+         for a few hours) may hold plain OpenStreetMap buildings from the days Overture's release had gone, and
+         copies kept up to 22 December 2026 (to surface9) hold every map building half a pixel to the north-west
+         of its place (see fillRings in noctography-surfaces.js). None of them is read again */
+      const O = window.NoctoOffline, ck = 'https://offline.noctography.net/surface11/' + r.z + '/' + r.x0 + '/' + r.y0 + (NS.bldSource && NS.bldSource() === 'overture' ? '/ov' : '');
       const packed = O && !again ? await O.get(ck) : null;
       if (packed) {
         try {
@@ -963,6 +1038,8 @@ class Scene {
             terrain: meta.t ? new Float32Array(packed.slice(off + (meta.s ? N * 4 : 0), off + (meta.s ? N * 8 : N * 4))) : null };
           const ko = off + (meta.s ? N * 4 : 0) + (meta.t ? N * 4 : 0);
           res.kind = meta.k ? new Uint8Array(packed.slice(ko, ko + N)) : null;
+          res.hang = meta.hg ? meta.hg.map(a => { const pts = Float64Array.from(a[2]), m = pts.length / 2; let cx = 0, cy = 0;
+            for (let i = 0; i < m; i++) { cx += pts[i * 2]; cy += pts[i * 2 + 1]; } return { h: a[0], mh: a[1], pts, c: [cx / m, cy / m], roof: a[3], hang: 1, k: a[4] }; }) : null;
           /* a fallback kept where a national survey should have answered is only trusted for three
              days: the survey may have been down, not absent */
           if (meta.soft && (!meta.at || Date.now() - meta.at > 3 * 86400000)) res = null;
@@ -971,8 +1048,11 @@ class Scene {
       if (!res) {
         try { res = await NS.fetchFor(ctx); } catch (e) { res = null; }
         if (res && O && !res.pending && !res.degraded) {
-          const soft = !!(NS.coverage && NS.coverage(ctx.lat, ctx.lon) && !String(res.name).startsWith(NS.coverage(ctx.lat, ctx.lon)));
-          const meta = new TextEncoder().encode(JSON.stringify({ name: res.name, credit: res.credit, terrainOnly: res.terrainOnly, s: !!res.surface, t: !!res.terrain, k: !!res.kind, soft, at: Date.now() }));
+          /* the same for OpenStreetMap buildings kept where Overture's should have answered: its archive or the worker
+             may have been failing (as in December 2026), and Overture's buildings have parts and more heights */
+          const soft = !!(NS.coverage && NS.coverage(ctx.lat, ctx.lon) && !String(res.name).startsWith(NS.coverage(ctx.lat, ctx.lon)))
+            || !!(NS.bldSource && NS.bldSource() === 'overture' && / OpenStreetMap buildings/.test(String(res.name)));
+          const meta = new TextEncoder().encode(JSON.stringify({ name: res.name, credit: res.credit, terrainOnly: res.terrainOnly, s: !!res.surface, t: !!res.terrain, k: !!res.kind, soft, at: Date.now(), hg: res.hang ? res.hang.map(b => [b.h, b.mh, Array.from(b.pts, v => +v.toFixed(7)), b.roof, b.k]) : null }));
           const pad = (4 - (4 + meta.length) % 4) % 4, N = W * W;
           const out = new Uint8Array(4 + meta.length + pad + (res.surface ? N * 4 : 0) + (res.terrain ? N * 4 : 0) + (res.kind ? N : 0));
           new Uint32Array(out.buffer, 0, 1)[0] = meta.length; out.set(meta, 4);
@@ -986,6 +1066,8 @@ class Scene {
       if (this.token !== token || this.rings[0] !== x) return;
       if (!res) { say({ state: 'none', name: guess, failed: !!guess }); return; }
       surf = res.surface || (res.terrain ? Float32Array.from(res.terrain) : null); bare = res.terrain; kind = res.kind || null;
+      /* Overture's parts that start in the air: stood up with the inner ring's blocks (addFar) */
+      x.data.hang = res.hang || null;
       src = { name: res.name, credit: res.credit, terrainOnly: res.terrainOnly };
       if (res.pending) res.pending.then(ok => { if (ok && this.token === token && this.rings[0] === x) this.addSurface(token, onSurface, true); });
     } else {
@@ -1035,7 +1117,8 @@ class Scene {
       const a = win.subarray(0, k).sort(); med[j * W + i] = a[k >> 1];
     }
     /* building outlines stay sharp: the median would round every corner */
-    if (kind) for (let i = 0; i < med.length; i++) if ((kind[i] === 2 || kind[i] === 3) && surf[i] === surf[i]) med[i] = surf[i];
+    /* and rock round a natural arch (kind 6, from ptOpen in noctography-surfaces.js): a leg two pixels wide would be worn to a stump */
+    if (kind) for (let i = 0; i < med.length; i++) if ((kind[i] === 2 || kind[i] === 3 || kind[i] === 6) && surf[i] === surf[i]) med[i] = surf[i];
     /* Anything tall with a smooth, level top that no map marks (an unmapped roof, a wall, a tank)
        is not a wood either: a tree crown is never flat to within half a metre across 8 m. */
     const flat = new Uint8Array(surf.length);
@@ -1060,7 +1143,7 @@ class Scene {
        surface model a lighthouse on legs in the sea looked like a clump of trees and was flattened
        within 400 m (Dovercourt's Low Light vanished from the beach beside the High Light). Their
        footprints, and 3 m round them, are treated as buildings. */
-    let smask = null, cut = null;
+    let smask = null, cut = null, sinkZ = null;
     if (NS && NS.farStructures) {
       const SL = await NS.farStructures({ lat, lon, rMax: r.n * TILE * r.mPerPx * 0.75 }).catch(() => null);
       if (this.token !== token || this.rings[0] !== x) return;
@@ -1084,8 +1167,47 @@ class Scene {
               for (let ii = Math.max(0, Math.floor(ox - R)); ii <= Math.min(W - 1, Math.ceil(ox + R)); ii++) {
                 const x0 = ii + 0.5, y0 = jj + 0.5; let c = false;
                 for (let a = 0, b = n2 - 1; a < n2; b = a++) { const xa = PX[a * 2], ya = PX[a * 2 + 1], xb = PX[b * 2], yb = PX[b * 2 + 1]; if ((ya > y0) !== (yb > y0) && x0 < (xb - xa) * (y0 - ya) / (yb - ya) + xa) c = !c; }
-                if (c) cut[jj * W + ii] = 1;
+                if (c) { cut[jj * W + ii] = 1; if (s.sink != null) (sinkZ || (sinkZ = new Float32Array(H.length).fill(NaN)))[jj * W + ii] = s.sink; }
               }
+            /* a windmill model's sails (s.thin: their reach in metres, from noctography-foregrounds.js). The survey caught
+               the real sails as a thin lump beside the tower, wherever they stood on the day. Inside the sail circle a
+               cell that stands well clear of the ground is cut as well, unless it is part of something at least
+               three cells across (two where a cell is 2 m or more) and of much the same height: a shed or a house stays,
+               a sail lying over a roof goes */
+            /* a lighthouse abroad (s.tower: the world lighthouses, built from descriptions, not fitted to a survey) whose map building is wider than the tower: the map draws the lighthouse and its
+               keeper's house as one building at the tower's height, so a tall grey block stood round the model (Lindesnes,
+               Métis-sur-Mer, 21 December 2026). Cells of a map building joined to the tower (3 m or more above the bare ground),
+               and other cells within 12 m of it that stand at least half the model's height (Meta's tree heights can see a tower
+               as a tall tree), are cut as well, up to 25 m out. A separate house beside the tower, with ground between, stays */
+            if (s.tower && s.fgH > 0 && bare) {
+              const lim = rr * g + 25 / m, near = rr * g + 12 / m, hmin = 0.5 * s.fgH, vis = new Uint8Array(H.length), st = [Math.floor(ox), Math.floor(oy)];
+              while (st.length) {
+                const jj = st.pop(), ii = st.pop();
+                if (ii < 0 || jj < 0 || ii >= W || jj >= W) continue;
+                const k = jj * W + ii; if (vis[k]) continue; vis[k] = 1;
+                const dd = Math.hypot(ii + 0.5 - ox, jj + 0.5 - oy); if (dd > lim) continue;
+                const v = med[k], b0 = bareAt(ii, jj);
+                const isBld = !!kind && (kind[k] === 2 || kind[k] === 3);
+                if (!(v === v && b0 === b0 && v - b0 >= (isBld ? 3 : hmin))) continue;
+                if (dd > near && !isBld) continue;
+                cut[k] = 1; st.push(ii + 1, jj, ii - 1, jj, ii, jj + 1, ii, jj - 1);
+              }
+            }
+            if (s.thin > 0) {
+              const Rp = s.thin / m, nb = m < 2 ? 3 : 2;
+              const up = (ii, jj) => { if (ii < 0 || jj < 0 || ii >= W || jj >= W) return false; const v = med[jj * W + ii], b0 = bareAt(ii, jj); return v === v && b0 === b0 && v - b0 > 2.5; };
+              for (let jj = Math.max(0, Math.floor(oy - Rp)); jj <= Math.min(W - 1, Math.ceil(oy + Rp)); jj++)
+                for (let ii = Math.max(0, Math.floor(ox - Rp)); ii <= Math.min(W - 1, Math.ceil(ox + Rp)); ii++) {
+                  if (Math.hypot(ii + 0.5 - ox, jj + 0.5 - oy) > Rp || !up(ii, jj)) continue;
+                  let wide = false;
+                  for (let dj = 1 - nb; dj <= 0 && !wide; dj++) for (let di = 1 - nb; di <= 0 && !wide; di++) {
+                    let all = true;
+                    for (let b = 0; b < nb && all; b++) for (let a = 0; a < nb && all; a++) { const i2 = ii + di + a, j2 = jj + dj + b; if (!up(i2, j2) || Math.abs(med[j2 * W + i2] - med[jj * W + ii]) > 3) all = false; }
+                    wide = all;
+                  }
+                  if (!wide) cut[jj * W + ii] = 1;
+                }
+            }
             continue;
           }
           const rad = Math.hypot((s.pts[1] - s.c[1]) * 111320, (s.pts[0] - s.c[0]) * 111320 * Math.cos(s.c[1] * D2R)) + 3;
@@ -1096,13 +1218,22 @@ class Scene {
         }
       }
     }
-    if (cut) for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!cut[k]) continue; const b0 = bareAt(i, j); if (b0 === b0) med[k] = b0; }
+    /* a foreground model of rock (a sea stack, an arch, an island: s.sink, from noctography-foregrounds.js) takes the place of the
+       ground itself, so inside its outline the surface goes down to the sea bed under it, not to the bare ground */
+    /* a survey's bare ground can have a hole under each building (the Dutch AHN's has), and a model stands in one: there the ground is
+       the middle of the nearest bare ground round it, up to 20 m out. Without this the survey's own copy of a Dutch mill stood round the model
+       (De Gooyer, 20 December 2026) */
+    const bareNear = (i, j) => { for (let rr = 1; rr * m <= 20; rr++) { const v = []; for (let dj = -rr; dj <= rr; dj++) for (let di = -rr; di <= rr; di++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== rr) continue; const g = bareAt(i + di, j + dj); if (g === g) v.push(g); } if (v.length >= 3) { v.sort((p, q) => p - q); return v[v.length >> 1]; } } return NaN; };
+    if (cut) for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!cut[k]) continue; const sz = sinkZ ? sinkZ[k] : NaN; if (sz === sz) { med[k] = sz; continue; } let b0 = bareAt(i, j); if (!(b0 === b0)) b0 = bareNear(i, j); if (b0 === b0) med[k] = b0; }
     let got = 0;
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
       const k = j * W + i, v = med[k];
       if (v !== v) continue;
       got++;
+      /* 5: rock, or a structure no map has, from a point surface (ptKind in noctography-surfaces.js): ground at its full height,
+         never trees and never a grey block */
       const b0 = bareAt(i, j), isB = (!!kind && (kind[k] === 2 || kind[k] === 3) && (b0 !== b0 || v - b0 > 1.5)) || (!!flat[k] && b0 === b0 && v - b0 > 3) || (!!smask && !!smask[k] && (b0 !== b0 || v - b0 > 1.5));
+      if (!isB && kind && (kind[k] === 5 || kind[k] === 6)) { H[k] = v; continue; }
       if (isB) bldW[k] = 1;
       else if (b0 === b0) canopy[k] = ss(1.5, 5, v - b0);
       const d = Math.hypot(i - ci, j - cj) * m;
@@ -1184,7 +1315,7 @@ class Scene {
     this.version++;
     this.treeCount = mesh.trees || 0;
     /* the surface model may hold structures the blocks also draw: the inner ring's blocks again, now it can tell */
-    const ff = this._farFor; if (ff && ff.token === token && ff.groups[0] && ff.groups[0].length) { ff.build(0, ff.groups[0]); if (this.onFar) this.onFar(); }
+    const ff = this._farFor; if (ff && ff.token === token && ff.groups[0] && (ff.groups[0].length || x.data.hang)) { ff.build(0, ff.groups[0]); if (this.onFar) this.onFar(); }
     say({ state: 'on', name: src.name, credit: src.credit, terrainOnly: !!src.terrainOnly, share: got / H.length, trees: mesh.trees || 0, m: r.mPerPx, km: r.n * TILE * r.mPerPx / 1000 });
   }
   /* Buildings beyond the inner ring, stood up as blocks on the ground of whichever ring they fall in.
@@ -1205,7 +1336,11 @@ class Scene {
          and whose top is above that part's own middle height (the Shard's parts and outline; a pedestal under
          a statue stays, as it is lower than the statue's middle) */
       const hands = structs.filter(q => q.hand), inPoly = (x, y, P) => { let c = false; for (let i = 0, k = P.length / 2 - 1; i < P.length / 2; k = i++) { const xi = P[i * 2], yi = P[i * 2 + 1], xk = P[k * 2], yk = P[k * 2 + 1]; if ((yi > y) !== (yk > y) && x < (xk - xi) * (y - yi) / (yk - yi) + xi) c = !c; } return c; };
-      const blist = (bl ? bl.list : []).filter(b => !hands.some(q => b.h > q.mh + 0.5 * (q.h - q.mh) && inPoly(b.c[0], b.c[1], q.pts)));
+      /* and a map building that has a lighthouse abroad (q.tower) inside it and stands at least half its height: the map draws a
+         lighthouse and its keeper's house as one building at the tower's height, and its middle is off the tower, so a tall grey
+         block stood round the model (Lindesnes, Métis-sur-Mer, 21 December 2026). A lower house beside the tower stays */
+      const blist = (bl ? bl.list : []).filter(b => !hands.some(q => (b.h > q.mh + 0.5 * (q.h - q.mh) && inPoly(b.c[0], b.c[1], q.pts))
+        || (q.tower && q.fgH > 0 && b.pts && b.h >= 0.5 * q.fgH && inPoly(q.c[0], q.c[1], b.pts))));
       res = { list: blist.concat(structs) };
     } catch (e) { res = null; }
     if (this.token !== token || !this.G) return;
@@ -1216,13 +1351,13 @@ class Scene {
         if (b.c[1] < B.n && b.c[1] > B.s && b.c[0] > B.w && b.c[0] < B.e) { g[i].push(b); break; }
       }
       return g; };
-    const build = (i, list) => { const x = this.rings[i], mesh = farMesh(x, list, lat, lon);
+    const build = (i, list) => { const x = this.rings[i], mesh = farMesh(x, i === 0 && x.data && x.data.hang ? list.concat(x.data.hang) : list, lat, lon);
       if (!mesh.count) { if (x.bgpu) { [x.bgpu.pos, x.bgpu.uv, x.bgpu.nrm, x.bgpu.idx, x.bgpu.can].forEach(b => b && gl.deleteBuffer(b)); x.bgpu = null; } return false; }
       if (x.bgpu) [x.bgpu.pos, x.bgpu.uv, x.bgpu.nrm, x.bgpu.idx, x.bgpu.can].forEach(b => b && gl.deleteBuffer(b));
       x.bgpu = upload(this.G, mesh); return true; };
     const groups = groupOf(res ? res.list : []);
     let shown = 0;
-    groups.forEach((list, i) => { if (list.length && build(i, list)) shown += list.length; });
+    groups.forEach((list, i) => { if ((list.length || (i === 0 && x0.data && x0.data.hang)) && build(i, list)) shown += list.length; });
     /* kept so the inner ring's blocks can be rebuilt once its surface model lands */
     this._farFor = { token, groups, build };
     this.farCount = shown;
@@ -1322,6 +1457,9 @@ class Scene {
      mode, lpArt, hazeKm, haze, hazeRow (128 RGBA), nv } */
   render(view, light){
     const G = this.G; if (!G || this.lost) return;
+    /* foreground models (noctography-foregrounds.js) keep themselves in step with the scene as one more ring at the end
+       of the list. Nearly always this finds nothing has changed and returns at once */
+    if (window.NoctoForegrounds && window.NoctoForegrounds.sync) { try { window.NoctoForegrounds.sync(this); } catch (e) {} }
     const gl = G.gl, cv = this.canvas;
     const sl = this.rings.some(Boolean) ? this.shadowLight(light) : null;
     if (sl && light.shadowStep) sl.step = light.shadowStep;
@@ -1518,5 +1656,5 @@ function hazeRow(view, sky, o){
 }
 
 window.NoctoScoutHD = { GROUND, Scene, plan, areaTiles, lightFor, domeProfile, skyExtras, hazeRow, config, SURFACES,
-  TIERS, ORDER, device, setTier, capAt, lower, watch, mark, unmark };
+  TIERS, ORDER, device, setTier, capAt, lower, watch, mark, unmark, step };
 })();

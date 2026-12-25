@@ -725,7 +725,7 @@ function drawStarMap(ctx, pr, lat, lst, W, H, o){
        slider (gain 0.925), and a long exposure reaches fainter ones, a short one loses them. Before,
        a long exposure lifted the sky round the stars and left them as they were */
     const hf = 2 * Math.atan((W / 2) / kx) * R2D, dm = 2.5 * Math.log10(Math.max(0.25, o.gain == null ? 0.925 : o.gain) / 0.925);
-    const lim = Math.min(8, 6.2 + Math.max(0, 4 * Math.log10(84 / Math.max(10, hf))) + dm);
+    const lim = Math.min(o.maxMag || 8, 6.2 + Math.max(0, 4 * Math.log10(84 / Math.max(10, hf))) + dm);
     /* a longer lens shows a star as a brighter point against the same sky, so zoomed in the faint
        stars come up rather than staying as ghosts on the Milky Way */
     const zb = Math.max(0, Math.min(1, Math.log2(84 / Math.max(10, hf)) / 2.5)) * 0.6;
@@ -736,7 +736,7 @@ function drawStarMap(ctx, pr, lat, lst, W, H, o){
          magnitude stars as stars rather than as specks that vanish */
       const m = s.mag - dm, r = Math.max(0.65 * dpr, (6.5 - m) * 0.37 * scale * dpr);
       const col = nv ? '#FF3B18' : starInk(s.bv);
-      if (m < 3.6) { ctx.globalAlpha = dark; glowAt(ctx, p.x, p.y, r, col, Math.min(1, (3.6 - m) / 2)); }
+      if (m < 3.6 && !o.noGlow) { ctx.globalAlpha = dark; glowAt(ctx, p.x, p.y, r, col, Math.min(1, (3.6 - m) / 2)); }
       ctx.globalAlpha = dark * Math.min(0.95, Math.max(0.26, Math.min(0.9, (7 - m) / 4.6)) + zb * Math.max(0, (lim + 0.5 - s.mag) / 3));
       ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fill();
@@ -869,7 +869,19 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
   if (ecl && ecl.kind === 'solar') { es = X.solarAt(ecl, lat, lon, when.getTime()); if (!(es.obsc > 0)) es = null; }
   if (ecl && ecl.kind === 'lunar') { el = X.lunarAt(ecl, when.getTime()); if (!(el.pmag > 0)) el = null; }
   const sunAlt = es && sky.sun.alt > -1 ? sky.sun.alt - (sky.sun.alt + 9) * Math.pow(es.dark, 1.2) : sky.sun.alt;
-  skyBackground(ctx, W, H, view.alt, view.az, view.hfov, view.vfov, sky.sun.az, sunAlt, gain, { nv });
+  /* o.lite (from 3.4): the sky for over a phone's camera in Live. Nothing is painted that the camera
+     already shows: no sky colour, no Milky Way photograph, no glows, no Moon maps. Stars to about
+     magnitude 4.6, the planets, the Sun and Moon, lines and names, on a clear canvas. A few hundred
+     canvas calls a frame where the full sky makes thousands, so it can be drawn on every screen frame. */
+  const lite = !!o.lite, lk = lite ? (o.dpr || 1) : 1;
+  if (lite) {
+    ctx.clearRect(0, 0, W, H);
+    /* the light VR has no camera behind it, so the sky's colour goes on a small canvas of its own (o.bg), which
+       the page stretches under the Milky Way and the stars: 32 points across is enough for a smooth gradient */
+    if (o.bg) { const bw = 32, bh = Math.max(8, Math.round(bw * H / W)); if (o.bg.width !== bw || o.bg.height !== bh) { o.bg.width = bw; o.bg.height = bh; }
+      skyBackground(o.bg.getContext('2d'), bw, bh, view.alt, view.az, view.hfov, view.vfov, sky.sun.az, sunAlt, gain, { nv, gw: bw }); }
+  }
+  else skyBackground(ctx, W, H, view.alt, view.az, view.hfov, view.vfov, sky.sun.az, sunAlt, gain, { nv });
   if (es && es.dark > 0.8 && sky.sun.alt > -1) {
     const a = (es.dark - 0.8) / 0.2 * 0.55, p0 = pr(0, view.az), p1 = pr(14, view.az);
     if (p0 && p1) { const g = ctx.createLinearGradient(0, p0.y, 0, p1.y);
@@ -881,7 +893,7 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
     /* the band */
     const band = bandLifted;
     const bandGain = Math.max(0, Math.min(1, gain * 0.95)) * dark;
-    if (band && bandGain > 0.02) {
+    if (band && bandGain > 0.02 && !lite) {
       const nx = o.coarse ? 36 : 72, ny = o.coarse ? 18 : 36;
       const SW = band.width, SH = band.height;
       const grid = new Array((nx + 1) * (ny + 1));
@@ -922,17 +934,17 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
       if (s.alt < (o.below ? -91 : -1)) return;
       const p = pr(s.alt, s.az); if (!p || p.x < -8 || p.x > W + 8 || p.y < -8 || p.y > H + 8) return;
       const scale = o.starScale != null ? o.starScale : Math.min(2.2, Math.max(0.6, pr.kx / (W / 2) / 1.2));   // tighter lens, bigger stars
-      const r = Math.max(1, (3.4 - s.mag) * 1.05 * scale * Math.max(0.6, gain));
+      const r = Math.max(1, (3.4 - s.mag) * 1.05 * scale * Math.max(0.6, gain)) * lk;
       ctx.globalAlpha = dark * Math.max(0.3, Math.min(1, 1.1 - s.mag / 3));
       const col = nv ? ink : brightInk(s), ga = ctx.globalAlpha;
-      ctx.globalAlpha = dark; glowAt(ctx, p.x, p.y, r, col, 1); ctx.globalAlpha = ga;
+      if (!lite) { ctx.globalAlpha = dark; glowAt(ctx, p.x, p.y, r, col, 1); ctx.globalAlpha = ga; }
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fill();
     });
     ctx.globalAlpha = 1;
   }
   /* the catalogue layers sit over the band and under the sun and moon */
   if (o.map && (o.map.stars || o.map.lines || o.map.bounds || o.map.names || o.map.grid))
-    drawStarMap(ctx, pr, lat, lst, W, H, Object.assign({ dark, gain, nv, dpr: o.dpr, below: !!o.below }, o.map));
+    drawStarMap(ctx, pr, lat, lst, W, H, Object.assign({ dark, gain, nv, dpr: o.dpr, below: !!o.below }, lite ? { noDeep: true, noGlow: true, maxMag: 4.6 } : null, o.map));
   /* the planets, as the bright points they are; Venus and Jupiter show from late twilight */
   if (E.skyBodies && sunAlt < -3) {
     let bodies = null; try { bodies = E.skyBodies(jd); } catch (e) {}
@@ -942,7 +954,7 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
       const a = Math.max(dark, b.mag < 0 ? Math.min(1, (-sunAlt - 3) / 4) : 0); if (a <= 0.02) return;
       const bq = toDate(b.ra, b.dec, jd), h = E.eq2horiz(bq.ra, bq.dec, lat, lst); if (h.alt < (o.below ? -91 : -1)) return;
       const p = pr(h.alt, h.az); if (!p || p.x < -10 || p.x > W + 10 || p.y < -10 || p.y > H + 10) return;
-      const r = Math.max(1.2, (3.4 - Math.max(-2.4, b.mag)) * 0.9 * scale * Math.max(0.6, gain));
+      const r = Math.max(1.2, (3.4 - Math.max(-2.4, b.mag)) * 0.9 * scale * Math.max(0.6, gain)) * lk;
       ctx.globalAlpha = a; ctx.fillStyle = nv ? '#FF3B18' : b.name === 'Mars' ? '#F2C4A0' : b.name === 'Saturn' ? '#EFE2C2' : '#F6F1E6';
       ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fill();
     });
@@ -958,7 +970,7 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
       const frac = sky.moon.frac;
       const mc = skyColour(sky.moon.alt, sky.moon.az - sky.sun.az, sunAlt, gain);
       /* the face's maps are fetched the first time the Moon is big enough to show one */
-      const face = !!ap && r >= 5;
+      const face = !!ap && r >= 5 && !lite;
       if (face && !NM.ready()) NM.load();
       const F = face && NM.ready() ? NM.frame(ap, (a, z) => pr(a, z), big) : null;
       /* the air's colour on the Moon low down, for its glow and the stand-in disc as well as the face */
@@ -1035,7 +1047,7 @@ function drawSky(ctx, W, H, view, when, lat, lon, opts){
 function skyBackground(ctx, W, H, aimAlt, aimAz, across, down, sunAz, sunAlt, gain, opts){
   const o = opts || {};
   const pr = projector(aimAlt, aimAz, across, down, W, H);
-  const gw = 64, gh = Math.max(8, Math.round(64 * H / W));
+  const gw = o.gw || 64, gh = Math.max(8, Math.round(gw * H / W));
   if (!skyBackground._bg) skyBackground._bg = document.createElement('canvas');
   const bg = skyBackground._bg; if (bg.width !== gw || bg.height !== gh) { bg.width = gw; bg.height = gh; }
   const bctx = bg.getContext('2d');
@@ -1377,6 +1389,28 @@ function loadHa(src, done){
   im.onerror = () => { HA.loading = false; };
   im.src = src;
 }
+/* H-alpha for a drawing made in 2D (22 December 2026). It was worked out a pixel at a time by the processor on every
+   movement: up to 1,100 by 740 pixels a frame in Scout's full scene, which made it jerk on a computer too. One small
+   WebGL canvas (bandLayer's H-alpha half) now makes the picture and it is laid over the sky. Returns false where there
+   is no WebGL, and the processor's version is used as before. */
+let haG = null;
+function haOver(ctx, W, H, w, h, view, when, lat, lon, map, k, nv){
+  if (haG === null) { const c = document.createElement('canvas'), L = bandLayer(c); haG = L ? { c, L } : false; }
+  if (!haG) return false;
+  const c = haG.c; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  if (!haG.L.draw(view, when, lat, lon, 0, { map, k, nv })) { if (!haG.L.ok()) haG = false; return false; }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(c, 0, 0, W, H); ctx.restore();
+  return true;
+}
+/* the turn and the scale of a view from its own unproject: the middle, the middle of the right side and of the top */
+function viewOf(unproject, W, H){
+  const c = unproject(W / 2, H / 2), r = unproject(W, H / 2), t = unproject(W / 2, 0); if (!c || !r || !t) return null;
+  const F = dirOf(c.az, c.alt), side = q => { const d = dirOf(q.az, q.alt), f = d[0] * F[0] + d[1] * F[1] + d[2] * F[2]; if (f < 0.05) return null;
+    const v = [d[0] / f - F[0], d[1] / f - F[1], d[2] / f - F[2]], n = Math.hypot(v[0], v[1], v[2]); return n > 1e-6 ? { v: v.map(x => x / n), s: 1 / n } : null; };
+  const R = side(r), U = side(t); if (!R || !U) return null;
+  return { V: [R.v[0], U.v[0], F[0], R.v[1], U.v[1], F[1], R.v[2], U.v[2], F[2]], Sx: R.s, Sy: U.s };
+}
 function haLayer(ctx, W, H, unproject, lat, lon, when, sky, o){
   const E = window.NoctoEngine, M = HA.map; o = o || {};
   if (!M || !E) return false;
@@ -1384,6 +1418,8 @@ function haLayer(ctx, W, H, unproject, lat, lon, when, sky, o){
   const moon = sky.moon.alt > 0 ? 1 - 0.7 * sky.moon.frac * Math.min(1, sky.moon.alt / 20) : 1;
   const k = (o.strength == null ? 0.45 : o.strength) * dark * moon * Math.min(1.6, o.gain || 1);
   if (k <= 0.01) return false;
+  { const v = haG === false ? null : viewOf(unproject, W, H), w2 = Math.min(1100, Math.max(2, Math.round(W / 2)));
+    if (v && haOver(ctx, W, H, w2, Math.max(2, Math.round(w2 * H / W)), v, when, lat, lon, M, k, !!o.nv)) return true; }
   const w = o.w || 200, h = Math.max(2, Math.round(w * H / W)), now = performance.now();
   if (!HA.cv) HA.cv = document.createElement('canvas');
   const cv = HA.cv, c0 = unproject(W / 2, H / 2), c1 = unproject(0, 0);
@@ -1412,8 +1448,150 @@ function haLayer(ctx, W, H, unproject, lat, lon, when, sky, o){
   ctx.drawImage(cv, 0, 0, W, H); ctx.restore();
   return true;
 }
+/* ---------------- the Milky Way for the light Live (from 3.4) ----------------
+   The same photograph as the full sky, drawn by the graphics chip on a canvas of its own that sits
+   between the camera picture and the stars: one draw call a frame, where the canvas version cuts the
+   photograph into hundreds of clipped triangles. The sphere is a 72 by 36 grid in galactic coordinates;
+   a rotation takes it to the horizon (worked out from the engine's own sums at three directions, so it
+   cannot drift from them) and a second to the view, with the same projection as projector(). Each
+   pixel's brightness is also its opacity, so the dark sky between the arms lets the camera through.
+   It fades out at the flat horizon. */
+function galToHor(when, lat, lon){
+  const E = window.NoctoEngine, jd = E.jdFrom(when), lst = E.lstOf(jd, lon);
+  const col = (l, b) => { const g0 = galToEq(l, b), g = toDate(g0.ra, g0.dec, jd), c = E.eq2horiz(g.ra, g.dec, lat, lst); return dirOf(c.az, c.alt); };
+  const a = col(0, 0), b = col(90, 0), c = col(0, 90);
+  return [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]];
+}
+/* the same for Finkbeiner's H-alpha map, which is in RA and Dec of J2000: x towards RA 0 Dec 0, y towards
+   RA 90 Dec 0, z to the pole, carried to the date and then to the horizon by the engine's own sums */
+function eqToHor(when, lat, lon){
+  const E = window.NoctoEngine, jd = E.jdFrom(when), lst = E.lstOf(jd, lon);
+  const col = (ra, dec) => { const g = toDate(ra, dec, jd), c = E.eq2horiz(g.ra, g.dec, lat, lst); return dirOf(c.az, c.alt); };
+  const a = col(0, 0), b = col(90, 0), c = col(0, 90);
+  return [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]];
+}
+function horToView(az, alt){
+  const sa = Math.sin(alt * D2R), ca = Math.cos(alt * D2R), sz = Math.sin(az * D2R), cz = Math.cos(az * D2R);
+  /* rows: right, up, forward; written out by columns for the shader */
+  return [cz, -sa * sz, ca * sz, -sz, -sa * cz, ca * cz, 0, ca, sa];
+}
+function bandLayer(canvas){
+  let gl = null;
+  try { gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }); } catch (e) {}
+  if (!gl) return null;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  /* highp in the fragment shaders (22 December 2026): at mediump many phones hold a place on the map to about one part in
+     two thousand, two pixels of a 4096 map, so the band and the H-alpha moved in steps as the view turned */
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 aDir; attribute vec2 aUv; uniform mat3 uM; uniform mat3 uV; uniform vec2 uS; varying vec2 vUv; varying float vUp;\nvoid main(){ vec3 h = uM * aDir; vUp = h.z; vec3 d = uV * h; vUv = aUv; gl_Position = vec4(d.x * uS.x, d.y * uS.y, 0.0, d.z); }'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform sampler2D uT; uniform float uG; varying vec2 vUv; varying float vUp;\nvoid main(){ vec3 c = min(texture2D(uT, vUv).rgb * uG * smoothstep(-0.01, 0.09, vUp), vec3(1.0)); gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }'));
+  /* both programs take aDir at 0 and aUv at 1, so one pair of attribute settings serves either mesh */
+  const aDir = 0, aUv = 1;
+  gl.bindAttribLocation(prog, aDir, 'aDir'); gl.bindAttribLocation(prog, aUv, 'aUv');
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  const nx = 72, ny = 36, vs = new Float32Array((nx + 1) * (ny + 1) * 5), ix = new Uint16Array(nx * ny * 6);
+  let k = 0;
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    const b = ((j / ny) * 180 - 90) * D2R, l = (0.5 - i / nx) * 360 * D2R;
+    vs[k++] = Math.cos(b) * Math.cos(l); vs[k++] = Math.cos(b) * Math.sin(l); vs[k++] = Math.sin(b); vs[k++] = i / nx; vs[k++] = j / ny;
+  }
+  k = 0;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, c = a + nx + 1; ix[k++] = a; ix[k++] = a + 1; ix[k++] = c; ix[k++] = a + 1; ix[k++] = c + 1; ix[k++] = c; }
+  const U = n => gl.getUniformLocation(prog, n), uM = U('uM'), uV = U('uV'), uS = U('uS'), uG = U('uG');
+  gl.useProgram(prog); gl.uniform1i(U('uT'), 0);
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+  const mesh = (b, e) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e);
+    gl.enableVertexAttribArray(aDir); gl.vertexAttribPointer(aDir, 3, gl.FLOAT, false, 20, 0);
+    gl.enableVertexAttribArray(aUv); gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 20, 12); };
+  let tex = null, texOf = null, dead = false, mKey = '', M = null;
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = true; });
+  /* (from 3.4) H-alpha on the same canvas, added over the Milky Way: Finkbeiner's map as a one-byte texture
+     on a sphere in RA and Dec, with the full scene's curve and colour (Scout drawHa) worked out per pixel by
+     the graphics chip. The sharper survey patches the full scene feathers in are not used here. */
+  const hp = gl.createProgram();
+  gl.attachShader(hp, sh(gl.VERTEX_SHADER, 'attribute vec3 aDir; attribute vec2 aUv; uniform mat3 uM; uniform mat3 uV; uniform vec2 uS; varying vec2 vUv; varying float vUp;\nvoid main(){ vec3 h = uM * aDir; vUp = h.z; vec3 d = uV * h; vUv = aUv; gl_Position = vec4(d.x * uS.x, d.y * uS.y, 0.0, d.z); }'));
+  gl.attachShader(hp, sh(gl.FRAGMENT_SHADER, '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform sampler2D uT; uniform float uK; uniform vec3 uC; varying vec2 vUv; varying float vUp;\nvoid main(){ float v = pow(max(0.0, (texture2D(uT, vUv).r - 0.06) / 0.94), 0.9); float air = clamp((degrees(asin(clamp(vUp, -1.0, 1.0))) + 1.0) / 14.0, 0.0, 1.0); vec3 c = min(uC * v * uK * air, vec3(1.0)); gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }'));
+  gl.bindAttribLocation(hp, aDir, 'aDir'); gl.bindAttribLocation(hp, aUv, 'aUv');
+  gl.linkProgram(hp);
+  const haOk = !!gl.getProgramParameter(hp, gl.LINK_STATUS);
+  let hvb = null, hib = null, hIx = 0, hTex = null, hTexOf = null, hKey = '', HM = null;
+  const HU = n => gl.getUniformLocation(hp, n), hM = HU('uM'), hV = HU('uV'), hS = HU('uS'), hK = HU('uK'), hC = HU('uC');
+  if (haOk) {
+    const nx = 72, ny = 36, v2 = new Float32Array((nx + 1) * (ny + 1) * 5), i2 = new Uint16Array(nx * ny * 6); let q = 0;
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+      const dec = (90 - 180 * j / ny) * D2R, ra = 360 * (1 - i / nx) * D2R;
+      v2[q++] = Math.cos(dec) * Math.cos(ra); v2[q++] = Math.cos(dec) * Math.sin(ra); v2[q++] = Math.sin(dec); v2[q++] = i / nx; v2[q++] = j / ny;
+    }
+    q = 0;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, c = a + nx + 1; i2[q++] = a; i2[q++] = a + 1; i2[q++] = c; i2[q++] = a + 1; i2[q++] = c + 1; i2[q++] = c; }
+    hvb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, hvb); gl.bufferData(gl.ARRAY_BUFFER, v2, gl.STATIC_DRAW);
+    hib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, hib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, i2, gl.STATIC_DRAW); hIx = i2.length;
+    gl.useProgram(hp); gl.uniform1i(HU('uT'), 1);
+  }
+  const vb = gl.createBuffer(), ib = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, vs, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
+  return {
+    ok: () => !dead,
+    /* view: { az, alt, hfov, vfov }; gain 0 to 3 (the photograph is dim as it comes: the full Live lifts it with
+       a contrast filter, here it is lifted in the shader). Returns whether anything was drawn. */
+    draw(view, when, lat, lon, gain, ha){
+      if (dead) return false;
+      gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      const band = bandLifted, bandOn = !!band && gain > 0.02, haOn = haOk && !!ha && !!ha.map && ha.k > 0.01;
+      if (!bandOn && !haOn) return false;
+      try {
+        /* view.V, view.Sx and view.Sy: the turn and the scale given outright (haLayer, whose view can also be tilted) */
+        const V = view.V || horToView(view.az, view.alt), Sx = view.V ? view.Sx : 1 / Math.tan(view.hfov / 2 * D2R), Sy = view.V ? view.Sy : 1 / Math.tan(view.vfov / 2 * D2R);
+        if (bandOn) {
+          gl.useProgram(prog); mesh(vb, ib); gl.disable(gl.BLEND);
+          gl.activeTexture(gl.TEXTURE0);
+          if (texOf !== band) {
+            tex = tex || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, band);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            texOf = band;
+          } else gl.bindTexture(gl.TEXTURE_2D, tex);
+          /* the sky turns a quarter of a degree a minute: the first rotation is worked out again every ten seconds */
+          const key = Math.round(when.getTime() / 10000) + '|' + lat.toFixed(3) + '|' + lon.toFixed(3);
+          if (key !== mKey) { M = galToHor(when, lat, lon); mKey = key; }
+          gl.uniformMatrix3fv(uM, false, M); gl.uniformMatrix3fv(uV, false, V);
+          gl.uniform2f(uS, Sx, Sy); gl.uniform1f(uG, Math.min(3, gain));
+          gl.drawElements(gl.TRIANGLES, ix.length, gl.UNSIGNED_SHORT, 0);
+        }
+        if (haOn) {
+          gl.useProgram(hp); mesh(hvb, hib);
+          /* added over the band, as the full scene adds it ('lighter') */
+          gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+          gl.activeTexture(gl.TEXTURE1);
+          if (hTexOf !== ha.map) {
+            hTex = hTex || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, hTex);
+            gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, ha.map.W, ha.map.H, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, ha.map.px);
+            /* smaller copies of the map for wide views, so it does not shimmer as it moves and is quicker to read */
+            const p2 = n => (n & (n - 1)) === 0, mip = p2(ha.map.W) && p2(ha.map.H); if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            hTexOf = ha.map;
+          } else gl.bindTexture(gl.TEXTURE_2D, hTex);
+          const key = Math.round(when.getTime() / 10000) + '|' + lat.toFixed(3) + '|' + lon.toFixed(3);
+          if (key !== hKey) { HM = eqToHor(when, lat, lon); hKey = key; }
+          gl.uniformMatrix3fv(hM, false, HM); gl.uniformMatrix3fv(hV, false, V);
+          gl.uniform2f(hS, Sx, Sy); gl.uniform1f(hK, ha.k);
+          gl.uniform3f(hC, 1.05, ha.nv ? 0.1 : 0.16, ha.nv ? 0.05 : 0.3);
+          gl.drawElements(gl.TRIANGLES, hIx, gl.UNSIGNED_SHORT, 0);
+          gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
+        }
+        return true;
+      } catch (e) { dead = true; return false; }
+    },
+  };
+}
 window.NoctoScout = {
-  loadHa, haLayer,
+  bandLayer, galToHor, eqToHor, horToView,
+  loadHa, haLayer, haOver,
   belowWash,
   pano: { strip: panoStrip, grid: panoGrid, footprint: panoFootprint, arch: panoArch, TOP: PANO_TOP, BOT: PANO_BOT },
   Scene, plan, sizeLine, ringsFor, projector, drawSky, drawStarMap, discScale, focalT, skyLabels, drawLabels, loadBand, galToEq, skyColour, skyBackground, software,

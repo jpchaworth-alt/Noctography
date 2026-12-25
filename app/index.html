@@ -197,13 +197,13 @@ window.noctoTrack = function (name, every) {
 <script src="../noctography-engine.js?v=3.3.0"></script>
 <script src="../noctography-sat.js?v=2.0.1"></script>
 <script src="../noctography-plan.js?v=2.0.2"></script>
-<script src="../noctography-ar.js?v=3.0.13"></script>
-<script src="../noctography-phonecheck.js?v=3.0.11"></script>
+<script src="../noctography-ar.js?v=3.4.0"></script>
+<script src="../noctography-phonecheck.js?v=3.4.0"></script>
 <script src="../noctography-log.js?v=2.0.1"></script>
 <script src="../noctography-png.js?v=3.0.2"></script>
 <script src="../noctography-terrain.js?v=3.0.2"></script>
 <script src="../noctography-moon.js?v=3"></script>
-<script src="../noctography-scout.js?v=3.3.0"></script>
+<script src="../noctography-scout.js?v=3.4.0"></script>
 <script src="../noctography-comp.js?v=2.0.1"></script>
 <script src="../noctography-sightings.js?v=2.0.2"></script>
 <script src="../noctography-backup.js?v=2.0.3"></script>
@@ -3004,7 +3004,7 @@ window.noctoTrack = function (name, every) {
 
         <div aria-label="Phone check" style="display: grid; gap: 10px; padding: 14px; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--line-rgb),.14); border-radius: 10px;">
           <span style="font-size: clamp(11px, 3vw, 12px); font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--accent);">Phone check</span>
-          <p style="margin: 0; font-size: 15.5px; line-height: 1.45; color: var(--text2); text-wrap: pretty;">Ten seconds that show how this phone and browser handle Sky AR and Scout. It asks for motion and the camera. Nothing is sent unless you choose to send it.</p>
+          <p style="margin: 0; font-size: 15.5px; line-height: 1.45; color: var(--text2); text-wrap: pretty;">About fifteen seconds that show how this phone and browser handle Sky AR and Scout. It asks for motion and the camera. Nothing is sent unless you choose to send it.</p>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button type="button" onClick="{{ pcRun }}" disabled="{{ pcRunning }}" style="min-height: 52px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--accent); background: rgba(var(--accent-rgb),.14); color: var(--accent); font-family: 'Barlow', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; cursor: pointer;">{{ pcRunLabel }}</button>
             <sc-if value="{{ pcHas }}" hint-placeholder-val="{{ false }}">
@@ -3404,7 +3404,12 @@ window.noctoTrack = function (name, every) {
           <div style="display: grid; gap: 4px; padding: 14px; min-width: 0; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--line-rgb),.14); border-radius: 10px; color: var(--text);">
             <span style="font-size: 16px; font-weight: 600;">Sky AR: ground, imagery and maps</span>
             <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.55; color: var(--accent); min-width: 0; overflow-wrap: anywhere;">Imagery © Esri, Vantor, Earthstar Geographics, powered by Esri · Terrain: Mapterhorn (national surveys, open licences), Mapzen Terrarium · Map © OpenStreetMap contributors</span>
-            <span style="font-size: 14px; line-height: 1.45; color: var(--dim); text-wrap: pretty;">Trees and buildings, where they are drawn, come from national LIDAR and elevation services: Environment Agency, Scottish Government, IGN France, IGN España, Natural Resources Canada, Rijkswaterstaat, Geobasis NRW, Digitaal Vlaanderen, swisstopo, Klimadatastyrelsen, Lantmäteriet, Kartverket, Toitū Te Whenua LINZ, Spatial Services NSW, State of Queensland, Maanmittauslaitos and USGS 3DEP. Elsewhere, canopy height © Meta and WRI, and buildings © Overture Maps Foundation (from OpenStreetMap, Microsoft, Google and Esri Community Maps). Hα: Finkbeiner (2003), with sharper surveys via CDS.</span>
+            <span style="font-size: 14px; line-height: 1.45; color: var(--dim); text-wrap: pretty;">Trees and buildings, where they are drawn, come from national LIDAR and elevation services: Environment Agency, Scottish Government, IGN France, IGN España, Natural Resources Canada, Rijkswaterstaat, Geobasis NRW, Digitaal Vlaanderen, swisstopo, Klimadatastyrelsen, Lantmäteriet, Kartverket, Toitū Te Whenua LINZ, Spatial Services NSW, State of Queensland, Maanmittauslaitos, the Autonomous Province of Bolzano, South Tyrol, and USGS 3DEP. Elsewhere, canopy height © Meta and WRI, and buildings © Overture Maps Foundation (from OpenStreetMap, Microsoft, Google and Esri Community Maps). Hα: Finkbeiner (2003), with sharper surveys via CDS.</span>
+          </div>
+          <div style="display: grid; gap: 4px; padding: 14px; min-width: 0; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--line-rgb),.14); border-radius: 10px; color: var(--text);">
+            <span style="font-size: 16px; font-weight: 600;">Landmarks in Scout</span>
+            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.55; color: var(--accent); min-width: 0; overflow-wrap: anywhere;">Aids to navigation: Finnish Transport Infrastructure Agency (Väylävirasto), CC BY 4.0 · List of Lights: US National Geospatial-Intelligence Agency · Light List: US Coast Guard · Positions, outlines and heights © OpenStreetMap contributors, ODbL · Wikidata, CC0 · Wikipedia, CC BY-SA 4.0</span>
+            <span style="font-size: 14px; line-height: 1.45; color: var(--dim); text-wrap: pretty;">The lighthouses, windmills, towers and other landmarks drawn in 3D are models of mine, built from these sources and simplified. The Finnish register was read in December 2026 and changed: matched to other lists, and turned into shapes and colours. In the UK many are shaped from laser surveys: Environment Agency, Scottish Government, and Welsh Government through DataMapWales, all under the Open Government Licence.</span>
           </div>
           <a href="https://eclipse.gsfc.nasa.gov/SEpubs/5MCSE.html" target="_blank" rel="noopener" style="display: grid; gap: 4px; padding: 14px; min-width: 0; background: rgb(var(--card-rgb)); border: 1px solid rgba(var(--line-rgb),.14); border-radius: 10px; color: var(--text);">
             <span style="font-size: 16px; font-weight: 600;">Eclipses</span>
@@ -3607,9 +3612,14 @@ window.noctoTrack = function (name, every) {
         <span style="position: absolute; top: 14px; left: 14px; padding: 6px 11px; border-radius: 999px; background: rgba(6,6,7,.72); border: 1px solid rgba(var(--accent-rgb),.5); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent);">{{ learnCardBadge }}</span>
       </div>
       <div style="display: grid; gap: 14px; padding: 6px 22px 24px;">
-        <span style="font-size: clamp(11px, 3vw, 12px); font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--accent);">Learn</span>
+        <span style="font-size: clamp(11px, 3vw, 12px); font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--accent);">{{ learnCardEye }}</span>
         <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 400; font-size: clamp(28px, 8.5vw, 36px); line-height: 1.04; letter-spacing: -.02em; margin: 0; text-wrap: pretty;">{{ learnCardTitle }}</h2>
-        <p style="margin: 0; font-size: 16.5px; line-height: 1.5; color: var(--text2); text-wrap: pretty;">{{ learnCardLeadA }}<b style="font-weight: 600; color: var(--text);">Learn</b>{{ learnCardLeadB }}</p>
+        <sc-if value="{{ learnCardLeadOn }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: 16.5px; line-height: 1.5; color: var(--text2); text-wrap: pretty;">{{ learnCardLeadA }}<b style="font-weight: 600; color: var(--text);">Learn</b>{{ learnCardLeadB }}</p></sc-if>
+        <sc-if value="{{ learnCardTopOn }}" hint-placeholder-val="{{ false }}"><div style="display: grid; gap: 10px;">
+          <sc-for list="{{ learnCardTop }}" as="b" hint-placeholder-count="3">
+            <p style="display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 16.5px; line-height: 1.45; color: var(--text); text-wrap: pretty;"><i style="flex: 0 0 auto; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); transform: translateY(-3px);"></i><span>{{ b.text }}</span></p>
+          </sc-for>
+        </div></sc-if>
         <sc-if value="{{ learnCardMoreOn }}" hint-placeholder-val="{{ false }}">
           <p style="margin: 0; font-size: 16.5px; line-height: 1.5; color: var(--text2); text-wrap: pretty;">{{ learnCardMoreA }}<span style="color: var(--text);">{{ learnCardMoreB }}</span>{{ learnCardMoreC }}</p>
         </sc-if>
@@ -3624,9 +3634,10 @@ window.noctoTrack = function (name, every) {
             </sc-for>
           </div>
         </sc-if>
+        <sc-if value="{{ learnCardFootOn }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--text2); text-wrap: pretty;">{{ learnCardFoot }}<br><span style="font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 20px; color: var(--accent);">Paul</span></p></sc-if>
         <div style="display: grid; gap: 9px; padding-top: 4px;">
-          <button type="button" onClick="{{ learnCardGo }}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 16px; border-radius: 999px; font-family: 'Barlow', sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #0A0A0B; font-weight: 700;">Open Learn</button>
-          <button type="button" onClick="{{ learnCardClose }}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 16px; border-radius: 999px; font-family: 'Barlow', sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border: 1px solid rgba(var(--line-rgb),.2); background: none; color: var(--text); font-weight: 600;">Not now</button>
+          <button type="button" onClick="{{ learnCardGo }}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 16px; border-radius: 999px; font-family: 'Barlow', sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #0A0A0B; font-weight: 700;">{{ learnCardGoLabel }}</button>
+          <button type="button" onClick="{{ learnCardClose }}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 16px; border-radius: 999px; font-family: 'Barlow', sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; border: 1px solid rgba(var(--line-rgb),.2); background: none; color: var(--text); font-weight: 600;">{{ learnCardNoLabel }}</button>
         </div>
       </div>
     </div>
@@ -4554,8 +4565,24 @@ class Component extends DCLogic {
 
      Adding a release: add an entry with the next version and today's date. The notice appears once
      per device, keyed to the version, and never for somebody opening the app for the first time. */
-  VERSION = '3.3.0';
+  VERSION = '3.4.0';
   BUILDS = [
+    {
+      /* the pop-up is the Learn card with a picture from Scout: the first three lines, then the rest as "Also new" */
+      v: '3.4.0', date: '2026-12-27', silent: false, card: 'scout34',
+      title: 'Noctography 3.4.0',
+      intro: '',
+      bullets: [
+        'Over 5,000 landmarks in 3D in Scout: lighthouses, windmills, fire lookouts, towers, summit crosses, and the observatories on La Palma and Tenerife',
+        'Search more than 12,000 places by name, and Scout looks for a clear view when it takes you there',
+        'Sky AR on a phone is much lighter and smoother, with a simpler layout and the Milky Way and H-alpha in Live',
+        'Live zooms more smoothly, and can use the ultra wide camera where the phone allows it',
+        'Live now works from true north, and tells you when it needs lining up',
+        'Shotfinder offers the height of a landmark when it knows it',
+        'Copy your coordinates from Scout',
+      ],
+      foot: 'Thank you to everyone who sent reports and phone checks. Many of these fixes came from you.',
+    },
     {
       /* silent, so it does not open in front of the Christmas notice (20 to 24 December); it is in the history */
       v: '3.3.0', date: '2026-12-13', silent: true,
@@ -5187,7 +5214,7 @@ class Component extends DCLogic {
     const shown = over || quiet;
     if (shown && this._noticeTracked !== shown.id) { this._noticeTracked = shown.id;  }
     const card = !!(over && over.card === 'shotfinder');
-    const learnCard = !!(over && (over.card === 'learn' || over.card === 'videos'));
+    const learnCard = !!(over && (over.card === 'learn' || over.card === 'videos' || over.card === 'scout34'));
     const xmas = !!(over && over.card === 'xmas');
     const vals = { takeoverOn: !!over && !card && !learnCard && !xmas, noticeOn: !!quiet, relOn: card, learnCardOn: learnCard, xmasOn: xmas };
     if (xmas) Object.assign(vals, this.xmasVals(over));
@@ -5195,19 +5222,23 @@ class Component extends DCLogic {
        Learn tab. Either button marks it as seen, so it shows once. */
     if (learnCard) {
       const vid = over.card === 'videos';
-      const rest = (over.bullets || []).filter(t => !/^Learn/.test(t)).map(text => ({ text }));
+      /* 3.4.0's: the same card with a picture from Scout, the first three lines large, the rest under Also new */
+      const s34 = over.card === 'scout34';
+      const rest = (s34 ? (over.bullets || []).slice(3) : (over.bullets || []).filter(t => !/^Learn/.test(t))).map(text => ({ text }));
       Object.assign(vals, {
+        learnCardEye: s34 ? 'Version 3.4.0' : 'Learn', learnCardLeadOn: !s34, learnCardTopOn: s34, learnCardTop: s34 ? (over.bullets || []).slice(0, 3).map(text => ({ text })) : [],
+        learnCardFootOn: s34 && !!over.foot, learnCardFoot: over.foot || '', learnCardGoLabel: s34 ? 'Open Sky AR' : 'Open Learn', learnCardNoLabel: s34 ? 'Got it' : 'Not now',
         learnCardAria: over.title, learnCardBadge: 'New in ' + String(over.id || '').replace(/^build-/, ''),
-        learnCardImg: vid ? '../assets/release/videos-3.2.1.jpg' : '../assets/release/learn-3.2.jpg',
-        learnCardAlt: vid ? "Scout's view of the Milky Way over Tre Cime di Lavaredo, with a play button" : "Scout's view of Stac Pollaidh under the stars, with the constellations drawn in",
-        learnCardTitle: vid ? 'Prefer to watch?' : 'Want to learn more about Noctography?',
+        learnCardImg: s34 ? '../assets/release/scout-3.4.jpg' : vid ? '../assets/release/videos-3.2.1.jpg' : '../assets/release/learn-3.2.jpg',
+        learnCardAlt: s34 ? "Scout's view of Portland Bill Lighthouse, with the Milky Way over the sea behind it" : vid ? "Scout's view of the Milky Way over Tre Cime di Lavaredo, with a play button" : "Scout's view of Stac Pollaidh under the stars, with the constellations drawn in",
+        learnCardTitle: s34 ? 'The biggest update to Sky AR so far' : vid ? 'Prefer to watch?' : 'Want to learn more about Noctography?',
         learnCardLeadA: vid ? 'The guides in ' : 'All our user guides are now in ',
         learnCardLeadB: vid ? ' now have videos: fifteen short walkthroughs of each part of the app, step by step.' : ': short guides to each part of the app, with the real screens beside the words.',
         learnCardMoreOn: vid,
         learnCardMoreA: "You'll find them at the top of the Learn tab and on each guide, or on YouTube at ", learnCardMoreB: '@NoctographyApp', learnCardMoreC: '.',
         learnCardList: rest, learnCardListOn: rest.length > 0,
         learnCardClose: () => this.closeNotice(over),
-        learnCardGo: () => { this.closeNotice(over); this.track && this.track(vid ? 'notice/videos' : 'notice/learn'); this.goTab('learn'); },
+        learnCardGo: () => { this.closeNotice(over); this.track && this.track(s34 ? 'notice/scout-3.4' : vid ? 'notice/videos' : 'notice/learn'); if (s34) { this.goTab('sky'); return; } this.goTab('learn'); },
       });
     }
     /* 3.1.0's card: on a phone two full-screen pages, the card and then the rest; on a computer both side by
@@ -5340,6 +5371,9 @@ class Component extends DCLogic {
       const d = e.data; if (e.origin !== location.origin || !d || d.nocto !== 'scout' || !this.state.fullScout) return;
       if (d.type === 'ready') this.setState({ fullScoutWait: false });
       else if (d.type === 'ideas') this.fsIdeasSend(e.source, 0);
+      /* Live or VR on in Scout: the app's menu tucks itself away behind its handle, so the view has the
+         screen; the handle still brings it back. Off again, it returns to how the user left it. */
+      else if (d.type === 'live') { this._fsLive = !!d.on; this._fsLiveShow = false; this.forceUpdate(); }
       else if (d.type === 'comp' && d.id) {
         /* Scout's Details: the full composition card, over Scout; closing it goes back to Scout */
         /* Scout has just saved it, so the list here is out of date: read it again */
@@ -5423,6 +5457,32 @@ class Component extends DCLogic {
     setInterval(() => this.sightLiveCheck(), 5 * 60000);
     this.waitForEngine().then(() => this.boot());
     this.swRegister();
+    this.fsWatch();
+  }
+  /* Scout's crash watch, run by the app as it starts (from 3.4). Scout marks the level it is running at
+     (noctography-scout-hd.js mark) and the page clears the mark when it closes the normal way. When iOS
+     kills the tab, a mark found here means Scout was closed under it. Scout's own watch only ran when
+     Scout next opened, and only counted a mark under three minutes old, so a closing found later went
+     unrecorded and the same level opened again. The same rules as
+     Scout's: one level lighter, and below Light the record that sends Sky AR to its own sky view. */
+  fsWatch() {
+    try {
+      const touch = navigator.maxTouchPoints > 1, ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && touch);
+      if (!(ios || touch)) return;
+      const s = JSON.parse(localStorage.getItem('nocto.scoutHD')) || {}, r = s.run;
+      /* On a phone the mark is cleared whenever the page goes out of sight (visibilitychange), which comes before
+         any closing the user does by hand, so a mark still there means the page was killed while showing Scout.
+         It is taken up to a day old: the app may not be opened again for a while after a crash. */
+      if (!r || !r.tier || Date.now() - (r.at || 0) > 24 * 3600000) return;
+      const ORDER = ['full', 'reduced', 'basic', 'light', 'off'], i = ORDER.indexOf(r.tier);
+      if (i < 0) return;
+      const to = ORDER[Math.min(ORDER.length - 1, i + 1)], lost = s.crashed && s.crashed.src === 'lost';
+      if (ORDER.indexOf(to) > ORDER.indexOf(s.cap || 'full')) s.cap = to;
+      s.crashed = { from: r.tier, to: s.cap, at: Date.now(), src: r.tier === 'off' ? 'watch' : lost ? 'lost' : 'watch', step: r.step || '', by: 'app' };
+      s.run = null;
+      localStorage.setItem('nocto.scoutHD', JSON.stringify(s));
+      this.track && this.track('skyar/closed-' + r.tier);
+    } catch (e) {}
   }
 
   /* the app and Scout keep themselves for offline use: only on the live site, never in a preview */
@@ -5433,7 +5493,7 @@ class Component extends DCLogic {
   componentDidUpdate(prev) {
     /* Sky AR's Scout is the new Scout wherever it can run: going to Scout opens it */
     { const st = this.state;
-      if (st.arOpen && st.arVirtual && !st.fullScout && !this._fsAuto && !this._fsAutoHeld && ['', 'off'].includes(this.fullScoutBlock())) {
+      if (st.arOpen && st.arVirtual && !st.fullScout && !this._fsAuto && !this._fsAutoHeld && this.fullScoutBlock() === '') {
         /* if it could not open yet (no location, a layout still settling), try again shortly rather
            than leaving the old view up for good */
         this._fsAuto = true; setTimeout(() => {
@@ -7701,6 +7761,7 @@ class Component extends DCLogic {
     /* full Scout has the screen and the memory: building this small scene again behind it put two
        grounds in one tab, which is what closed the app on iPads at every detail level */
     if (st.fullScout) return;
+    if (st.arOpen && this.fsCrash()) return;
     const sc = this.scoutScene(); if (!sc || !sc.ok) return;
     const lat = E.state.lat, lon = E.state.lon;
     const key = lat.toFixed(4) + ',' + lon.toFixed(4);
@@ -7737,9 +7798,20 @@ class Component extends DCLogic {
       return s.some(x => { const p = (x.key || '').split(',').map(Number); return p.length === 2 && Math.abs(p[0] - la) < 0.01 && Math.abs(p[1] - lo) < 0.015; });
     } catch (e) { return false; }
   }
+  /* (from 3.4) full Scout closed the page even at Simple ground, the lowest level it has: recorded by
+     the crash watch in noctography-scout-hd.js. For a week Sky AR then stays on its own sky view, with
+     no ground, and does not open full Scout by itself; a tap on Full Scout tries again. */
+  fsCrash() {
+    try { const s = JSON.parse(localStorage.getItem('nocto.scoutHD')) || {}, c = s.crashed;
+      return c && c.from === 'off' && c.src === 'watch' && !c.cleared && Date.now() - (c.at || 0) < 7 * 86400000 ? c : null; } catch (e) { return null; }
+  }
+  fsCrashClear() {
+    try { const s = JSON.parse(localStorage.getItem('nocto.scoutHD')) || {}; if (s.crashed && s.crashed.from === 'off') { s.crashed.cleared = Date.now(); localStorage.setItem('nocto.scoutHD', JSON.stringify(s)); } } catch (e) {}
+  }
   fullScoutBlock() {
     const c = this.fullScoutCan();
     if (!c.big) return 'hide';
+    if (this.fsCrash()) return 'crashed';
     /* offline, Scout opens where its ground was saved: a saved area, or one of the last spots opened */
     if (navigator.onLine === false && !this.offlineCovers()) return 'There is no saved ground here. Save an area from Scout\u2019s map, with Offline, before you go.';
     const n = navigator.connection;
@@ -7772,6 +7844,8 @@ class Component extends DCLogic {
       this.fullScoutSay('Full Scout ran out of memory on this device before. Tap again to try its lightest version.'); return;
     }
     else if (b === 'off') { try { const s = JSON.parse(localStorage.getItem('nocto.scoutHD')) || {}; s.cap = 'light'; localStorage.setItem('nocto.scoutHD', JSON.stringify(s)); } catch (e) {} }
+    /* only ever reached from a tap on Full Scout: the user asked to try again */
+    else if (b === 'crashed') this.fsCrashClear();
     else if (b) { this.fullScoutSay(b); return; }
     this._fsRetry = false;
     const fsEcl = this._fsEcl, fsAt = this._fsAt, fsComp = this._fsComp; this._fsEcl = null; this._fsAt = null; this._fsComp = null;
@@ -7813,7 +7887,7 @@ class Component extends DCLogic {
     try { win.postMessage({ nocto: 'app', type: 'ideas', list }, location.origin); } catch (e) {}
   }
   fullScoutClose(note) {
-    clearTimeout(this._fsT);
+    clearTimeout(this._fsT); this._fsLive = false; this._fsLiveShow = false;
     /* opened on its own because Sky AR went to Scout: leaving it leaves Scout, back to Live if the
        device has it or out of Sky AR if not. If it could not open, stay on this view until Sky AR closes. */
     if (this._fsAuto) {
@@ -8820,7 +8894,15 @@ class Component extends DCLogic {
     const o = opts || {};
     this.track('skyar/open');
     const wasOpen = !!this.state.arOpen;
-    if (!wasOpen && !o.live && !this.state.arVirtual) { this._arV = null; this.setState({ arVirtual: true, arPano: false }); this.scoutEnsure(true); }
+    /* The small ground behind Sky AR is only built when full Scout is not about to open: it used to be started
+       and then dropped a moment later, so both grounds were being built while Sky AR opened. After a crash
+       at Simple ground there is no ground at all here, and the note says why. */
+    if (!wasOpen && !o.live && !this.state.arVirtual) {
+      this._arV = null; this.setState({ arVirtual: true, arPano: false });
+      const fb = this.fullScoutBlock(), E0 = this.E();
+      if (fb === 'crashed') { const c = this.fsCrash(); this.fullScoutSay('Full Scout closed the app on this phone last time' + (c && c.step ? ' (at ' + c.step + ')' : '') + ', so Sky AR is showing the sky on its own. Tap Full Scout to try again.'); }
+      else if (!(fb === '' && E0 && E0.state.lat != null)) this.scoutEnsure(true);
+    }
     this.track(this.state.arVirtual || !this.hasSensors() ? 'skyar/scout' : 'skyar/live');
     const patch = { arOpen: true, arShowTune: false, arAligning: false };
     if (o.subject) patch.arSubject = o.subject;
@@ -9829,7 +9911,11 @@ class Component extends DCLogic {
   /* Scout on a phone keeps the app's rail: over its foot, above a thin handle that tucks it away */
   fsRail() { const st = this.state; return !!st.fullScout && Math.min(window.innerWidth, window.innerHeight) < 600; }
   /* sideways there is no height to spare, so the rail starts tucked away behind its handle */
+  /* (from 3.4) the app's menu keeps behind its handle whenever Scout has the screen on a phone, not only in
+     Live and VR; the handle brings it back until it is hidden again or Sky AR is left */
+  fsTuck() { return !!this._fsLive || (!!this.state.fullScout && Math.min(window.innerWidth, window.innerHeight) < 600); }
   fsRailHid() {
+    if (this.fsTuck() && !this._fsLiveShow) return true;
     if (this.state.arLandscape && !this._fsLandShow) return true;
     if (this._fsHid == null) { try { this._fsHid = localStorage.getItem('noctography.scoutRail') === 'hid'; } catch (e) { this._fsHid = false; } } return this._fsHid; }
   arMoving() {
@@ -11676,7 +11762,7 @@ class Component extends DCLogic {
       arRailWord: this.fsRail() ? (this.fsRailHid() ? 'hid' : 'fs') : this.arRailOn() ? 'on' : 'off',
       fsHandleOn: this.fsRail(), fsHandleWord: this.fsRailHid() ? 'Menu' : 'Hide menu', fsHandleAria: this.fsRailHid() ? 'Show the app menu' : 'Hide the app menu', fsHandleExp: this.fsRailHid() ? 'false' : 'true',
       fsBottom: !this.fsRail() ? '0px' : this.fsRailHid() ? 'calc(24px + env(safe-area-inset-bottom))' : 'calc(' + ((this._appBarH || 66) + 32) + 'px + env(safe-area-inset-bottom))',
-      fsRailFlip: () => { if (st.arLandscape) { this._fsLandShow = !this._fsLandShow; this.forceUpdate(); return; } this._fsHid = !this.fsRailHid(); try { localStorage.setItem('noctography.scoutRail', this._fsHid ? 'hid' : 'on'); } catch (e) {} this.forceUpdate(); },
+      fsRailFlip: () => { if (this.fsTuck()) { this._fsLiveShow = !this._fsLiveShow; this.forceUpdate(); return; } if (st.arLandscape) { this._fsLandShow = !this._fsLandShow; this.forceUpdate(); return; } this._fsHid = !this.fsRailHid(); try { localStorage.setItem('noctography.scoutRail', this._fsHid ? 'hid' : 'on'); } catch (e) {} this.forceUpdate(); },
       /* upright, the time sits over the view; sideways it keeps its place in the strip's row */
       arClockStageOn: !!st.arOpen && !st.arLandscape && !st.arPano,
       setAppBar: el => { this._appBar = el; if (el) { const nb = el.querySelector('[data-nv-bar]'); const h = nb ? nb.offsetHeight : 0; if (h && h !== this._appBarH) { this._appBarH = h; if (this.state.arOpen) this.forceUpdate(); } } },

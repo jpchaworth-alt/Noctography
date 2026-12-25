@@ -28,8 +28,51 @@ const MAX_ZOOM = 12;
 const LENS_NOMINAL = { ultrawide: 106, wide: 71, tele: 18 };
 const LENS_WAS = { ultrawide: 104, wide: 62, tele: 26 };   // what earlier builds defaulted to
 const LENS_LABEL = { ultrawide: 'ultra wide', wide: 'wide', tele: 'telephoto' };
+/* Fields that were measured on a real phone, by model, where the published figures turned out wrong for the picture
+   a browser gets. One so far. Galaxy S25 (SM-S931), 22 December 2026, from two screen recordings of Live: with neither
+   camera zoomed, the main camera's picture is 1.68 times the ultra wide's (1.67 to 1.71 with the camera answering
+   1920 by 824, 1.62 to 1.70 with it answering 1920 by 1080), where 106 and 71 degrees say 1.86. Samsung gives the
+   two cameras' fields as 120 and 85 degrees, which taken across the diagonal is 1.89, and the lenses are listed as
+   13mm and 24mm, which is 1.85. So one of the two pictures is not the whole of what its lens sees. A picture cannot
+   be wider than its lens, and 71 degrees is already about the whole of what the main lens sees along the long side
+   of its sensor, so it is the ultra wide's that is cut: 100 degrees puts the two in the measured ratio. The ratio is measured; that
+   the main camera's 71 is right is not. Measuring a strip of wall at a known distance through each camera would
+   settle both. v goes up when a figure here changes, so that phones take the new one. A field the user has set by
+   hand is never overwritten. */
+const MEASURED = [{ model: /^SM-S931/, v: 1, hfov: { ultrawide: 100 } }];
+let modelAsk = null;
+function phoneModel(){
+  if (!modelAsk) modelAsk = (async () => {
+    try { const d = navigator.userAgentData; if (d && d.getHighEntropyValues) { const h = await d.getHighEntropyValues(['model']); return (h && h.model) || ''; } } catch (e) {}
+    return '';
+  })();
+  return modelAsk;
+}
 const CAL_V = 2;
+const LENS_MAP_V = 2;   // 2: cameras named "camera N" are sorted too (21 December 2026)
 const ALIGN_TTL = 6 * 3600 * 1000;   // an alignment is worth reloading for a night, not a week
+/* A line-up corrects the compass where it was made. It is kept for six hours and within 2 km, and
+   dropped once either is passed: a correction from another night or another place is a fresh error. */
+const NUDGE_V = 2, NUDGE_KM = 2;
+
+/* What to ask a camera for. Until 22 December 2026 this was a width of 1920 and nothing else, and a Galaxy S25 answered
+   with 1920 by 824: the whole width of the sensor and barely half its height. Held upright, the screen then showed
+   59 degrees across through the ultra wide, where a 16:9 picture from the same lens shows about 73, so a 24mm frame
+   only just fitted and there was no room to zoom in on it. Chrome on Android is now asked for 1920 by 1080 as well,
+   and not to resize: the camera's own 16:9 picture, or the nearest it has. 16:9 and not the sensor's whole 4:3,
+   because a phone's screen is taller in shape than either and cuts both to the same view, and 16:9 is a quarter fewer
+   pixels to move and is offered by every camera. Not resizing matters: left to crop and scale, a browser may cut the
+   picture asked for out of a wider one, which loses the ends of the long side, and the long side is what every lens
+   figure here describes. All three are wishes, not demands, so a camera that cannot meet them still opens.
+   Constraints are given as for a phone held sideways, whichever way it is held; the browser turns the picture.
+   Safari is left as it was: an iPhone already answers a width of 1920 with 16:9. plain is the old request, for a
+   camera that will not open for the new one (askPlain: until Live is opened again, said by the page that found out). */
+const ASK_HEIGHT = (() => { const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || ''; return /Android/i.test(ua) && /Chrome\/\d/.test(ua) && !/Firefox/i.test(ua); })();
+function videoWant(base, plain){
+  const w = Object.assign({}, base || {}, { width: { ideal: 1920 } });
+  if (ASK_HEIGHT && !plain && !S.askPlain) { w.height = { ideal: 1080 }; w.resizeMode = 'none'; }
+  return w;
+}
 
 const S = {
   motion: false, camera: false, stream: null, video: null,
@@ -48,14 +91,29 @@ const S = {
      agreed to do for us (the rest is done in CSS, which is all iOS Safari allows) */
   lens: 'wide', cameras: [], deviceId: null, zoom: 1, hwZoom: 1,
   trackLabel: '', trackAuto: false,
+  /* the picture the camera gave: its size as the browser reports it, frames a second, and whether the browser resized
+     it; whether the fuller request has opened a camera in this visit, and whether it has been given up */
+  shape: null, zoomCaps: null, askOk: false, askPlain: false,
   hfovByLens: Object.assign({}, LENS_NOMINAL),
   calibrated: {},
+  /* true north: the World Magnetic Model's declination where the user stands, added to every heading
+     measured from magnetic north. Zero until the page says where that is (setPlace). */
+  decl: 0, place: null,
+  /* when and where the side-to-side correction was made, what it was made on, and whether it is one
+     carried over from an earlier visit rather than made in this one */
+  nudgeAt: 0, nudgePlace: null, alignedOn: '', restored: false, motionWhy: '',
 };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
-  if (typeof saved.nudge === 'number') S.nudge = saved.nudge;
+  /* A correction saved before 3.4 has no time, place or true north behind it, so it is not used. */
+  if (typeof saved.nudge === 'number' && saved.nudgeV === NUDGE_V && saved.nudgeAt && Date.now() - saved.nudgeAt < ALIGN_TTL) {
+    S.nudge = saved.nudge; S.nudgeAt = saved.nudgeAt; S.nudgePlace = saved.nudgePlace || null;
+    S.alignedOn = typeof saved.on === 'string' ? saved.on : ''; S.restored = Math.abs(S.nudge) > 1e-6;
+  }
   if (saved.calibrated && typeof saved.calibrated === 'object')
     S.calibrated = Object.assign({}, saved.calibrated);
+  if (typeof saved.lensMapV === 'number') S.lensMapV = saved.lensMapV;
+  if (typeof saved.measuredV === 'number') S.measuredV = saved.measuredV;
   /* Corrected defaults have to reach phones that already have a saved file, without throwing
      away a figure the user actually measured. A value that still sits exactly on an old default
      was never touched and is replaced; anything else is a measurement and is kept. */
@@ -68,19 +126,76 @@ try {
   }
   // one calibration figure was saved before there was more than one lens: it was the wide
   else if (keep('wide', saved.hfov)) S.hfovByLens.wide = saved.hfov;
-  if (saved.align && saved.align.at && Date.now() - saved.align.at < ALIGN_TTL) {
-    S.aligned = true; S.alignedAt = saved.align.at;
-    S.offCache = Number(saved.align.off) || 0;
-  }
+  /* The frozen compass base (align) is no longer brought back after a reload. On an iPhone it is
+     measured from where the gyroscope happened to start in the old session, which is arbitrary, so
+     restoring it turned the sky by an arbitrary amount and ignored the compass. */
 } catch (e) {}
 const save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify({
-      calV: CAL_V, nudge: S.nudge, hfovByLens: S.hfovByLens, calibrated: S.calibrated,
-      align: S.aligned ? { at: S.alignedAt, off: S.offCache } : null,
+      calV: CAL_V, nudge: S.nudge, nudgeV: NUDGE_V, nudgeAt: S.nudgeAt, nudgePlace: S.nudgePlace, on: S.alignedOn,
+      hfovByLens: S.hfovByLens, calibrated: S.calibrated, lensMapV: S.lensMapV, measuredV: S.measuredV,
     }));
   } catch (e) {}
 };
+
+/* ---------- true north ---------- */
+/* Magnetic declination from the World Magnetic Model 2025 (NOAA and the British Geological Survey,
+   public domain, valid from 2025.0 to 2030.0), at sea level, after the equations in the model's
+   report. Checked against the pygeomag package at twelve places from Seattle to McMurdo: the same to
+   the third decimal. East is positive: true heading = magnetic heading + declination. */
+const WMM = [-29351.8,0,12,0,-1410.8,4545.4,9.7,-21.5,-2556.6,0,-11.6,0,2951.1,-3133.6,-5.2,-27.7,1649.3,-815.1,-8,-12.1,1361,0,-1.3,0,-2404.1,-56.6,-4.2,4,1243.8,237.5,0.4,-0.3,453.6,-549.5,-15.6,-4.1,895,0,-1.6,0,799.5,278.6,-2.4,-1.1,55.7,-133.9,-6,4.1,-281.1,212,5.6,1.6,12.1,-375.6,-7,-4.4,-233.2,0,0.6,0,368.9,45.4,1.4,-0.5,187.2,220.2,0,2.2,-138.7,-122.9,0.6,0.4,-142,43,2.2,1.7,20.9,106.1,0.9,1.9,64.4,0,-0.2,0,63.8,-18.4,-0.4,0.3,76.9,16.8,0.9,-1.6,-115.7,48.8,1.2,-0.4,-40.9,-59.8,-0.9,0.9,14.9,10.9,0.3,0.7,-60.7,72.7,0.9,0.9,79.5,0,-0,0,-77,-48.9,-0.1,0.6,-8.8,-14.4,-0.1,0.5,59.3,-1,0.5,-0.8,15.8,23.4,-0.1,0,2.5,-7.4,-0.8,-1,-11.1,-25.1,-0.8,0.6,14.2,-2.3,0.8,-0.2,23.2,0,-0.1,0,10.8,7.1,0.2,-0.2,-17.5,-12.6,0,0.5,2,11.4,0.5,-0.4,-21.7,-9.7,-0.1,0.4,16.9,12.7,0.3,-0.5,15,0.7,0.2,-0.6,-16.8,-5.2,-0,0.3,0.9,3.9,0.2,0.2,4.6,0,-0,0,7.8,-24.8,-0.1,-0.3,3,12.2,0.1,0.3,-0.2,8.3,0.3,-0.3,-2.5,-3.3,-0.3,0.3,-13.1,-5.2,0,0.2,2.4,7.2,0.3,-0.1,8.6,-0.6,-0.1,-0.2,-8.7,0.8,0.1,0.4,-12.9,10,-0.1,0.1,-1.3,0,0.1,0,-6.4,3.3,0,0,0.2,0,0.1,-0,2,2.4,0.1,-0.2,-1,5.3,-0,0.1,-0.6,-9.1,-0.3,-0.1,-0.9,0.4,0,0.1,1.5,-4.2,-0.1,0,0.9,-3.8,-0.1,-0.1,-2.7,0.9,-0,0.2,-3.9,-9.1,-0,-0,2.9,0,0,0,-1.5,0,-0,-0,-2.5,2.9,0,0.1,2.4,-0.6,0,-0,-0.6,0.2,0,0.1,-0.1,0.5,-0.1,-0,-0.6,-0.3,0,-0,-0.1,-1.2,-0,0.1,1.1,-1.7,-0.1,-0,-1,-2.9,-0.1,0,-0.2,-1.8,-0.1,0,2.6,-2.3,-0.1,0,-2,0,0,0,-0.2,-1.3,0,-0,0.3,0.7,-0,0,1.2,1,-0,-0.1,-1.3,-1.4,-0,0.1,0.6,-0,-0,-0,0.6,0.6,0.1,-0,0.5,-0.1,-0,-0,-0.1,0.8,0,0,-0.4,0.1,0,-0,-0.2,-1,-0.1,-0,-1.3,0.1,-0,0,-0.7,0.2,-0.1,-0.1];
+function wmmDecl(lat, lon, year){
+  const a = 6378.137, f = 1 / 298.257223563, e2 = f * (2 - f), re = 6371.2;
+  const phi = lat * D2R, lam = lon * D2R, sp = Math.sin(phi), cp = Math.cos(phi);
+  const N = a / Math.sqrt(1 - e2 * sp * sp), px = N * cp, pz = N * (1 - e2) * sp;
+  const r = Math.hypot(px, pz), phic = Math.asin(pz / r);
+  const ct = Math.sin(phic), st = Math.max(1e-9, Math.cos(phic));
+  const dt = Math.max(0, Math.min(5, year - 2025));   // the model is not stretched outside its five years
+  const P = [[1]], dP = [[0]], Sn = [[1]];
+  let bt = 0, bp = 0, br = 0, k = 0;
+  for (let n = 1; n <= 12; n++) {
+    P[n] = []; dP[n] = []; Sn[n] = [];
+    const ar = Math.pow(re / r, n + 2);
+    for (let m = 0; m <= n; m++) {
+      if (n === m) { P[n][m] = st * P[n - 1][m - 1]; dP[n][m] = st * dP[n - 1][m - 1] + ct * P[n - 1][m - 1]; }
+      else {
+        const K = n > 1 ? ((n - 1) * (n - 1) - m * m) / ((2 * n - 1) * (2 * n - 3)) : 0;
+        const p2 = n - 2 >= m ? P[n - 2][m] : 0, d2 = n - 2 >= m ? dP[n - 2][m] : 0;
+        P[n][m] = ct * P[n - 1][m] - K * p2; dP[n][m] = ct * dP[n - 1][m] - st * P[n - 1][m] - K * d2;
+      }
+      Sn[n][m] = m === 0 ? Sn[n - 1][0] * (2 * n - 1) / n : Sn[n][m - 1] * Math.sqrt((n - m + 1) * (m === 1 ? 2 : 1) / (n + m));
+      const g = WMM[k] + dt * WMM[k + 2], h = WMM[k + 1] + dt * WMM[k + 3]; k += 4;
+      const cm = Math.cos(m * lam), sm = Math.sin(m * lam), s = Sn[n][m];
+      const t1 = g * cm + h * sm, t2 = g * sm - h * cm;
+      bt -= ar * t1 * dP[n][m] * s;
+      bp += ar * m * t2 * P[n][m] * s;
+      br += ar * (n + 1) * t1 * P[n][m] * s;
+    }
+  }
+  bp /= st;
+  const ca = Math.cos(phi - phic), sa = Math.sin(phi - phic);
+  return Math.atan2(bp, -bt * ca - br * sa) * R2D;
+}
+const kmApart = (a, b) => {
+  const p1 = a.lat * D2R, p2 = b.lat * D2R, dl = (b.lon - a.lon) * D2R;
+  const h = Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+};
+/* Where the user stands: sets true north for here, and drops a line-up made somewhere else. */
+function setPlace(lat, lon, when){
+  if (!(isFinite(lat) && isFinite(lon))) return S.decl;
+  const d = when ? new Date(when) : new Date(), y0 = Date.UTC(d.getUTCFullYear(), 0, 1), y1 = Date.UTC(d.getUTCFullYear() + 1, 0, 1);
+  const year = d.getUTCFullYear() + (d.getTime() - y0) / (y1 - y0);
+  try { S.decl = wmmDecl(lat, lon, year); } catch (e) { S.decl = 0; }
+  S.place = { lat, lon };
+  if (S.nudge && S.nudgePlace && kmApart(S.nudgePlace, S.place) > NUDGE_KM) { S.nudge = 0; S.nudgeAt = 0; S.nudgePlace = null; S.alignedOn = ''; S.restored = false; save(); }
+  else if (S.nudge && !S.nudgePlace) { S.nudgePlace = S.place; save(); }
+  return S.decl;
+}
+/* The heading added for true north: only where the heading comes from magnetic north and has not
+   been replaced by a line-up's frozen base. iOS adds it inside the compass base (headingOffset). */
+function magFix(){ return S.compass == null && S.src === 'abs' ? S.decl : 0; }
 
 /* ---------- rotation ---------- */
 /* The W3C device frame: X across the screen, Y up the screen, Z out of the glass, so the rear
@@ -208,6 +323,8 @@ function onOrient(e){
   S.alpha = eu[0]; S.beta = eu[1]; S.gamma = eu[2];
   if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) {
     S.compassRaw = e.webkitCompassHeading;
+    /* the iPhone's own figure for how far its compass may be out, in degrees; -1 when it has none */
+    if (typeof e.webkitCompassAccuracy === 'number' && e.webkitCompassAccuracy >= 0) S.compassAcc = e.webkitCompassAccuracy;
     /* Filtered with the same constant as the angles. It used to be taken raw and compared
        against the smoothed aim, so every pan wrote the filter's own lag straight into the
        offset, and whatever the last frame before you stopped happened to compute was what
@@ -263,14 +380,32 @@ function unwake(){
 /* Lock the phone, or switch app, and every make stops the camera: iOS ends the track for good,
    Android usually does too. Coming back to a black picture was the result. The camera is started
    again on return, on the same lens, if it was meant to be running. */
+/* And the camera's own zoom does not survive it. Chrome on Android keeps the track alive while another app is in
+   front, and carries on from the same camera on return, but at no zoom. The picture came back wider while the app
+   went on drawing its frame and sky for the zoom it had asked for: after a visit to another app the houses were
+   0.78 times their size and the 50mm frame unchanged, and with the main camera at 2.2 times the picture came back
+   at 1 with no frame at all (a Galaxy S25, upload 35, 22 December 2026). The same figure is not normally sent to
+   the camera twice (hardwareZoomOnce), so it is sent again on purpose: when the page is back, and once more a
+   second later in case the camera was not ready to take it. Also when the track says its picture has started
+   again, which covers an interruption that never hid the page. */
+function rezoom(ev){
+  /* (a track can say this as it first starts, when the zoom has just been sent anyway) */
+  if (ev && ev.type === 'unmute' && Date.now() - (S.streamAt || 0) < 3000) return;
+  [350, 1500].forEach(ms => setTimeout(() => {
+    if (!S.camera || !S.stream || !(S.zoom > 1.0001)) return;
+    if (S.zoomTrack) S.zoomTrack.sent = null;
+    applyHardwareZoom();
+  }, ms));
+}
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   if (S.wantWake) wake();
   const tr = S.stream && S.stream.getVideoTracks ? S.stream.getVideoTracks()[0] : null;
   if (S.camera && S.video && (!tr || tr.readyState === 'ended')) {
     startCamera(S.video, { deviceId: S.deviceId, lens: S.lens }).then(() => applyHardwareZoom()).catch(() => {});
-  } else if (S.camera && S.video && S.video.paused) {
-    try { const p = S.video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  } else if (S.camera && S.video) {
+    if (S.video.paused) { try { const p = S.video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    rezoom();
   }
 });
 
@@ -322,7 +457,7 @@ function headingOffset(fwd, screenDeg){
   const level = Math.hypot(fwd[0], fwd[1]);
   if (level > 0.35 && (heldStill() || !S.offAt)) {
     const aim = norm(Math.atan2(fwd[0], fwd[1]) * R2D);
-    S.offCache = norm(S.compass + screenDeg - aim);
+    S.offCache = norm(S.compass + S.decl + screenDeg - aim);
     S.offAt = S.stillNow || 1;
   }
   return S.offCache || 0;
@@ -353,7 +488,7 @@ function basis(){
   const fwd = apply(R, [0, 0, -1]);
   /* The turn actually applied, which the gravity check may have taken 180 from what the platform
      reported. The compass correction has to use the same figure or the two disagree. */
-  const off = headingOffset(fwd, norm(-t * R2D)) + S.nudge;
+  const off = headingOffset(fwd, norm(-t * R2D)) + S.nudge + magFix();
   return { right, up, fwd, off,
     alt: Math.asin(Math.max(-1, Math.min(1, fwd[2]))) * R2D,
     az: norm(Math.atan2(fwd[0], fwd[1]) * R2D + off) };
@@ -403,18 +538,39 @@ function motionNeedsPermission(){
     && typeof DeviceOrientationEvent.requestPermission === 'function';
 }
 async function requestMotion(){
-  if (typeof DeviceOrientationEvent === 'undefined') return false;
+  S.motionWhy = '';
+  if (typeof DeviceOrientationEvent === 'undefined') { S.motionWhy = 'none'; return false; }
   if (motionNeedsPermission()) {
     try {
       const r = await DeviceOrientationEvent.requestPermission();
-      if (r !== 'granted') return false;
-    } catch (e) { return false; }
+      if (r !== 'granted') { S.motionWhy = 'refused'; return false; }
+    } catch (e) { S.motionWhy = 'refused'; return false; }
   }
   listen();
   S.motion = true;
-  // give the first event a moment to arrive, so callers can report honestly
-  await new Promise(r => setTimeout(r, 350));
+  /* Give the first reading up to two seconds to arrive, so callers can report honestly. It used to be
+     350 ms, and a slower phone failed the first tap and worked on the second. */
+  const t0 = Date.now();
+  while (!S.haveEvent && Date.now() - t0 < 2000) await new Promise(r => setTimeout(r, 50));
+  if (!S.haveEvent) S.motionWhy = navigator.brave ? 'brave' : 'quiet';
   return S.haveEvent;
+}
+/* Links opened inside another app's own browser: some of those never give a page the camera. Named
+   from the user agent, so a browser that hides it is not caught. Android's own web view says "wv". */
+function inApp(){
+  const ua = navigator.userAgent || '';
+  const list = [[/Instagram/i, 'Instagram'], [/FBAN|FBAV|FB_IAB|FBIOS/, 'Facebook'], [/Messenger/i, 'Messenger'], [/\bLine\//, 'LINE'],
+    [/Snapchat/i, 'Snapchat'], [/musical_ly|BytedanceWebview|TikTok/i, 'TikTok'], [/LinkedInApp/i, 'LinkedIn'], [/Twitter/i, 'X'],
+    [/Pinterest/i, 'Pinterest'], [/; wv\)/, 'an app']];
+  for (const [re, nm] of list) if (re.test(ua)) return nm;
+  return '';
+}
+/* The browser's own answer on the camera, before asking: 'granted', 'denied', 'prompt', or 'unknown'
+   where the browser will not say (older Safari, Firefox). A refused camera is not asked for again,
+   because the request would fail at once with no prompt shown. */
+async function cameraPerm(){
+  try { const p = await navigator.permissions.query({ name: 'camera' }); return p && p.state ? p.state : 'unknown'; }
+  catch (e) { return 'unknown'; }
 }
 
 /* Which of the phone's cameras is which. Labels are blank until a stream has been granted once,
@@ -447,7 +603,10 @@ async function listCameras(){
      zooming out past 1x. Samsung, Xiaomi and most others number the main lens first and the ultra
      wide next. Depth and macro sensors are tiny, so anything under 1280 px wide is left out. A wrong
      guess shows as a field that needs the slider once, which is far better than no ultra wide. */
-  const c2 = d => { const m = /camera2 (\d+)/i.exec(d.label || ''); return m ? +m[1] : null; };
+  /* Some phones give the same numbering without the 2: "camera 2, facing back" and "camera 0, facing back" (a Galaxy
+     S25, Chrome 159, 21 December 2026). The pattern here only knew "camera2", so on that phone both rear cameras were
+     classed as the main lens, the first listed was kept, and Live could not zoom out to the ultra wide. Both forms now. */
+  const c2 = d => { const m = /camera2?\s+(\d+)/i.exec(d.label || ''); return m ? +m[1] : null; };
   const plain = pool.filter(d => classify(d.label) === 'wide' && !isAuto(d.label));
   let guess = null;
   if (plain.length > 1 && plain.every(d => c2(d) != null)) {
@@ -457,7 +616,19 @@ async function listCameras(){
     }).sort((a, b) => c2(a) - c2(b));
     guess = new Map();
     ['wide', 'ultrawide', 'tele'].forEach((k, i) => { if (real[i]) guess.set(real[i].deviceId, k); });
+    /* A phone whose cameras were not sorted before (the "camera N" form above): Live had opened whichever was listed
+       first and called it the main lens, so a field saved for the main lens there was measured through another camera.
+       Both go back to the published figures, once. */
+    if (S.lensMapV !== LENS_MAP_V) {
+      if (real.length > 1 && !plain.some(d => /camera2\s+\d/i.test(d.label || ''))) {
+        ['wide', 'ultrawide'].forEach(k => { S.hfovByLens[k] = LENS_NOMINAL[k]; if (S.calibrated) delete S.calibrated[k]; });
+      }
+      S.lensMapV = LENS_MAP_V; save();
+    }
   }
+  /* a phone whose cameras have been measured takes the measured fields, once for each version of them */
+  try { S.model = await phoneModel(); const mm = MEASURED.find(x => x.model.test(S.model || ''));
+    if (mm && S.measuredV !== mm.v) { Object.keys(mm.hfov).forEach(k => { if (!S.calibrated[k]) S.hfovByLens[k] = mm.hfov[k]; }); S.measuredV = mm.v; save(); } } catch (e) {}
   const seen = {};
   const out = [];
   pool.forEach(d => {
@@ -503,7 +674,7 @@ async function hardwareZoomOnce(){
      an unchanged one, and the picture lurched each time. */
   if (Z.sent != null && Math.abs(Z.sent - want) < 0.01) return;
   if (Z.refused) { S.hwZoom = 1; return; }
-  Z.sent = want;
+  Z.sent = want; Z.at = Date.now();
   try { await track.applyConstraints({ advanced: [{ zoom: want }] }); } catch (e) {}
   /* Once a camera has shown it does what it is asked, it is believed from then on. Samsung reports
      the zoom it had a moment ago for several frames after a change, and reading that back as the
@@ -525,6 +696,23 @@ async function hardwareZoomOnce(){
   S.hwZoom = got > 0 ? Math.max(1, Math.min(S.zoom, got)) : 1;
 }
 
+/* A look every two seconds at what the camera says its zoom is, for a camera that has shown it reports truly
+   (trusted). If it has gone back to something else, by whatever road, the figure is sent again. Twice at most
+   without the camera coming round: a camera that will not report truly is left alone, because Samsung's lurches at
+   every request, even an unchanged one. */
+let zoomWatch = null;
+function zoomCheck(){
+  const track = S.stream && S.stream.getVideoTracks && S.stream.getVideoTracks()[0], Z = S.zoomTrack;
+  if (!track || !Z || Z.t !== track || !Z.trusted || zoomBusy || Z.sent == null || document.visibilityState !== 'visible') return;
+  if (Date.now() - (Z.at || 0) < 1500) return;
+  let got = null;
+  try { const g = track.getSettings && track.getSettings(); got = g && g.zoom; } catch (e) {}
+  if (!(got > 0)) return;
+  if (Math.abs(got - Z.sent) <= 0.04 * Z.sent) { Z.fix = 0; return; }
+  if ((Z.fix || 0) >= 2) return;
+  Z.fix = (Z.fix || 0) + 1; Z.sent = null; applyHardwareZoom();
+}
+
 /* Which camera actually opened. Asking for one by deviceId can hand back another (a fallback, or a
    phone that routes every request to its main lens), and trusting the request left the overlay
    drawn for an ultra wide over the main lens's picture: no zooming out, and a frame the wrong size. */
@@ -540,9 +728,13 @@ function settleIdentity(tr, asked){
 async function startCamera(video, opts){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
   let o = opts || {};
+  /* a stream handed over was asked for by the page, which says how: the old way only if the new way would not open.
+     Said afresh at each opening of Live. Before, one refusal (a camera still closing is enough) left every later
+     camera of the visit asked the old way. */
+  if (o.stream) S.askPlain = !!o.plainAsk;
   let want;
   if (o.deviceId) {
-    want = { deviceId: { exact: o.deviceId }, width: { ideal: 1920 } };
+    want = videoWant({ deviceId: { exact: o.deviceId } });
   } else {
     /* A named single-lens device in preference to facingMode, which on iOS hands back the
        self-switching virtual camera and with it a field of view that quietly changes. Labels
@@ -555,12 +747,14 @@ async function startCamera(video, opts){
       || S.cameras.filter(c => !c.auto)[0];
     if (pick) {
       o = Object.assign({}, o, { deviceId: pick.id, lens: pick.kind });
-      want = { deviceId: { exact: pick.id }, width: { ideal: 1920 } };
+      want = videoWant({ deviceId: { exact: pick.id } });
     } else {
-      want = { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } };
+      want = videoWant({ facingMode: { ideal: 'environment' } });
     }
   }
-  if (o._retry) want = { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } };
+  /* the second try, for whatever the phone calls its rear camera: asked the old way too, unless the fuller request is
+     known to open a camera on this phone */
+  if (o._retry) want = videoWant({ facingMode: { ideal: 'environment' } }, !S.askOk);
   /* One stream at a time: asking for a second camera while the first is live fails outright on
      iOS, so the old one is released before the new one is requested. */
   if (S.stream && S.stream !== o.stream) {
@@ -583,6 +777,9 @@ async function startCamera(video, opts){
        a virtual device the assumed field cannot be trusted, and the diagnostics should say so
        rather than leaving a wrong overlay to be blamed on the compass. */
     const tr = stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+    S.streamAt = Date.now();
+    try { if (tr && tr.addEventListener) tr.addEventListener('unmute', rezoom); } catch (e) {}
+    if (!zoomWatch) zoomWatch = setInterval(zoomCheck, 2000);
     S.trackLabel = (tr && tr.label) || '';
     S.trackAuto = isAuto(S.trackLabel);
     if (S.trackLabel && !o.lens) S.lens = classify(S.trackLabel);
@@ -595,6 +792,10 @@ async function startCamera(video, opts){
     await listCameras();
     if (tr) { const k = settleIdentity(tr, S.lens); if (k && k !== S.lens && (o._retry || S.cameras.length > 1)) S.lens = k; }
     S.opened = { asked: o.deviceId || null, got: S.deviceId, at: Date.now() };
+    S.shape = null; S.zoomCaps = null;
+    try { const g = tr && tr.getSettings ? tr.getSettings() : null;
+      if (g && g.width && g.height) S.shape = { w: g.width, h: g.height, fps: g.frameRate ? Math.round(g.frameRate) : null, resize: g.resizeMode || '' }; } catch (e) {}
+    if (ASK_HEIGHT && !S.askPlain && !o._retry && S.shape && Math.max(S.shape.w, S.shape.h) / Math.min(S.shape.w, S.shape.h) < 1.9) S.askOk = true;
     await applyHardwareZoom();
     return true;
   } catch (e) {
@@ -611,12 +812,15 @@ async function startCamera(video, opts){
   }
 }
 function stopCamera(){
+  if (zoomWatch) { clearInterval(zoomWatch); zoomWatch = null; }
   if (S.stream) { S.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); S.stream = null; }
   if (S.video) { try { S.video.srcObject = null; } catch (e) {} S.video = null; }
   S.camera = false;
 }
 function stop(){ stopCamera(); unlisten(); S.motion = false; S.haveEvent = false; S.alphaSeen = false; S.smooth = null; S.src = null; S.last = null; }
 
+/* A line-up made now, here, on this */
+function marked(on){ S.nudgeAt = Date.now(); S.nudgePlace = S.place; S.alignedOn = typeof on === 'string' ? on : ''; S.restored = false; }
 /* Stop asking the magnetometer. Called by every deliberate act of alignment. */
 function hold(){
   if (!S.aligned) { S.aligned = true; S.alignedAt = Date.now(); }
@@ -639,6 +843,43 @@ function pickLensForField(target){
   // nothing contains a field this wide, so the widest camera there is; otherwise the tightest
   // one that still holds it, which is the one that needs the least digital zoom
   return fit.length ? fit[fit.length - 1] : S.cameras[0];
+}
+/* Whether the camera in use takes zoom itself (Chrome on Android), or the page has to enlarge the picture (Safari). */
+function zoomOffered(){
+  const track = S.stream && S.stream.getVideoTracks && S.stream.getVideoTracks()[0];
+  if (!track || !track.getCapabilities) return false;
+  if (S.zoomTrack && S.zoomTrack.t === track && S.zoomTrack.refused) return false;
+  if (S.zoomCaps && S.zoomCaps.t === track) return S.zoomCaps.ok;
+  let ok = false;
+  try { const c = track.getCapabilities(); ok = !!(c && c.zoom && (c.zoom.max || 1) >= 2); } catch (e) {}
+  S.zoomCaps = { t: track, ok };
+  return ok;
+}
+/* Which camera for a wanted field, given the one in use. Changing camera restarts the picture, about a second of
+   black on a phone, so a pinch does it as seldom as it can. The camera in use is kept for as long as it can show the
+   field at all. A wider one is taken only when it cannot, and then at once. A tighter one is taken only once the one
+   in use would be enlarging by more than STAY past the point where the tighter one could take over: three quarters as
+   much again where the camera zooms itself (it reads the sensor afresh), and a tenth where the page can only enlarge the picture it has.
+
+   Before (pickLensForField alone, with a margin in Scout), the tighter camera was taken the moment it could hold the
+   field, and the wider one only 10 per cent past the tighter one's limit. Between those two nothing happened: a pinch
+   out from the main camera did nothing at all unless one movement of the fingers carried it past the margin, and a
+   pinch resting near the changeover went through the black twice (a Galaxy S25, 22 December 2026). */
+/* 1.75 from upload 36 (it was 1.5). At 1.5 the change to the main camera came at 47 degrees, which is where a 50mm
+   upright frame fills an upright phone's screen: the black second arrived just as the frame was being fitted, and
+   the pinch ran on past it (the same recording). At 1.75 it comes at 41 degrees, past where a 35mm or a 50mm frame
+   fills the screen whichever way up the phone is, and before an 85mm frame is half way there. */
+const STAY_HW = 1.75, STAY_CSS = 1.1;
+function lensForField(target){
+  if (!S.cameras.length) return null;
+  const cur = S.cameras.find(c => c.kind === S.lens);
+  if (!cur) return pickLensForField(target);
+  const hc = hfovFor(cur.kind);
+  if (target > hc * 1.004) { const n = pickLensForField(target); return n && hfovFor(n.kind) > hc ? n : cur; }
+  const stay = zoomOffered() ? STAY_HW : STAY_CSS;
+  let pick = cur;
+  S.cameras.forEach(c => { const h = hfovFor(c.kind); if (h < hfovFor(pick.kind) && h >= target * stay) pick = c; });
+  return pick;
 }
 function zoomForField(target, kind){
   const b = hfovFor(kind || S.lens);
@@ -678,9 +919,23 @@ window.NoctoAR = {
   /* Turning the offset by hand is an alignment too: the user is putting a known star where it
      belongs, and having done it they should not have the compass move it back. Both of these
      therefore freeze the base, and clearAlign is the only way back to following the compass. */
-  setNudge: d => { S.nudge = norm(d); hold(); save(); },
-  addNudge: d => { S.nudge = norm(S.nudge + d); hold(); save(); },
+  setNudge: (d, on) => { S.nudge = norm(d); marked(on); hold(); save(); },
+  addNudge: (d, on) => { S.nudge = norm(S.nudge + d); marked(on); hold(); save(); },
   clearAlign: () => { S.aligned = false; S.alignedAt = 0; S.offAt = 0; save(); },
+  /* back to the compass: the line-up and its correction both go */
+  reset: () => { S.nudge = 0; S.nudgeAt = 0; S.nudgePlace = null; S.alignedOn = ''; S.restored = false; S.aligned = false; S.alignedAt = 0; S.offAt = 0; save(); },
+  setPlace, decl: () => S.decl, wmmDecl,
+  motionWhy: () => S.motionWhy, inApp, cameraPerm,
+  /* What the aim rests on, for the screen to say: 'aligned' (lined up in this visit, on what and
+     when), 'restored' (a line-up from earlier, to be checked), 'compass' (north from the sensors, with
+     true north once the place is known), 'none' (no north at all), or 'waiting'. */
+  alignState: () => {
+    const h = !S.haveEvent ? 'waiting' : !S.alphaSeen ? 'noturn' : S.compass != null ? 'compass' : S.src === 'abs' ? 'north' : 'none';
+    if (S.restored && S.nudge) return { state: 'restored', on: S.alignedOn, at: S.nudgeAt, decl: S.decl, place: !!S.place };
+    if (S.nudge || S.aligned) return { state: 'aligned', on: S.alignedOn, at: S.nudgeAt || S.alignedAt, decl: S.decl, place: !!S.place };
+    return { state: h === 'compass' || h === 'north' ? 'compass' : h === 'waiting' ? 'waiting' : 'none', decl: S.decl, place: !!S.place,
+      acc: h === 'compass' && typeof S.compassAcc === 'number' ? S.compassAcc : null };
+  },
   aligned: () => S.aligned,
   alignedAt: () => S.alignedAt,
   /* Where the heading comes from: 'compass' (iOS), 'north' (a north-referenced stream), 'none'
@@ -693,13 +948,13 @@ window.NoctoAR = {
   diag: () => ({
     absolute: S.absolute,
     compass: S.compass, compassRaw: S.compassRaw,
-    base: S.offCache, nudge: S.nudge, offset: norm(S.offCache + S.nudge),
+    base: S.offCache, nudge: S.nudge, offset: norm(S.offCache + S.nudge + magFix()), decl: S.decl,
     offAge: S.offAt ? Math.max(0, Math.round(((S.stillNow || 0) - S.offAt) / 1000)) : null,
     aligned: S.aligned, alignedAt: S.alignedAt,
     rate: Math.round(S.rate), still: heldStill(),
     lens: S.lens, label: S.trackLabel, auto: S.trackAuto, cameras: S.cameras.length,
     baseHfov: baseHfov(), effHfov: effHfov(), nominal: LENS_NOMINAL[S.lens] || 62,
-    calibrated: !!S.calibrated[S.lens], zoom: S.zoom, hwZoom: S.hwZoom,
+    calibrated: !!S.calibrated[S.lens], zoom: S.zoom, hwZoom: S.hwZoom, video: S.shape,
   }),
   /* hfov reads and writes the ACTIVE lens's calibration; effHfov is what the overlay uses */
   hfov: baseHfov,
@@ -718,7 +973,8 @@ window.NoctoAR = {
      every zoom restarted the stream over and over */
   recentlyFailed: id => !!(S.failedAt[id] && Date.now() - S.failedAt[id] < 30000),
   zoomTrusted: () => !!(S.zoomTrack && S.zoomTrack.trusted),
-  listCameras, hfovFor, pickLensForField, zoomForField, fieldRange, fieldForFrame,
+  zoomOffered, videoWant, shape: () => S.shape, model: () => S.model || '', rezoom,
+  listCameras, hfovFor, pickLensForField, lensForField, zoomForField, fieldRange, fieldForFrame,
   zoom: () => S.zoom,
   cssZoom,
   maxZoom: () => MAX_ZOOM,
@@ -734,6 +990,7 @@ window.NoctoAR = {
     const p = projector(W, H);
     const at = p.unproject(screenX, screenY);
     S.nudge = norm(S.nudge + (trueAz - at.az));
+    marked('');
     hold();
     save();
     return S.nudge;
