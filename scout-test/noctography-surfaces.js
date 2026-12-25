@@ -437,15 +437,22 @@ function srsp(kind){
 
 /* ---------------- global overlays ---------------- */
 /* Tree height from Meta and WRI (about 1 m, near global). The bucket refuses browser requests, so it
-   goes through the worker. Quadkey tiles at level 9, Web Mercator. */
+   goes through the worker. Quadkey tiles at level 9, Web Mercator.
+   A place near a tile's edge needs two or more of them. One that fails is asked again, twice; if it still fails, what there
+   is comes back marked .partial, or, with nothing at all, null with ctx.canFailed set, so that a wood missing for want of
+   an answer is never taken for bare ground and kept. They are read side by side, each within a time limit, so that one
+   that hangs does not hold back the trees of the other (Sweden, 25 December 2026: a clump lost 76 m from an edge). A tile
+   the bucket does not have (open sea) is no failure. */
 function quadkey(tx, ty, z){ let q = ''; for (let i = z; i > 0; i--) { let d = 0, m = 1 << (i - 1); if (tx & m) d++; if (ty & m) d += 2; q += d; } return q; }
+let canPart = null;
 async function metaCanopy(ctx){
   if (!CFG.proxy) return null;
   const z = 9, n = Math.pow(2, z), G = await GT(), rasters = [];
   const c = ctx.geo, tx0 = Math.floor((c.w + 180) / 360 * n), tx1 = Math.floor((c.e + 180) / 360 * n);
   const tyOf = la => Math.floor((1 - Math.log(Math.tan(la * D2R) + 1 / Math.cos(la * D2R)) / Math.PI) / 2 * n);
-  const ty0 = tyOf(c.n), ty1 = tyOf(c.s);
-  for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) {
+  const ty0 = tyOf(c.n), ty1 = tyOf(c.s), t0 = Date.now(), cap = ctx.patient === undefined ? 55000 : 26000; let lost = 0;
+  /* 1: read, or nothing there to read; 0: failed */
+  const one = async (tx, ty) => { for (let go = 0; go < 3; go++) {
     const href = CFG.proxy.replace(/\/$/, '') + '/canopy/' + quadkey(tx, ty, z) + '.tif';
     try {
       /* bigger reads mean far fewer round trips through the worker to the bucket */
@@ -459,15 +466,31 @@ async function metaCanopy(ctx){
       const rx = (bx1 - bx0) / iw, ry = (by1 - by0) / ih, b = ctx.box;
       const wx0 = Math.max(0, Math.floor((b.x0 - bx0) / rx)), wx1 = Math.min(iw, Math.ceil((b.x1 - bx0) / rx));
       const wy0 = Math.max(0, Math.floor((by1 - b.y1) / ry)), wy1 = Math.min(ih, Math.ceil((by1 - b.y0) / ry));
-      if (wx1 <= wx0 || wy1 <= wy0) continue;
+      if (wx1 <= wx0 || wy1 <= wy0) return 1;
       const k = Math.max(1, ctx.mMerc / rx), ow = Math.max(2, Math.round((wx1 - wx0) / k)), oh = Math.max(2, Math.round((wy1 - wy0) / k));
       const rr = await img.readRasters({ window: [wx0, wy0, wx1, wy1], width: ow, height: oh, interleave: false });
       const t = clean({ W: ow, H: oh, data: rr[0], nodata: img.getGDALNoData() }, -1, 120);
       const ex0 = bx0 + wx0 * rx, ny1 = by1 - wy0 * ry, sx = (wx1 - wx0) * rx / ow, sy = (wy1 - wy0) * ry / oh;
       rasters.push({ W: ow, H: oh, data: t.data, px: (la, lo) => [(MR * lo * D2R - ex0) / sx, (ny1 - MR * Math.log(Math.tan(Math.PI / 4 + la * D2R / 2))) / sy] });
-    } catch (e) {}
-  }
-  return rasters.length ? resample(ctx, rasters) : null;
+      return 1;
+    } catch (e) {
+      /* not there, or not answering? */
+      const st = await within(fetch(href, { headers: { Range: 'bytes=0-15' } }).then(r => { try { if (r.body) r.body.cancel().catch(() => {}); } catch (e) {} return r.status; }).catch(() => 0), 8000);
+      if (st === 404 || st === 410) return 1;
+      if (go === 2 || Date.now() - t0 > cap) return 0;
+      await new Promise(r => setTimeout(r, 700 * (go + 1)));
+    }
+  } return 0; };
+  const jobs = [];
+  for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) jobs.push(within(one(tx, ty), cap).then(v => { if (!v) lost++; }));
+  await Promise.all(jobs);
+  /* a second go that does worse than the first does not lose what the first one had */
+  const key = [ctx.box.x0, ctx.box.y0, ctx.W].join('/'), had = canPart && canPart.key === key ? canPart.a : null;
+  if (!rasters.length) { if (lost) { ctx.canFailed = true; return had; } ctx.canNone = true; return null; }
+  const out = resample(ctx, rasters); if (!out) return had;
+  if (lost) { out.partial = true; if (had) for (let i = 0; i < out.length; i++) if (!(out[i] === out[i])) out[i] = had[i]; canPart = { key, a: out }; }
+  else if (had) canPart = null;
+  return out;
 }
 /* Buildings from OpenStreetMap by way of OpenFreeMap's open vector tiles (no key, answers web pages).
    Each footprint comes with render_height: the tagged height, or floors at 3 m, or a default. */
@@ -1655,7 +1678,7 @@ function ptOpen(ctx, g, surface, terrain, kind, can){
 const ringMemo = new Map();
 function rm(ctx, what, fn){
   const k = what + '/' + [ctx.box.x0, ctx.box.y0, ctx.W].join('/'); let p = ringMemo.get(k);
-  if (!p) { p = Promise.resolve().then(() => fn(ctx)); ringMemo.set(k, p); p.then(v => { if (!v) ringMemo.delete(k); }, () => ringMemo.delete(k)); if (ringMemo.size > 6) ringMemo.delete(ringMemo.keys().next().value); }
+  if (!p) { p = Promise.resolve().then(() => fn(ctx)); ringMemo.set(k, p); p.then(v => { if (!v || v.partial) ringMemo.delete(k); }, () => ringMemo.delete(k)); if (ringMemo.size > 6) ringMemo.delete(ringMemo.keys().next().value); }
   return p;
 }
 const usTerrain = ctx => rm(ctx, 'ust', arcgis3857('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer')).catch(() => null);
@@ -1733,7 +1756,7 @@ async function fetchFor(ctx){
      tried in turn until one has data here */
   const cands = SOURCES.filter(s => ctx.lat >= s.box[0] && ctx.lat <= s.box[1] && ctx.lon >= s.box[2] && ctx.lon <= s.box[3] && (!s.where || s.where(ctx.lat, ctx.lon)) && (!s.needs || CFG.tokens[s.needs]) && (!s.proxy || CFG.proxy));
   const credits = [], names = [];
-  let surface = null, terrain = null, pending = null, kind = null, degraded = false, used = null;
+  let surface = null, terrain = null, pending = null, kind = null, degraded = false, used = null, treesShort = false;
   for (const src of cands) {
     /* a source that errors (rather than answering "nothing here") is having a bad day: the result
        is marked so it is not kept offline, and the next visit asks again */
@@ -1745,9 +1768,9 @@ async function fetchFor(ctx){
   /* a point surface still on its way: Scout comes back for it; one that is here says which of its raised pixels are solid */
   if (ctx.ptPending) pending = ctx.ptPending;
   let ptk = null, ptCan = null; const ptG = surface && surface.pt ? surface.pt : null;
-  if (surface && surface.pt) { const can = await within(rm(ctx, 'can', metaCanopy).catch(() => null), ctx.patient ? 30000 : 12000); ptk = ptKind(ctx, surface, terrain, can); ptCan = can; }
+  if (surface && surface.pt) { const can = await within(rm(ctx, 'can', metaCanopy).catch(() => null), ctx.patient ? 30000 : 12000); if (!can || can.partial) treesShort = true; ptk = ptKind(ctx, surface, terrain, can); ptCan = can; }
   else if (surface && terrain && used && used.rock) { const can = await within(rm(ctx, 'can', metaCanopy).catch(() => null), ctx.patient ? 30000 : 12000);
-    ptk = rockKind(ctx, surface, terrain, can, used.rock); if (can && ptk) credits.push('Canopy height \u00a9 Meta and WRI');
+    if (!can || can.partial) treesShort = true; ptk = rockKind(ctx, surface, terrain, can, used.rock); if (can && ptk) credits.push('Canopy height \u00a9 Meta and WRI');
     /* the tree model did not answer (in testing it often failed on a first visit, and twice hung for minutes): it is asked
        again and Scout comes back once, when it answers or after 45 seconds, so that the patient pass's result is the one
        kept offline */
@@ -1759,8 +1782,11 @@ async function fetchFor(ctx){
     /* neither may hold the view up for long: the ground is already on screen */
     const canP = rm(ctx, 'can', metaCanopy).catch(() => null);
     const [can, bld] = await Promise.all([within(canP, ctx.patient ? 30000 : 12000), within(rm(ctx, 'bld', buildings).catch(() => null), 20000)]);
+    /* a tree-height file that failed, or did not come in time: the trees may be short. Not kept, and Scout asks once more */
+    if (can ? can.partial : true) treesShort = true;
+    if (can && can.partial && !ctx.patient) { const p0 = pending, p1 = new Promise(r => setTimeout(() => r(true), 4000)); pending = p0 ? Promise.all([p0, p1]).then(() => true) : p1; }
     /* tree height still on its way: say so, and let the caller come back for it */
-    if (!can && !ctx.patient) { const p0 = pending, p1 = canP.then(v => !!v); pending = p0 ? Promise.all([p0, p1]).then(a => a[0] || a[1]) : p1; }
+    if (!can && !ctx.patient) { const p0 = pending, p1 = canP.then(v => !!v || (ctx.canFailed ? new Promise(q => setTimeout(() => q(true), 4000)) : false)); pending = p0 ? Promise.all([p0, p1]).then(a => a[0] || a[1]) : p1; }
     if (can || bld) {
       const out = surface ? Float32Array.from(surface) : new Float32Array(ctx.W * ctx.W).fill(NaN);
       /* what each raised pixel is, so trees and houses can be drawn as themselves: 1 tree, 2 building */
@@ -1802,8 +1828,10 @@ async function fetchFor(ctx){
       if (op && op.then) { const job = op; await within(job, ctx.patient ? 60000 : 20000); op = ptOpen(ctx, ptG, surface, terrain, kind, ptCan);
         if (op && op.then) { op = null; if (!ctx.patient) { const p0 = pending, p1 = within(job, 60000).then(() => true); pending = p0 ? Promise.all([p0, p1]).then(() => true) : p1; } } }
       if (op && op.length) hang = (hang || []).concat(op); } catch (e) {} }
-  if (!surface && !terrain) return null;
+  /* nothing yet, but the trees may still come: Scout is told to come back */
+  if (!surface && !terrain) return pending ? { surface: null, terrain: null, kind: null, name: '', credit: '', terrainOnly: true, pending, degraded: true, hang: null } : null;
   if (surface || terrain) degraded = degraded && !names.some(n => cands.some(c => c.name === n));
+  if (treesShort && !ctx.canNone) degraded = true;
   return { surface, terrain, kind, name: names.join(' + '), credit: credits.join(' \u00b7 '), terrainOnly: !surface, pending, degraded, hang };
 }
 
