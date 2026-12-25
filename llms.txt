@@ -67,6 +67,16 @@ please link to https://www.noctography.net.
   and angular size, the horizon and cardinals, the moon, and the user's lens as a rectangle.
   From Trails it draws the arcs the planned session would produce over the landscape in front
   of the user. Runs entirely on the device, offline, and nothing is uploaded.
+- **Noctography Sky AR** (called Scout inside the app; also https://www.noctography.net/scout/): the
+  real sky over the real landscape of almost any location, for any night, with the user's lens drawn
+  over the top. Over 5,000 landmarks in 3D: lighthouses, windmills, fire lookouts, towers, summit
+  crosses, and the observatories on La Palma and Tenerife. More than 12,000 places can be searched by
+  name. Star trails, time-lapse recording, panorama framing with frame counts, hydrogen-alpha glow,
+  and on a computer a map and 3D view side by side. Compositions can be saved, and each lists the next
+  nights the sky returns to it.
+- **Shotfinder**: pin a subject and get the nights when the moon, the sun or the Milky Way lines up
+  with it, with the time and where to stand.
+- **Eclipses**: an eclipse drawn over the user's own landscape, with a sequence and a shot list.
 - **Pano**: rotation between frames by focal length, sensor size, orientation and overlap,
   with shot counts for 180 and 360 degree sweeps.
 - **Kit**: the user's sensor, megapixels, lens and aperture, saved to the device and read by
@@ -168,9 +178,15 @@ linked from each guide and from the top of https://www.noctography.net/learn/.
 - JPL/Standish Keplerian elements for the major planets: planetary positions, 1800 to 2050
 - Krisciunas & Schaefer (1991) moonlight sky brightness model; Kasten & Young (1989) airmass
 
+- Mapterhorn, national laser surveys and Esri World Imagery: the ground
+- OpenStreetMap: place names and mapped structures
+- COBS, the Comet Observation Database: comets
+
 ## Author
 
 Paul Haworth, landscape astrophotographer and filmmaker, Cambridgeshire Fens.
 - https://www.paulhaworthnightscapes.com
 - https://www.youtube.com/@nightscapejournals
+- App videos: https://www.youtube.com/@NoctographyApp
+- Instagram: https://www.instagram.com/noctography.app/
 - Support: https://buymeacoffee.com/jpchaworthy
